@@ -159,3 +159,37 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
 
 `window.__tianliyan = { map, docCaoDo, layTrangThai, datTrangThai, soLanMatNguCanh }` – chỉ cho script đo/chụp
 và fresher chấm; giao diện không dùng.
+
+## 10. Khe cắm giao diện cho P4 (P2 viết, 30/11/2026)
+
+Ví dụ đời thường: P2 xây sẵn "ổ cắm" trên tường, P4 chỉ cắm thiết bị vào, không đục tường.
+
+**Vị trí:** cả hai khe nằm trong `#khu-tren` (góc trái trên, cột dọc, tự xuống dòng, chừa bên phải cột nút
+MapLibre). Thứ tự từ trên xuống:
+
+```
+#khu-tren
+  #khe-tim-kiem    ← P4: ô tìm kiếm (+ danh sách kết quả)
+  #thanh-cong-cu   ← P2: 2D/3D, lớp, phóng đại, sáng/tối
+  #khe-cao-do      ← P4: cao độ + tọa độ tại điểm chạm/rê chuột
+  #thong-bao       ← chung (trangThai.thongBao)
+```
+
+| Khe | P4 làm | Kích thước | Ghi chú |
+|---|---|---|---|
+| `#khe-tim-kiem` | `document.getElementById('khe-tim-kiem')!.append(...)` | rộng tối đa `--rong-o-tim-kiem` (360 px), không vượt bề rộng khu trên; ô nhập cao `--nut-toi-thieu` (44 px) | Danh sách kết quả đặt **trong khe, nằm trong luồng** (đẩy các hàng dưới xuống, không đè lên), cao tối đa `--cao-ds-ket-qua` rồi cuộn. Mỗi kết quả là `<button class="nut">` hoặc có vùng chạm ≥ 44 px. |
+| `#khe-cao-do` | gắn một phần tử `.the` hiện "1.234,5 m · 22.30310° B, 103.77530° Đ" | 1 dòng, chữ `--co-chu-nho`, rộng theo nội dung, tối đa 100 % khu trên | Không bấm được thì không cần 44 px; nếu có nút (đóng, sao chép) thì dùng `.nut`. |
+
+- Khe rỗng thì tự ẩn (`:empty`), không để lại khoảng trống. P4 **không** đặt `position` tuyệt đối, không tự viết màu/px:
+  chỉ dùng token và các lớp CSS dùng chung dưới đây (trong `src/giao-dien/giao-dien.css`).
+- Lớp CSS dùng chung:
+  - `.nut`: nút (≥ 44 × 44 px; `aria-pressed="true"` = đang bật).
+  - `.o-nhap`: ô nhập chữ (cao 44 px, viền, focus rõ).
+  - `.the`: khung nổi (nền bề mặt, bo góc, bóng) cho ô cao độ, danh sách kết quả.
+  - `.chu-phu`: chữ phụ màu nhạt; `.chu-loi`: chữ báo lỗi (tọa độ sai phạm vi…).
+- Token sẵn cho P4: `--mau-loi` (chữ lỗi), `--ban-do-diem-chon` (màu điểm/marker đang chọn trên bản đồ),
+  `--ban-do-diem-chon-vien` (viền marker), `--rong-o-tim-kiem`, `--cao-ds-ket-qua`. Cần token khác thì báo GM/P2,
+  không tự thêm vào `token.css` (tránh hai nhánh cùng sửa một file).
+- Sáng/tối: token tự đổi theo `html[data-giao-dien="toi"]`; P4 dùng `var(--…)` là tự đúng cả hai chế độ.
+- Kiểm bố cục `scripts/kiem-bo-cuc.mjs` đã gom `#khe-tim-kiem`, `#khe-cao-do` vào danh sách phần tử phải không chồng
+  lấn, không ra ngoài màn.
