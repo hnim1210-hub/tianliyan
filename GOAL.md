@@ -34,10 +34,9 @@ trái đất mà không cần đến tận nơi; có chế độ 2D và 3D, đ�
 ### Cổng 0: Bản thử nền tảng (phải đạt trước khi chia việc song song)
 - [ ] **G0.1** Link GitHub Pages chạy được, hiện mã commit đang chạy.
 - [ ] **G0.2** Có đủ chồng lớp thật: địa hình 3D + đồng mức + nước + ảnh vệ tinh.
-- [ ] **G0.3** Đo tự động trên Chrome máy tính giả lập CPU chậm 4×:
-  - Bản đồ dùng được trong ≤ 5 giây (trung vị 10 lần tải).
-  - 30 giây kéo/xoay ở chế độ 3D, bật mọi lớp: thời gian khung hình p95 ≤ 50 ms.
-  - Không mất ngữ cảnh WebGL.
+- [ ] **G0.3** (sửa 30/11/2026, người dùng duyệt) Container cloud không có GPU nên **không dùng số đo tự động làm tiêu chí đạt**;
+  đo tự động chỉ để tham khảo/so sánh. Đạt khi người dùng thử trên MatePad (G0.4): bản đồ dùng được trong ≤ 5 giây,
+  kéo/xoay 3D bật mọi lớp không giật khó chịu, không mất bản đồ (mất ngữ cảnh WebGL).
 - [ ] **G0.4** Người dùng mở trên MatePad, xoay ngang/dọc, kéo 5 phút không treo, không giật khó chịu.
 - [ ] **G0.5** Có tài liệu "hợp đồng tích hợp" (`docs/hop-dong-tich-hop.md`): tên nguồn dữ liệu, thứ tự lớp,
   hàm đọc cao độ dùng chung, trạng thái giao diện dùng chung.
@@ -62,7 +61,7 @@ trái đất mà không cần đến tận nơi; có chế độ 2D và 3D, đ�
 - [ ] **B8. Cao độ tại điểm**:
   - Chạm (tablet) hoặc rê chuột hiện cao độ (m) + tọa độ.
   - Lấy từ dữ liệu gốc, **không bị nhân theo độ phóng đại**, chạy cả ở 2D.
-  - Tại Fansipan sai lệch ≤ 30 m so với 3.143 m.
+  - Sai lệch so với cao độ chính thức: ≤ 30 m ở vùng thoải; ≤ 50 m ở đỉnh nhọn (giới hạn dữ liệu DEM 30 m, người dùng duyệt 30/11/2026). Fansipan (3.143 m) là ca đỉnh nhọn.
 - [ ] **B9. Dùng tốt trên tablet**: nút ≥ 44 px; không tràn ngang ở 375–1280 px; mọi chức năng dùng được bằng chạm.
 - [ ] **B10. Ghi nguồn dữ liệu** (Copernicus/Mapterhorn, OpenStreetMap, Esri) luôn hiện và đúng theo lớp đang bật.
 - [ ] **B11. Không tốn phí** ở mức dùng cá nhân:
