@@ -1,0 +1,35 @@
+# Sổ phiên con P5 – Mặt đất trần (FABDEM)
+
+## Lệnh giao việc (GM, 30/11/2026)
+- **Mục tiêu:** địa hình, đồng mức và cao độ khi chạm ở **Việt Nam** dùng **mặt đất trần FABDEM** (đã gỡ nhà và rừng) thay cho
+  Copernicus bề mặt; ngoài Việt Nam vẫn dùng Mapterhorn. Người dùng đã chọn FABDEM (giấy phép CC BY-NC-SA 4.0, chỉ phi thương mại: hợp
+  với dùng cá nhân).
+- **Model:** Opus. **Nhánh:** `claude/p5-mat-dat-tran` (tạo từ `main`). Chỉ push nhánh này, không merge `main`.
+- **Đọc trước:** `CLAUDE.md`, `GOAL.md`, `lessons.md`, `docs/hop-dong-tich-hop.md`, file này.
+- **Song song với:** P2, P3, P4. P5 làm trong `src/cao-do/`, `src/cau-hinh/nguon.ts` (phần DEM), `scripts/` và workflow dữ liệu mới.
+  Đổi nguồn DEM phải giữ nguyên API hàm đọc cao độ dùng chung và id nguồn để P3/P4 không phải sửa.
+
+### Giai đoạn A – Làm thử và đề xuất (DỪNG, báo GM trước khi làm cả nước)
+1. Xác minh nguồn tải FABDEM V1-2 (data.bris.ac.uk hoặc bản sao hợp lệ), giấy phép, dòng ghi nguồn bắt buộc
+   (gồm "produced using Copernicus WorldDEM-30 © DLR e.V.").
+2. Làm thử 1 vùng: **Hà Nội** (đô thị) + **một vùng núi có rừng** (ví dụ quanh Tam Đảo hoặc Ba Vì). Chuyển sang ô terrarium (WebP/PNG,
+   512 px, z tối đa phù hợp 30 m) cùng định dạng Mapterhorn đang dùng; so sánh trước/sau (ảnh + số đo tại vài điểm) để chứng minh nhà/rừng đã bị gỡ.
+3. Ước lượng **dung lượng cả Việt Nam** (đo thật từ vùng thử, nhân theo diện tích), số ô, thời gian xử lý.
+4. Đề xuất **chỗ lưu + cách phục vụ**: người dùng đang tạo **Cloudflare R2**. So sánh 1–2 phương án (thư mục ô rời vs một file PMTiles đọc theo
+   khoảng byte; r2.dev công khai vs tên miền riêng), CORS, chi phí ở mức dùng cá nhân. Xử lý dữ liệu nên chạy trong **GitHub Actions**
+   (khóa R2 để ở GitHub Secrets, không bao giờ qua chat/log). Nêu rõ khóa/secret nào người dùng cần tạo.
+5. Ghi kết quả vào `docs/mat-dat-tran.md` + sổ này, push, nhắn GM "XONG GIAI ĐOẠN A – chờ duyệt". **Không** tải/xử lý cả nước trước khi GM báo duyệt.
+
+### Giai đoạn B – Làm cả nước (sau khi người dùng duyệt)
+Sẽ giao chi tiết sau, dựa trên đề xuất giai đoạn A.
+
+### Tiêu chuẩn đầu ra giai đoạn A
+- Có ảnh + số đo so sánh trước/sau ở Hà Nội và vùng rừng; nguồn/giấy phép đã xác minh có link; ước lượng dung lượng có cách tính;
+  phương án lưu trữ có so sánh và chi phí; không có khóa nào trong repo/log.
+- Không xoá file khi chưa báo GM.
+
+## Trạng thái
+_(chưa bắt đầu)_
+## Quyết định đã chốt
+## Vướng mắc
+## Bài học
