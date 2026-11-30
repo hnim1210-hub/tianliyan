@@ -19,3 +19,5 @@ Mỗi mục: chuyện gì xảy ra → nguyên nhân → lần sau làm gì.
 - **30/11/2026 – Nhiều fresher dùng chung một worktree → `npm ci` giẫm nhau (ENOTEMPTY).** → Mỗi fresher tự `git archive` ra thư mục riêng rồi mới cài/chạy.
 
 - **30/11/2026 – Plugin chung (unslop) không có trong phiên con.** `.claude/settings.json` đã chép nhưng phiên con báo không dùng được plugin. → Kiểm lại cách bật plugin cho phiên cloud; tạm thời phiên con tự kiểm bằng script + ảnh chụp.
+
+- **30/11/2026 – Chạy song song quá nhiều fresher (6–7 Opus cùng lúc) → chạm giới hạn 5 giờ, mọi việc dừng 4 giờ.** → Chấm lần lượt từng phiên (2 fresher + Codex một lúc), không dồn 3–4 phiên chấm cùng lúc; ưu tiên phiên gần nghiệm thu.

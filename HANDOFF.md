@@ -7,6 +7,7 @@ _Cập nhật: 30/11/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- 30/11 ~16:00–20:10 UTC: chạm giới hạn dùng 5 giờ → 6 fresher dở (P2-C, P3-D, P4-E, P4-F, P5-A, P5-B), đã cho chạy tiếp 20:12 UTC. Đã có: Codex cho P2v2/P3v2/P4v3/P5; fresher P2-D (UX đạt), P3-C (7/7 đã sửa, còn race đo độ dốc).
 - GOAL.md v2 **đã được người dùng duyệt** (30/11/2026).
 - Tạo phiên P1 Nền tảng (lệnh giao: `tien-do/p1-nen-tang.md`).
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
