@@ -1,0 +1,107 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { dinhDangToaDo, phanTichToaDo } from './toa-do.ts';
+
+const gan = (a: number, b: number) => Math.abs(a - b) < 1e-4;
+function ok(s: string, lat: number, lng: number) {
+  const r = phanTichToaDo(s);
+  assert.equal(r.kieu, 'ok', `"${s}" → ${JSON.stringify(r)}`);
+  if (r.kieu === 'ok') assert.ok(gan(r.lat, lat) && gan(r.lng, lng), `"${s}" → ${r.lat}, ${r.lng}`);
+}
+function loi(s: string, mau?: RegExp) {
+  const r = phanTichToaDo(s);
+  assert.equal(r.kieu, 'loi', `"${s}" → ${JSON.stringify(r)}`);
+  if (r.kieu === 'loi' && mau) assert.match(r.thongBao, mau);
+}
+
+test('thập phân: thứ tự vĩ trước kinh sau, các kiểu phân cách', () => {
+  ok('22.3033, 103.775', 22.3033, 103.775);
+  ok('22.3033,103.775', 22.3033, 103.775);
+  ok('22.3033 103.775', 22.3033, 103.775);
+  ok('22.3033; 103.775', 22.3033, 103.775);
+  ok('  21.0285 ,  105.8542 ', 21.0285, 105.8542);
+  ok('22,3033; 103,775', 22.3033, 103.775); // dấu phẩy thập phân
+  ok('22,3033 103,775', 22.3033, 103.775);
+  ok('22,3033, 103,775', 22.3033, 103.775);
+  ok('22, 103', 22, 103);
+});
+
+test('số âm = Nam / Tây', () => {
+  ok('-33.8688, 151.2093', -33.8688, 151.2093);
+  ok('40.7128, -74.006', 40.7128, -74.006);
+  ok('−33.8688, −70.6', -33.8688, -70.6); // dấu trừ Unicode
+});
+
+test('thập phân có chữ hướng, thứ tự tự do', () => {
+  ok('22.3033N 103.775E', 22.3033, 103.775);
+  ok('N22.3033 E103.775', 22.3033, 103.775);
+  ok('22.3033 N, 103.775 E', 22.3033, 103.775);
+  ok('103.775E, 22.3033N', 22.3033, 103.775);
+  ok('E 103.775, N 22.3033', 22.3033, 103.775);
+  ok('33.8688S 151.2093E', -33.8688, 151.2093);
+  ok('40.7128n 74.006w', 40.7128, -74.006);
+});
+
+test('độ-phút-giây: Fansipan 22°18′11″N 103°46′31″E', () => {
+  const lat = 22 + 18 / 60 + 11 / 3600;
+  const lng = 103 + 46 / 60 + 31 / 3600;
+  ok(`22°18'11"N 103°46'31"E`, lat, lng);
+  ok('22°18′11″N 103°46′31″E', lat, lng);
+  ok('22°18′11″N, 103°46′31″E', lat, lng);
+  ok('22 18 11 N 103 46 31 E', lat, lng);
+  ok('N22°18′11″ E103°46′31″', lat, lng);
+  ok(`103°46'31"E 22°18'11"N`, lat, lng);
+  ok('22º18’11”N 103º46’31”E', lat, lng); // ký tự bàn phím điện thoại
+  ok(`22°18'11" 103°46'31"`, lat, lng); // không chữ: vĩ trước
+  ok('22 18 11 103 46 31', lat, lng);
+});
+
+test('độ-phút-giây: bán cầu Nam/Tây và dạng ít thành phần', () => {
+  ok(`33°52'7"S 151°12'33"E`, -(33 + 52 / 60 + 7 / 3600), 151 + 12 / 60 + 33 / 3600);
+  ok(`40°42'46"N 74°0'22"W`, 40 + 42 / 60 + 46 / 3600, -(74 + 22 / 3600));
+  ok(`22°18.5'N 103°46.5'E`, 22 + 18.5 / 60, 103 + 46.5 / 60); // độ-phút thập phân
+  ok('22°N 103°E', 22, 103);
+  ok(`-22°18'0" 103°0'0"`, -(22 + 18 / 60), 103);
+});
+
+test('giới hạn phạm vi: biên hợp lệ', () => {
+  ok('0, 0', 0, 0);
+  ok('85, 180', 85, 180);
+  ok('-85, -180', -85, -180);
+  ok('0, 179.9999', 0, 179.9999);
+});
+
+test('lỗi phạm vi báo rõ', () => {
+  loi('91, 100', /Vĩ độ/);
+  loi('86, 100', /ngoài phạm vi bản đồ/); // quá giới hạn Web Mercator
+  loi('22, 181', /Kinh độ/);
+  loi('22, -181', /Kinh độ/);
+  loi('120, 22', /kinh độ trước/); // nhập ngược thứ tự
+  loi('95N 100E', /Vĩ độ/);
+  loi('22N 200E', /Kinh độ/);
+});
+
+test('lỗi phút/giây, chữ hướng, định dạng sai', () => {
+  loi(`22°60'0"N 103°0'0"E`, /phút phải nhỏ hơn 60/);
+  loi(`22°10'60"N 103°0'0"E`, /giây phải nhỏ hơn 60/);
+  loi('22.5°18\' 103°0\'', /phần thập phân/);
+  loi('22N 103N', /N hoặc S.*E hoặc W/);
+  loi('22E 103W', /N hoặc S.*E hoặc W/);
+  loi('22N 103', /chữ hướng/);
+  loi('-22N 103E', /dấu trừ/);
+  loi('22.3033', /hai giá trị/); // chỉ một số
+  loi('22, 103, 5', /hai giá trị/);
+  loi('1 2 3', /hai giá trị|vĩ độ rồi kinh độ/);
+  loi('22.3.3, 103', /không đọc được|Vĩ độ/);
+  loi('1 2 3 4 5 6 7 8', /hai giá trị|vĩ độ rồi kinh độ/);
+});
+
+test('không phải tọa độ → để tìm theo tên', () => {
+  for (const s of ['', '   ', 'Đà Lạt', 'da lat', 'Hà Nội', 'Quốc lộ 6', '123 Nguyễn Trãi', 'Sa Pa 2', 'Fansipan', 'K2'])
+    assert.equal(phanTichToaDo(s).kieu, 'khong-phai', s);
+});
+
+test('dinhDangToaDo', () => {
+  assert.equal(dinhDangToaDo(22.30306, 103.77528), '22.30306°N 103.77528°E');
+  assert.equal(dinhDangToaDo(-33.8688, -70.6), '33.86880°S 70.60000°W');
+});

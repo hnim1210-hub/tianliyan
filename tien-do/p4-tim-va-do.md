@@ -29,7 +29,38 @@
 Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" đầu mục Trạng thái và nhắn GM (send_message tới phiên cha).
 
 ## Trạng thái
-_(chưa bắt đầu)_
+**ĐÃ XONG – chờ GM chấm** (30/11/2026, nhánh `claude/p4-tim-va-do`)
+
+### Đã làm (toàn bộ trong `src/tim-kiem/` + 1 dòng `khoiTaoTimKiem(map)` trong `src/main.ts`)
+| File | Việc |
+|---|---|
+| `toa-do.ts` (+test) | Phân tích tọa độ thuần: thập phân (dấu chấm/phẩy thập phân), có chữ N/S/E/W (tiền/hậu tố, thứ tự tự do), độ-phút-giây (° ′ ″ và dạng gõ điện thoại), số âm = Nam/Tây. Lỗi nói rõ: vĩ độ ngoài ±85,05°, kinh độ ngoài ±180°, phút/giây ≥ 60, thiếu/thừa chữ hướng, gợi ý khi nhập ngược thứ tự. Chuỗi không giống tọa độ ("Quốc lộ 6", "da lat") trả `khong-phai` → tìm tên. |
+| `nominatim.ts` (+test) | Gọi Nominatim (`accept-language=vi`, tối đa 8 kết quả); xếp hàng, cách nhau ≥ 1,1 s kể cả gọi đồng thời; huỷ khi tìm mới; báo rõ lỗi mạng / 429 / 5xx / dữ liệu hỏng; lỗi không làm tắc hàng. Test dùng `fetch` giả, không gọi mạng. |
+| `cao-do-diem.ts`, `doc-moi-nhat.ts` (+test) | Ô cao độ: rê chuột (`mousemove`) hoặc chạm/nhấp (`click`, MapLibre không bắn khi kéo/xoay nên không cản kéo bản đồ). Gọi `docCaoDo` chung. Bộ đọc "bản mới nhất thắng" (rê nhanh không dồn ứ). Không có dữ liệu → "Không có dữ liệu cao độ". |
+| `tim-kiem.ts` + `tim-kiem.css` | Giao diện: ô nhập + nút Tìm (form, chỉ gửi khi Enter/Tìm; Enter khi đang gõ Telex không gửi), danh sách chọn khi nhiều kết quả, ghi nguồn Nominatim/OSM, một dấu chấm đánh dấu điểm vừa tìm/chạm, `fitBounds`/`flyTo`. Chỉ dùng token; vùng chạm ≥ 44 px. |
+
+### Kết quả kiểm
+- `npm test` (27 test, trong đó 19 của P4) và `npm run build` sạch; B13: grep mã màu/px ngoài `token.css` rỗng.
+- Thật trên trình duyệt (Nominatim thật): "da lat" → Đà Lạt, cao độ 1.480,2 m. DMS `22°18'11"N 103°46'31"E` → đúng đỉnh Fansipan.
+- **Fansipan (B8):** chạm/rê tại 22.30306°N 103.77528°E đọc **3.106,8–3.107,0 m** (chính thức 3.143 m): lệch ~36 m ≤ 50 m (đỉnh nhọn, đúng ngưỡng đã duyệt). Ở 3D phóng đại 3× số đọc vẫn ≈ 3.101–3.107 m (không nhân phóng đại).
+- Cảm ứng giả lập 375 px: chạm đọc đúng, không tràn ngang, nút/ô nhập cao 44 px.
+- Ảnh: `docs/anh/tim-da-lat.png`, `docs/anh/cham-cao-do-fansipan.png`.
+
+### Chưa làm / lưu ý cho GM
+- Nhánh `claude/p2-giao-dien` chưa có trên remote lúc làm → **chưa ráp khe cắm bố cục của P2**. `khoiTaoTimKiem(map, khung?)` nhận khung tuỳ ý (mặc định chèn vào `#khu-tren` của P1); khi P2 có khe cắm chỉ cần truyền phần tử khác.
+- Chưa thử trên MatePad thật (G0.4) và chưa đo sai lệch ở 5 điểm đối chiếu còn lại (Đà Lạt, Hà Nội, ĐBSCL, ven biển miền Trung) — chỉ có Fansipan + Đà Lạt (đọc 1.480 m, hợp lý).
+- Không sửa file chung nào (`trang-thai.ts`, `nguon.ts`, `token.css` giữ nguyên). Không thêm trường trạng thái (YAGNI: điểm chọn chưa có nơi nào khác cần).
+
 ## Quyết định đã chốt
+- Tọa độ không chữ hướng: luôn vĩ trước kinh sau; dấu phẩy thập phân chỉ hiểu khi phân tách bằng `;` hoặc khoảng trắng/", ".
+- Giới hạn vĩ độ lấy `VI_DO_TOI_DA` (85,05°) của hàm cao độ chung, không phải 90°, vì bản đồ và DEM không phủ cực.
+- Tìm không dấu: giao cho Nominatim (đã kiểm "da lat" ra Đà Lạt), không tự bỏ dấu phía ứng dụng.
+- Một dấu điểm duy nhất dùng chung cho kết quả tìm và điểm chạm.
+- Tránh cú pháp TypeScript không "xoá kiểu được" (parameter property) vì `node --test` chạy thẳng file .ts.
+
 ## Vướng mắc
+- Chưa có nhánh P2 để ráp bố cục (xem trên).
+
 ## Bài học
+- `node --test` chạy TS ở chế độ strip-only: không dùng `constructor(readonly x)`, enum, namespace.
+- Script ở `scripts/` import playwright theo đường dẫn repo; muốn chạy kịch bản thử ngoài repo phải import tuyệt đối từ `node_modules`.
