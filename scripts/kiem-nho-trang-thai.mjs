@@ -46,10 +46,51 @@ kiem(`3D + link thiếu góc nghiêng: pitch=${s3.pitch} (phải > 0), đúng v�
 await p.goto('about:blank'); await p.goto(GOC + '#12.5/22.3031/103.7753/0/70'); await choMo(); await p.waitForTimeout(500);
 kiem('3D + link có góc nghiêng 70: giữ 70', (await doc()).pitch === 70);
 
-// 5. Dữ liệu lưu hỏng → app vẫn chạy với mặc định.
-await p.evaluate(() => localStorage.setItem('tianliyan:trang-thai:v1', '{hong'));
-await p.goto('about:blank'); await p.goto(GOC); await choMo();
-kiem('dữ liệu lưu hỏng: app vẫn mở', (await doc()).cheDo === '3d');
+// 5. Máy nhớ 2D, mở link có góc nghiêng (người khác gửi cảnh 3D) → mở 3D, đúng vị trí + góc nghiêng của link.
+await p.click('[data-id="2d"]'); await p.waitForTimeout(1500);
+await p.goto('about:blank'); await p.goto(GOC + '#12/22.3/103.77/20/60'); await choMo(); await p.waitForTimeout(500);
+const s5 = await doc();
+kiem(`nhớ 2D + link có nghiêng 60: cheDo=${s5.cheDo} pitch=${s5.pitch} lat=${s5.lat} bearing=${s5.bearing}`,
+  s5.cheDo === '3d' && s5.pitch === 60 && s5.lat === 22.3 && s5.bearing === 20);
+
+// 6. Đang 3D, đổi hash ngay trong trang sang link thiếu góc nghiêng → vẫn 3D, không phẳng.
+await p.evaluate(() => { location.hash = '#11/11.9404/108.4583'; });
+await p.waitForTimeout(1500);
+const s6 = await doc();
+kiem(`đang 3D, đổi hash thiếu nghiêng trong trang: cheDo=${s6.cheDo} pitch=${s6.pitch} lat=${s6.lat}`, s6.cheDo === '3d' && s6.pitch > 0 && s6.lat === 11.9404);
+
+// 7. Đang 2D, đổi hash trong trang sang link có góc nghiêng → chuyển 3D đúng góc.
+await p.click('[data-id="2d"]'); await p.waitForTimeout(1500);
+await p.evaluate(() => { location.hash = '#12/22.3/103.77/10/50'; });
+await p.waitForTimeout(1500);
+const s7 = await doc();
+kiem(`đang 2D, đổi hash có nghiêng 50 trong trang: cheDo=${s7.cheDo} pitch=${s7.pitch}`, s7.cheDo === '3d' && s7.pitch === 50);
+
+// 8. Dữ liệu lưu hỏng → app vẫn mở với mặc định, dữ liệu hỏng bị thay. Ghi dữ liệu hỏng bằng initScript TRƯỚC khi app chạy
+//    (nếu ghi rồi tải lại, sự kiện pagehide của trang cũ sẽ ghi đè dữ liệu hỏng → không kiểm được gì).
+for (const hong of ['{hong', '{"trangThai":5,"viTri":123}', '{"viTri":{"a":1}}', 'null', '[]']) {
+  const ctx2 = await b.newContext({ viewport: { width: 1024, height: 768 } });
+  await ctx2.addInitScript((v) => {
+    if (!sessionStorage.getItem('da-ghi-hong')) {
+      localStorage.setItem('tianliyan:trang-thai:v1', v);
+      sessionStorage.setItem('da-ghi-hong', '1');
+    }
+  }, hong);
+  const p2 = await ctx2.newPage();
+  const loiTrang = [];
+  p2.on('pageerror', (e) => loiTrang.push(e.message));
+  await p2.goto(GOC);
+  let mo = true;
+  try {
+    await p2.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 60_000 });
+  } catch {
+    mo = false;
+  }
+  const luu = await p2.evaluate(() => localStorage.getItem('tianliyan:trang-thai:v1'));
+  kiem(`dữ liệu lưu hỏng ${hong}: app mở=${mo}, lỗi trang=${loiTrang.length}, còn lưu bản hỏng=${luu === hong}`,
+    mo && loiTrang.length === 0 && luu !== hong);
+  await ctx2.close();
+}
 
 await b.close(); tat();
 console.log(loi ? `TỔNG LỖI ${loi}` : 'TẤT CẢ ĐẠT');

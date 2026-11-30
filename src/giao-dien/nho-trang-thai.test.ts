@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { locTrangThai, thieuGocNghieng, viTriHopLe } from './nho-trang-thai.ts';
+import { docDuLieuLuu, locTrangThai, quyetDinhMo, thieuGocNghieng, viTriHopLe } from './nho-trang-thai.ts';
 import { tinhGiaoDien } from './chu-de.ts';
 
 test('locTrangThai: giữ trường hợp lệ, bỏ trường lạ/sai kiểu/ngoài phạm vi', () => {
@@ -33,4 +33,33 @@ test('tinhGiaoDien: tự động theo máy, chọn tay thì theo lựa chọn', 
   assert.equal(tinhGiaoDien('tu-dong', false), 'sang');
   assert.equal(tinhGiaoDien('sang', true), 'sang');
   assert.equal(tinhGiaoDien('toi', false), 'toi');
+});
+
+test('quyetDinhMo: thứ tự ưu tiên giữa hash và chế độ đã nhớ', () => {
+  // Link có góc nghiêng > 0 → 3D, kể cả khi máy đang nhớ 2D (lỗi vòng 1: trước đây mất vị trí link).
+  assert.deepEqual(quyetDinhMo('#12/22.3/103.77/20/60', '2d'), { cheDo: '3d', nghieng: 60 });
+  assert.deepEqual(quyetDinhMo('#12/22.3/103.77/20/60', '3d'), { cheDo: '3d', nghieng: 60 });
+  // Link thiếu góc nghiêng: 3D → nghiêng 45; 2D → giữ 2D.
+  assert.deepEqual(quyetDinhMo('#12/22.3/103.77', '3d'), { cheDo: '3d', nghieng: 45 });
+  assert.deepEqual(quyetDinhMo('#12/22.3/103.77/30', '3d'), { cheDo: '3d', nghieng: 45 });
+  assert.deepEqual(quyetDinhMo('#12/22.3/103.77', '2d'), { cheDo: '2d' });
+  // Link ghi rõ nghiêng 0 (vị trí đã nhớ luôn đủ 5 phần) → giữ chế độ, không ép nghiêng.
+  assert.deepEqual(quyetDinhMo('#12/22.3/103.77/0/0', '3d'), { cheDo: '3d' });
+  // Không có hash hợp lệ → giữ chế độ.
+  assert.deepEqual(quyetDinhMo('', '2d'), { cheDo: '2d' });
+  assert.deepEqual(quyetDinhMo('#rac', '3d'), { cheDo: '3d' });
+});
+
+test('docDuLieuLuu: dữ liệu hỏng/sai kiểu → null hoặc bỏ trường sai, không ném lỗi', () => {
+  assert.equal(docDuLieuLuu(null), null);
+  assert.equal(docDuLieuLuu('{hong'), null);
+  assert.equal(docDuLieuLuu('null'), null);
+  assert.equal(docDuLieuLuu('[]'), null);
+  assert.equal(docDuLieuLuu('5'), null);
+  assert.deepEqual(docDuLieuLuu('{"trangThai":5,"viTri":123}'), { trangThai: {}, viTri: undefined });
+  assert.deepEqual(docDuLieuLuu('{"viTri":{"a":1}}'), { trangThai: {}, viTri: undefined });
+  assert.deepEqual(docDuLieuLuu('{"trangThai":{"cheDo":"2d"},"viTri":"11/11.9/108.4/0/0"}'), {
+    trangThai: { cheDo: '2d' },
+    viTri: '11/11.9/108.4/0/0',
+  });
 });

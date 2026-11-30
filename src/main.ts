@@ -13,11 +13,10 @@ import { datTrangThai, layTrangThai } from './trang-thai/trang-thai.ts';
 const $ = (id: string) => document.getElementById(id)!;
 
 // Nạp trạng thái đã nhớ TRƯỚC khi tạo bản đồ (bản đồ đọc chế độ 2D/3D và vị trí lúc tạo).
-khoiPhucTrangThai();
+const nghiengLucMo = khoiPhucTrangThai();
 apDungGiaoDien();
-const hashLucMo = location.hash;
 const map = taoBanDo($('ban-do'));
-batDauNho(map, hashLucMo);
+batDauNho(map, nghiengLucMo);
 map.addControl(new ChiBac(), 'top-right');
 taoThanhCongCu($('thanh-cong-cu'), $('thong-bao'));
 $('phien-ban').textContent = `Bản ${__MA_COMMIT__}`;
