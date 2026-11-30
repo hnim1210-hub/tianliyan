@@ -17,3 +17,5 @@ Mỗi mục: chuyện gì xảy ra → nguyên nhân → lần sau làm gì.
 - **30/11/2026 – Container không có GPU** (WebGL chạy SwiftShader ~1 khung/s) → tiêu chí khung hình không đo tự động được trong cloud. Lần sau viết tiêu chí hiệu năng đồ họa thì gắn vào thiết bị thật.
 
 - **30/11/2026 – Nhiều fresher dùng chung một worktree → `npm ci` giẫm nhau (ENOTEMPTY).** → Mỗi fresher tự `git archive` ra thư mục riêng rồi mới cài/chạy.
+
+- **30/11/2026 – Plugin chung (unslop) không có trong phiên con.** `.claude/settings.json` đã chép nhưng phiên con báo không dùng được plugin. → Kiểm lại cách bật plugin cho phiên cloud; tạm thời phiên con tự kiểm bằng script + ảnh chụp.

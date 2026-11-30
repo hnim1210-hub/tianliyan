@@ -17,6 +17,7 @@ _Cập nhật: 30/11/2026_
 - Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
 
 ## Đã chốt thêm
+- GM chấp nhận cho P2: nút đôi [2D|3D], thanh trượt khoá ở 2D, ghi nguồn thu gọn < 1024 px, showCompass:false, bản đồ nền không đổi ở chế độ tối, mã màu trong file tĩnh PWA.
 - 30/11: người dùng đã bật **Cloudflare R2** (gói miễn phí, có thẻ). Chưa có bucket/khóa — chờ P5 xong giai đoạn A. Dùng lớp Standard; gợi ý người dùng đặt cảnh báo chi phí.
 - 30/11 (người dùng duyệt): MatePad OK → **Cổng 0 đạt**. Dùng **FABDEM** (P5, lưu Cloudflare R2 – người dùng đang tạo tài khoản). P3 thêm **đường giao thông** + **khối nhà 3D từ OSM** (mức A). P4 thêm **nút định vị**. Mức B (Google 3D thật) để sau.
 - 30/11: Pages đã bật; **link sống** https://hnim1210-hub.github.io/tianliyan/ (G0.1 đạt; kiểm: bản 319a80d, ô Esri 200). Tọa độ hiển thị kiểu quốc tế "22.3031°N 103.7753°E" (người dùng chọn).
@@ -40,7 +41,7 @@ Giai đoạn 2–3 lập kế hoạch sau khi Giai đoạn 1 nghiệm thu.
 | Phiên | ID | Nhánh | Trạng thái | Vòng chấm |
 |---|---|---|---|---|
 | P1 Nền tảng (Opus) | session_017MdMehkGbH3zsWVMZGUwse | claude/p1-nen-tang | **Vòng 3: GM nghiệm thu có điều kiện** – mọi tiêu chí kỹ thuật/bố cục P1 đạt (fresher 6,7 + Codex). Chờ: người dùng đồng ý merge main + bật Pages (G0.1), thử MatePad (G0.3/G0.4), quyết B8. Phiên P1 chờ, chưa archive | 3 |
-| P2 Giao diện (Opus) | session_017MdMeiAvfVEdK8WoqD4Yqd | claude/p2-giao-dien | Đang làm (tạo 30/11 14:07 UTC) | 0 |
+| P2 Giao diện (Opus) | session_017MdMeiAvfVEdK8WoqD4Yqd | claude/p2-giao-dien | Vòng 1 chấm xong (cc09647): lõi đạt; gửi 6 nhóm lỗi (N2 hash/2D, dữ liệu lưu hỏng, SW xoá cache chung, token SVG, link ghi nguồn chồng, nhãn UX) → đang sửa | 1 |
 | P4 Tìm & đo (Sonnet) | session_017MdMef29UbMp3u9jQdeQ9s | claude/p4-tim-va-do | Vòng 1 chấm xong: lõi đạt; gửi 6 nhóm lỗi (ghi nguồn Nominatim, parser lỏng, chạm đỉnh 3D nghiêng đọc sai, timeout/huỷ, ô cao độ, đệm 375) → đang sửa | 1 |
 | P3 Lớp dữ liệu (Opus) | session_017MdMegj4dYqLjgjur4KRVx | claude/p3-lop-du-lieu | Đang làm (tạo 30/11 14:56 UTC) | 0 |
 | P5 Mặt đất trần (Opus) | session_017MdMei8t8gseSJGhg5pjqS | claude/p5-mat-dat-tran | Xong giai đoạn A (6ef0e3d): rừng thấp 7,6–9,8 m, nội đô 3,3 m; cả nước ~0,55–0,64 GB, 5.944 ô z8–z12; đề xuất ô rời trên R2 + r2.dev → chờ người dùng duyệt + tạo bucket/token/3 secrets | 0 |
