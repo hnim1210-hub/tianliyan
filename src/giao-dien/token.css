@@ -49,7 +49,7 @@
   /* Khi bật ảnh vệ tinh: làm nhạt đổ bóng, nước; đồng mức đổi màu sáng để không bệt ảnh. */
   --ban-do-do-bong-dam-anh: 0.12;
   --ban-do-do-mo-nuoc-vung-anh: 0.35;
-  --ban-do-do-mo-dong-muc-anh: 0.6;
+  --ban-do-do-mo-dong-muc-anh: 0.45;
   --ban-do-dong-muc-anh: #f6e7c8;
   --ban-do-dong-muc-nhan-vien-anh: #2b2118;
   /* Đường giao thông */

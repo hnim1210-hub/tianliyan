@@ -34,7 +34,18 @@
 Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" và nhắn GM (send_message, session_id "@parent").
 
 ## Trạng thái
-**Đang làm** (30/11/2026): mã chính đã xong và push; đang đo hiệu năng trước/sau, chụp ảnh 5 điểm, kiểm bố cục.
+**ĐÃ XONG – chờ GM chấm** (30/11/2026).
+
+### Tự kiểm
+| Mục | Kết quả |
+|---|---|
+| `npm run build` | sạch |
+| `npm test` | 12/12 đạt (thêm 4 test khoảng đồng mức) |
+| `scripts/kiem-bo-cuc.mjs` (đã thêm ghi chú dữ liệu vào danh sách kiểm chồng lấn) | 0 lỗi, 375–1280 px |
+| `scripts/thu-du-phong-esri.mjs` (khóa giả) | 4/4 đạt, gồm ca mới D: 200 + JSON lỗi token → EOX |
+| Kiểm B13 (grep mã màu/px ngoài token.css) | rỗng |
+| Hiệu năng "dùng được" (trung vị 6 lần, CPU 4×) | 16,1 s → **10,5 s** (`docs/hieu-nang.md`, mục P3) |
+| Ảnh 5 điểm × 2D/3D, bật mọi lớp + vệ tinh | `docs/anh/` (10 ảnh; vệ tinh là EOX vì container không có khóa) |
 
 ### Đã xong
 - Đồng mức: chọn 5/10/20/50 m hoặc tự động (`trangThai.khoangDongMuc`, đổi bằng `setTiles` không dựng lại lớp);
@@ -42,7 +53,7 @@ Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ
   `text-max-angle 45` cho 3D; **nguồn đồng mức chỉ thêm sau khi ô DEM khung nhìn đầu tải xong** (hoặc `idle`, tối đa 15 s).
 - Nước phân loại (OpenMapTiles): vùng biển / sông / hồ / ao (pond, swimming_pool); đường sông / suối / kênh / mương (ditch, drain);
   nước theo mùa (`intermittent`) mờ hơn. Ghi chú "bản đồ không vẽ suối ≠ không có suối" hiện khi bật lớp nước.
-- Vệ tinh: bật ảnh thì làm nhạt đổ bóng (0,45 → 0,12), nước vùng (0,85 → 0,35), đồng mức đổi màu sáng + viền chữ tối.
+- Vệ tinh: bật ảnh thì làm nhạt đổ bóng (0,45 → 0,12), nước vùng (0,85 → 0,35), đồng mức đổi màu sáng, độ đậm 0,75 → 0,45, viền chữ tối.
   Sửa tồn đọng: ô Esri 200 nhưng không phải `image/*` tính là lỗi → chuyển EOX (thêm ca D trong `thu-du-phong-esri.mjs`, 4/4 ĐẠT);
   giữ `cache-control`/`expires`; lỗi HTTP ném `AJAXError` kèm mã.
 - Đường giao thông (`duong`, `duong-ten`): cao tốc / quốc lộ (trunk, primary) / tỉnh lộ (secondary) / đường nhỏ / đường sắt; đường nhỏ hiện dần theo zoom;
@@ -60,6 +71,7 @@ Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ
 - `src/ban-do/tao-ban-do.ts`: gọi `khoiTaoLop`/`apDungLop`; sửa `taiOEsri` (phần vệ tinh).
 - `src/main.ts`: 1 dòng gọi `taoNutTamP3` (nút tạm: Cao đều, Đường, Nhà 3D) – P2 thay thì bỏ.
 - `docs/hop-dong-tich-hop.md`: cập nhật mục 3, 4, 6, 7 theo các thay đổi trên.
+- `scripts/chup-anh.mjs` (5 điểm), `scripts/kiem-bo-cuc.mjs` (thêm `.ghi-chu-du-lieu`), `scripts/thu-du-phong-esri.mjs` (ca D), `docs/hieu-nang.md` (mục P3).
 
 ## Quyết định đã chốt
 - Khoảng chọn tay chỉ áp dụng khi không dày hơn 2 lần mức tự động của zoom đó (ví dụ chọn 5 m thì từ zoom 13 mới là 5 m,
