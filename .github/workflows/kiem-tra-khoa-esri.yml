@@ -1,10 +1,10 @@
-# Kiểm tra khóa Esri (biến ESRI_API_KEY) còn dùng được không.
+# Kiểm tra khóa Esri (secret ESRI_API_KEY; secret được GitHub che trong log) còn dùng được không.
 # Kết quả ghi thành commit status "kiem-tra-khoa-esri" (không in khóa ra log).
 name: Kiem tra khoa Esri
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/kiem-tra-khoa-esri.yml']
+    paths: [".github/workflows/kiem-tra-khoa-esri.yml"]
 permissions:
   statuses: write
 jobs:
@@ -13,11 +13,11 @@ jobs:
     steps:
       - name: Goi thu dich vu anh ve tinh Esri
         env:
-          KEY: ${{ vars.ESRI_API_KEY }}
+          KEY: ${{ secrets.ESRI_API_KEY }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          if [ -z "$KEY" ]; then state=failure; desc="Chua co bien ESRI_API_KEY"; else
+          if [ -z "$KEY" ]; then state=failure; desc="Chua co secret ESRI_API_KEY"; else
             REF="https://hnim1210-hub.github.io/"
             s=$(curl -s -o /tmp/style -w '%{http_code}' -H "Referer: $REF" \
               "https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/imagery?token=$KEY")
