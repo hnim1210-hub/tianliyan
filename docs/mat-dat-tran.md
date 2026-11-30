@@ -195,9 +195,19 @@ Workflow mới `du-lieu-fabdem.yml`, **chỉ chạy tay** (`workflow_dispatch`),
 
 ## 6. Việc cần kiểm ở giai đoạn B (rủi ro đã thấy)
 
-1. **Ghép hai nguồn trong app.** Ba nguồn DEM đi qua giao thức chung của `maplibre-contour` chạy trong web worker. Cần kiểm
-   cách cho giao thức đó chọn ô FABDEM (nếu ô có trong `vung-phu.json`) hoặc Mapterhorn, và rơi về Mapterhorn khi ô FABDEM lỗi –
-   giữ nguyên id nguồn và API `docCaoDo()` (hợp đồng tích hợp).
+1. **Ghép hai nguồn trong app – giữ nguyên hợp đồng.** P4 dùng thẳng `nguonDem` (`getDemTile`, `sharedDemProtocolUrl`,
+   `contourProtocolUrl`, `setupMaplibre`) và `taoBoDocCaoDo(layO, maxzoom)`. Đề xuất **không đổi hai API này**:
+   `nguonDem` vẫn là một `DemSource` duy nhất, `taoBoDocCaoDo` không đụng tới; chỉ đổi **chỗ ô được tải** bên dưới.
+   - Đã đọc mã `maplibre-contour` 0.2.0: `DemSource` không nhận hàm tải ô riêng (`getTile`), ô tải bằng `fetch(url)` trong
+     web worker của thư viện; nhưng địa chỉ worker đặt được qua `mlcontour.workerUrl`.
+   - **Cách đề xuất (không cần máy chủ):** tạo worker bọc ngoài: đặt `self.fetch` mới rồi `importScripts(<worker gốc>)`.
+     `fetch` mới nhận URL ảo `…/dem/{z}/{x}/{y}`: ô nằm trong `vung-phu.json` → tải ô FABDEM từ R2, lỗi thì tải Mapterhorn;
+     ô ngoài vùng → Mapterhorn. Mọi thứ đi qua bộ đệm chung như cũ (3D, đổ bóng, đồng mức, `docCaoDo` của P1 và bộ đọc của P4).
+     Ví dụ đời thường: giữ nguyên số điện thoại tổng đài, chỉ thêm cô trực tổng đài chuyển máy sang đúng chi nhánh.
+   - **Phương án dự phòng** nếu cách trên không chạy: một Cloudflare Worker nhỏ đứng trước R2 làm việc chuyển máy đó
+     (miễn phí 100 nghìn lượt/ngày theo gói Workers, cần thêm một bước triển khai) – app chỉ đổi `DEM.url`.
+   - Hệ quả cho P4: "lỗi tải" vẫn là lỗi tải (cả hai nguồn đều hỏng mới báo lỗi), "không có dữ liệu" giữ nguyên nghĩa.
+     Nếu cần đổi hợp đồng thì sẽ trình GM trước.
 2. **Vết nối** ở biên giới và ven biển: FABDEM rừng thấp hơn ~8 m → ô FABDEM cạnh ô Mapterhorn có bậc nhỏ ở đổ bóng/đồng mức.
    Dùng lề 0,1° đẩy vết nối ra ngoài lãnh thổ (+0,09 GB). Biển: FABDEM ghi 0 m (không phải "không dữ liệu") – cần so với
    Mapterhorn ở bờ biển (có thể Mapterhorn có độ sâu đáy biển) rồi chọn cách xử lý.

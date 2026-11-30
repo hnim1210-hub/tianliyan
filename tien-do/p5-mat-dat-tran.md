@@ -40,6 +40,8 @@ Sẽ giao chi tiết sau, dựa trên đề xuất giai đoạn A.
 - Rút từng ô 1° bằng HTTP Range từ zip data.bris (zip "stored") → tải 1,16 GB thay vì 5,1 GB.
 - (Đề xuất, chờ duyệt) ô rời z/x/y trên R2, r2.dev; phạm vi VN + lề 0,1°, z8–z12.
 
+- (Đề xuất, theo lưu ý của GM) giữ nguyên `nguonDem` và `taoBoDocCaoDo`; chuyển nguồn bằng worker bọc `fetch` (`mlcontour.workerUrl`), dự phòng Cloudflare Worker.
+
 ## Vướng mắc
 - Trang giới thiệu data.bris (`/data/dataset/...`) quá thời gian từ container; thư mục tải `/datasets/...` dùng bình thường.
 - r2.dev: tài liệu Cloudflare không nói rõ có hỗ trợ HTTP Range → một lý do chọn ô rời thay vì PMTiles.
