@@ -3,7 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import type { Map as BanDo } from 'maplibre-gl';
 import { docTokenSo } from '../giao-dien/token.ts';
 import { khoiTaoCaoDoDiem } from './cao-do-diem.ts';
-import { LoiTimKiem, taoTimTheoTen, type DiaDiem } from './nominatim.ts';
+import { LoiTimKiem, timTheoTen, type DiaDiem } from './nominatim.ts';
 import { dinhDangToaDo, phanTichToaDo } from './toa-do.ts';
 import './tim-kiem.css';
 
@@ -25,7 +25,6 @@ export function khoiTaoTimKiem(map: BanDo): void {
   const khuTren = document.getElementById('khu-tren')!;
   const kheTimKiem = document.getElementById('khe-tim-kiem') ?? khuTren;
   const kheCaoDo = document.getElementById('khe-cao-do') ?? khuTren;
-  const tim = taoTimTheoTen();
   let huy: AbortController | null = null;
 
   const hop = tao('div', 'tk-hop');
@@ -43,19 +42,21 @@ export function khoiTaoTimKiem(map: BanDo): void {
   tin.hidden = true;
   const ds = tao('ul', 'the tk-ds');
   ds.hidden = true;
+  // Ghi nguồn: hiện sau MỌI lần tìm theo tên (kể cả khi chỉ có một kết quả và tự bay tới), tắt khi tìm theo tọa độ hoặc bấm Esc.
   const nguon = tao('div', 'the chu-phu tk-nguon', 'Kết quả tìm tên: Nominatim · © OpenStreetMap');
   nguon.hidden = true;
   hop.append(form, tin, ds, nguon);
 
-  const oCaoDo = tao('div', 'the tk-cao-do');
-  oCaoDo.hidden = true;
+  const oCaoDo = tao('div', 'the');
   kheTimKiem.append(hop);
   kheCaoDo.append(oCaoDo);
 
-  const doTai = khoiTaoCaoDoDiem(map, oCaoDo);
-
-  // Một dấu duy nhất đánh dấu điểm vừa tìm/vừa chạm.
+  // Một dấu duy nhất đánh dấu điểm đang chọn (kết quả tìm kiếm hoặc điểm vừa chạm).
   const dau = new maplibregl.Marker({ element: tao('div', 'tk-dau'), anchor: 'center' });
+  const caoDo = khoiTaoCaoDoDiem(map, oCaoDo, {
+    khiChon: (lng, lat) => dau.setLngLat([lng, lat]).addTo(map),
+    khiDong: () => dau.remove(),
+  });
 
   function hienTin(chu: string | null, loi = false) {
     tin.hidden = chu === null;
@@ -66,12 +67,15 @@ export function khoiTaoTimKiem(map: BanDo): void {
   function anDs() {
     ds.hidden = true;
     ds.replaceChildren();
-    nguon.hidden = true;
+  }
+  /** Huỷ yêu cầu tìm tên đang chạy: kết quả về muộn sẽ không bật lại danh sách hay kéo bản đồ. */
+  function huyDangTim() {
+    huy?.abort();
+    huy = null;
   }
 
   function diToi(lat: number, lng: number, khungBao: DiaDiem['khungBao'] = null) {
     anDs();
-    dau.setLngLat([lng, lat]).addTo(map);
     const lonKhung = khungBao && khungBao[2] - khungBao[0] > 0.0005 && khungBao[3] - khungBao[1] > 0.0005;
     if (lonKhung)
       map.fitBounds([[khungBao[0], khungBao[1]], [khungBao[2], khungBao[3]]], {
@@ -79,14 +83,14 @@ export function khoiTaoTimKiem(map: BanDo): void {
         padding: docTokenSo('--nut-toi-thieu'),
       });
     else map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), ZOOM_DIEM) });
-    void doTai(lng, lat);
+    caoDo.chon(lng, lat); // đặt dấu + đọc cao độ tại đúng điểm này
   }
 
-  // Chạm/nhấp lên bản đồ: dời dấu tới điểm đó (ô cao độ do khoiTaoCaoDoDiem lo).
-  map.on('click', (e) => {
+  // Chạm/nhấp lên bản đồ: đóng danh sách, huỷ yêu cầu tìm đang chạy (ô cao độ + dấu do khoiTaoCaoDoDiem lo).
+  map.on('click', () => {
+    if (huy) hienTin(null);
+    huyDangTim();
     anDs();
-    hienTin(null);
-    dau.setLngLat(e.lngLat).addTo(map);
   });
 
   function hienDs(kq: DiaDiem[]) {
@@ -105,22 +109,26 @@ export function khoiTaoTimKiem(map: BanDo): void {
       }),
     );
     ds.hidden = false;
-    nguon.hidden = false;
   }
 
-  async function timTheoTen(truyVan: string) {
-    huy?.abort();
-    huy = new AbortController();
+  async function timTheoTenNguoiDung(truyVan: string) {
+    huyDangTim();
+    const mine = (huy = new AbortController());
     hienTin('Đang tìm…');
     anDs();
+    nguon.hidden = true;
     try {
-      const kq = await tim(truyVan, huy.signal);
+      const kq = await timTheoTen(truyVan, mine.signal);
+      if (mine.signal.aborted) return; // bị huỷ (Esc, chạm bản đồ, tìm mới) trong lúc kết quả đang về
+      huy = null;
+      nguon.hidden = false;
       if (kq.length === 0) return hienTin(`Không tìm thấy "${truyVan}". Thử tên khác hoặc nhập tọa độ.`, true);
       hienTin(null);
       if (kq.length === 1) diToi(kq[0].lat, kq[0].lng, kq[0].khungBao);
       else hienDs(kq);
     } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return;
+      if (mine.signal.aborted || (e instanceof DOMException && e.name === 'AbortError')) return;
+      huy = null;
       hienTin(e instanceof LoiTimKiem ? e.message : 'Tìm kiếm gặp lỗi không rõ.', true);
     }
   }
@@ -128,21 +136,26 @@ export function khoiTaoTimKiem(map: BanDo): void {
     ev.preventDefault();
     const q = o.value.trim();
     if (!q) return;
+    huyDangTim();
+    caoDo.xoa(); // số và dấu của điểm cũ không được ở lại như thể là của kết quả mới
     const t = phanTichToaDo(q);
     if (t.kieu === 'ok') {
-      huy?.abort();
       hienTin(null);
+      anDs();
+      nguon.hidden = true;
       diToi(t.lat, t.lng);
     } else if (t.kieu === 'loi') {
-      huy?.abort();
       anDs();
+      nguon.hidden = true;
       hienTin(t.thongBao, true);
-    } else void timTheoTen(q);
+    } else void timTheoTenNguoiDung(q);
   });
   o.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') {
+      huyDangTim();
       hienTin(null);
       anDs();
+      nguon.hidden = true;
     }
   });
 }

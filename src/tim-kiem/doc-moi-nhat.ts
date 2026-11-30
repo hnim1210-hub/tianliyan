@@ -1,42 +1,78 @@
 // Phần thuần của ô cao độ (tách khỏi DOM/MapLibre để test được trong Node).
 import type { KetQuaCaoDo } from '../cao-do/doc-cao-do.ts';
 
-export type DocFn = (lng: number, lat: number) => Promise<KetQuaCaoDo | null>;
+/** Kết quả đọc cao độ, phân biệt rõ các lý do không có số. */
+export type KetQuaDoc =
+  | { kieu: 'ok'; kq: KetQuaCaoDo }
+  | { kieu: 'khong-co-du-lieu' } // ô tải được nhưng điểm này không có giá trị cao độ
+  | { kieu: 'loi-tai' } // không tải được ô dữ liệu (mạng, máy chủ)
+  | { kieu: 'ngoai-pham-vi' }; // tọa độ ngoài lưới bản đồ
 
-/** Chữ hiện ra cho người dùng: `3.109,5 m` hoặc "Không có dữ liệu cao độ". */
-export function dinhDangCaoDo(kq: KetQuaCaoDo | null): string {
-  if (!kq || !Number.isFinite(kq.caoDo)) return 'Không có dữ liệu cao độ';
-  return `${kq.caoDo.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} m`;
+export type DocFn = (lng: number, lat: number) => Promise<KetQuaDoc>;
+
+/** Nguồn của lần đọc: con trỏ chuột đang rê, hay điểm đã chọn (chạm / kết quả tìm kiếm). */
+export type NguonDoc = 'con-tro' | 'diem-chon';
+
+/** Số cao độ kiểu Việt Nam: `3.109,5 m`. */
+export function dinhDangSoCaoDo(caoDo: number): string {
+  return `${caoDo.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} m`;
+}
+
+/** Câu thông báo khi không có số. */
+export function chuKhongCoSo(k: Exclude<KetQuaDoc['kieu'], 'ok'>): string {
+  switch (k) {
+    case 'loi-tai':
+      return 'Không tải được dữ liệu cao độ (lỗi mạng hoặc máy chủ). Thử lại sau.';
+    case 'ngoai-pham-vi':
+      return 'Điểm nằm ngoài phạm vi bản đồ.';
+    default:
+      return 'Không có dữ liệu cao độ tại điểm này.';
+  }
 }
 
 /**
- * Bộ đọc "bản mới nhất thắng": rê chuột nhanh thì chỉ đọc điểm cuối, không dồn ứ;
- * kết quả về muộn của điểm cũ bị bỏ.
+ * Bộ đọc cho rê chuột/chạm: mỗi lúc chỉ đọc một điểm; trong lúc đọc, các yêu cầu mới chỉ giữ lại cái cuối.
+ * Mọi lần đọc XONG đều được hiện (kèm tọa độ của chính nó), nên rê liên tục màn hình không bao giờ trống.
+ * Điểm đã chọn (chạm/tìm kiếm) không bị yêu cầu rê chuột chen ngang.
  */
-export function taoBoDocMoiNhat(doc: DocFn, hienKetQua: (kq: KetQuaCaoDo | null, lng: number, lat: number) => void) {
+export const HAN_GIO_DOC_MS = 20_000;
+
+export function taoBoDocMoiNhat(
+  doc: DocFn,
+  hienKetQua: (kq: KetQuaDoc, lng: number, lat: number, nguon: NguonDoc) => void,
+  hanGioMs: number = HAN_GIO_DOC_MS,
+) {
   let dangDoc = false;
-  let cho: { lng: number; lat: number } | null = null;
+  let cho: { lng: number; lat: number; nguon: NguonDoc } | null = null;
   async function chay(): Promise<void> {
     if (dangDoc) return;
     dangDoc = true;
     try {
       while (cho) {
-        const { lng, lat } = cho;
+        const { lng, lat, nguon } = cho;
         cho = null;
-        let kq: KetQuaCaoDo | null = null;
+        let kq: KetQuaDoc;
+        // Một lần đọc treo không được chặn mọi lần đọc sau: quá hạn thì coi là lỗi tải.
+        let henGio: ReturnType<typeof setTimeout> | undefined;
         try {
-          kq = await doc(lng, lat);
+          kq = await Promise.race([
+            doc(lng, lat),
+            new Promise<KetQuaDoc>((r) => (henGio = setTimeout(() => r({ kieu: 'loi-tai' }), hanGioMs))),
+          ]);
         } catch {
-          kq = null;
+          kq = { kieu: 'loi-tai' };
+        } finally {
+          clearTimeout(henGio);
         }
-        if (!cho) hienKetQua(kq, lng, lat); // có điểm mới hơn đang chờ thì bỏ kết quả cũ
+        hienKetQua(kq, lng, lat, nguon);
       }
     } finally {
       dangDoc = false;
     }
   }
-  return (lng: number, lat: number): Promise<void> => {
-    cho = { lng, lat };
+  return (lng: number, lat: number, nguon: NguonDoc): Promise<void> => {
+    if (cho?.nguon === 'diem-chon' && nguon === 'con-tro') return Promise.resolve();
+    cho = { lng, lat, nguon };
     return chay();
   };
 }

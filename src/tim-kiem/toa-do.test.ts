@@ -105,3 +105,42 @@ test('dinhDangToaDo', () => {
   assert.equal(dinhDangToaDo(22.30306, 103.77528), '22.30306°N 103.77528°E');
   assert.equal(dinhDangToaDo(-33.8688, -70.6), '33.86880°S 70.60000°W');
 });
+
+test('chuỗi hỏng không được đọc thành số sai (vòng 1 – kiểm token chặt)', () => {
+  loi('.5, .5', /0\.5/); // không được hiểu là 5, 5
+  loi('22..3, 103', /không đọc được/); // không được hiểu là 22.05
+  loi('22.3.5, 103', /không đọc được/);
+  loi(' ,22, 103'); // nửa đầu rỗng/hỏng
+  loi(', 103', /thiếu|không đọc được/);
+  loi('22, ', /hai giá trị|thiếu|không đọc được|một dấu phẩy/);
+  loi('22.5, 103.', /không đọc được/);
+  loi('22,, 103', /hai giá trị|không đọc được/);
+  loi('22 -, 103', /không đọc được/);
+});
+
+test('ký hiệu độ-phút-giây sai thứ tự hoặc thừa bị từ chối', () => {
+  loi(`22'18°11"N 103°46'31"E`, /thứ tự/);
+  loi(`22"18'11°N 103°46'31"E`, /thứ tự/);
+  loi(`22°°18'11"N 103°46'31"E`, /thứ tự|không đọc được/);
+  loi(`22°18'11"'N 103°46'31"E`, /thứ tự|không đọc được/);
+  loi(`22°18'11"5N 103°46'31"E`, /không đọc được|thứ tự/);
+  ok(`22°18'11"N 103°46'31"E`, 22 + 18 / 60 + 11 / 3600, 103 + 46 / 60 + 31 / 3600); // đúng vẫn nhận
+});
+
+test('"10,5" một số có dấu phẩy thập phân: không tự hiểu là hai giá trị', () => {
+  loi('10,5', /một dấu phẩy.*không rõ|vĩ độ và kinh độ/);
+  loi('22,103', /một dấu phẩy/);
+  ok('10, 5', 10, 5); // có khoảng trắng sau dấu phẩy → rõ ràng là hai giá trị
+  ok('10.5,5', 10.5, 5); // có dấu chấm thập phân → dấu phẩy là phân cách
+  ok('10;5', 10, 5);
+});
+
+test('thông báo dễ hiểu cho chữ hướng trộn kiểu và ký hiệu khoa học', () => {
+  loi('N22 103E', /cùng một kiểu/);
+  loi('22N E103', /cùng một kiểu/);
+  loi('1e3, 5', /khoa học/);
+  loi('1E-3, 5', /khoa học/);
+  loi('22.3e1 103', /khoa học/);
+  ok('N 22.3033, E 103.775', 22.3033, 103.775);
+  ok('22.3033 N, 103.775 E', 22.3033, 103.775);
+});

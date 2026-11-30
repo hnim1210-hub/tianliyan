@@ -64,10 +64,17 @@
   width: 100%;
   justify-content: flex-start;
   text-align: left;
+  white-space: normal; /* tên dài xuống dòng, không tràn/sát mép */
+  overflow-wrap: anywhere;
+  padding: var(--khoang-2) var(--khoang-3);
+  height: auto;
   border: 0;
   border-radius: 0;
   box-shadow: none;
   cursor: pointer;
+}
+.tk-ds {
+  overflow-x: hidden;
 }
 .tk-ds li + li .tk-muc {
   border-top: var(--vien-mong) solid var(--mau-vien);
@@ -84,4 +91,27 @@
   border: var(--khoang-1) solid var(--ban-do-diem-chon-vien, var(--mau-nhan-chu));
   box-shadow: var(--bong-noi);
   pointer-events: none;
+}
+
+/* Ô cao độ: hàng nhãn + nút đóng, thân bên dưới. */
+.tk-cao-do {
+  width: fit-content;
+  max-width: min(100%, var(--rong-o-tim-kiem, calc(var(--rong-thanh-truot) * 4)));
+}
+.tk-cao-do-dau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--khoang-2);
+}
+.tk-dong {
+  padding: 0;
+  justify-content: center;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  font-size: var(--co-chu);
+}
+.tk-canh-bao {
+  margin-top: var(--khoang-1);
 }

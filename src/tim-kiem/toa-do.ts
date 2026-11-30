@@ -35,13 +35,25 @@ interface Nua {
 /** Tách chuỗi thành hai nửa (nửa vĩ, nửa kinh – chưa biết thứ tự nếu có chữ hướng). */
 function tachHaiNua(s: string): [string, string] | string {
   const chu = [...s.matchAll(/[NSEWnsew]/g)];
+  // Ký hiệu khoa học (1e3) không phải tọa độ: nói rõ thay vì báo thiếu chữ hướng.
+  if (chu.length !== 2 && /\d[eE][+-]?\d/.test(s))
+    return 'Không dùng ký hiệu khoa học như 1e3; hãy viết số thường (ví dụ 22.3033, 103.775).';
   if (chu.length === 2) {
-    const dau = /^[NSEWnsew]/.test(s);
-    // Kiểu tiền tố (N22 E103): cắt trước chữ thứ hai. Kiểu hậu tố (22N 103E): cắt sau chữ thứ nhất.
-    const cat = dau ? chu[1].index! : chu[0].index! + 1;
-    const a = s.slice(0, cat).replace(/[,;]\s*$/, '').trim();
-    const b = s.slice(cat).replace(/^\s*[,;]/, '').trim();
-    return [a, b];
+    const coSo = (x: string) => /\d/.test(x);
+    // Kiểu hậu tố "22N 103E": cắt sau chữ thứ nhất; mỗi nửa kết thúc bằng chữ, phần còn lại có số.
+    const c1 = chu[0].index! + 1;
+    const hauA = s.slice(0, c1);
+    const hauB = s.slice(c1).replace(/^\s*[,;]/, '');
+    const hau =
+      /[NSEWnsew]$/.test(hauA) && coSo(hauA.slice(0, -1)) && /[NSEWnsew]\s*$/.test(hauB) && coSo(hauB.replace(/[NSEWnsew]\s*$/, ''));
+    // Kiểu tiền tố "N22 E103": cắt trước chữ thứ hai; mỗi nửa bắt đầu bằng chữ, phần còn lại có số.
+    const c2 = chu[1].index!;
+    const tienA = s.slice(0, c2).replace(/[,;]\s*$/, '');
+    const tienB = s.slice(c2);
+    const tien = /^[NSEWnsew]/.test(tienA) && coSo(tienA.slice(1)) && /^[NSEWnsew]/.test(tienB) && coSo(tienB.slice(1));
+    if (hau) return [hauA.trim(), hauB.trim()];
+    if (tien) return [tienA.trim(), tienB.trim()];
+    return 'Hai chữ hướng phải cùng một kiểu: đều đứng trước số (N22 E103) hoặc đều đứng sau số (22N 103E), không trộn lẫn.';
   }
   if (chu.length !== 0) return 'Cần đủ hai chữ hướng (N hoặc S cho vĩ độ, E hoặc W cho kinh độ), hoặc không dùng chữ nào.';
 
@@ -52,6 +64,9 @@ function tachHaiNua(s: string): [string, string] | string {
   }
   const soPhay = (s.match(/,/g) ?? []).length;
   if (soPhay === 1) {
+    // "10,5": một dấu phẩy, không khoảng trắng, không dấu chấm → có thể là một số thập phân (10,5), không đoán.
+    if (!/\s/.test(s) && !s.includes('.'))
+      return `"${s}" chỉ có một dấu phẩy và không có khoảng trắng nên không rõ là một số thập phân hay hai số. Hãy nhập cả vĩ độ và kinh độ, cách nhau bằng dấu phẩy rồi khoảng trắng (ví dụ 22, 103) hoặc dấu chấm phẩy.`;
     const [a, b] = s.split(',');
     return [a.trim(), b.trim()];
   }
@@ -80,12 +95,18 @@ function tachHaiNua(s: string): [string, string] | string {
 function docNua(nua: string, tenTruc: string, coChuHuong: boolean): number | string {
   const am = nua.startsWith('-');
   if (am && coChuHuong) return `${tenTruc}: đã dùng chữ hướng (N/S/E/W) thì không dùng dấu trừ.`;
-  const thanTrong = am ? nua.slice(1) : nua.replace(/^\+/, '');
-  // Chỉ cho phép: số, ký hiệu ° ' ", khoảng trắng. Dấu phẩy còn lại là dấu thập phân.
-  if (!/^[\d\s.,°'"]+$/.test(thanTrong)) return `${tenTruc}: không đọc được "${nua}".`;
-  const so = thanTrong.match(/\d+(?:[.,]\d+)?/g);
-  if (!so || so.length > 3) return `${tenTruc}: chỉ gồm tối đa độ, phút, giây.`;
-  const gt = so.map((x) => Number(x.replace(',', '.')));
+  const thanTrong = (am ? nua.slice(1) : nua.replace(/^\+/, '')).trim();
+  if (thanTrong === '') return `${tenTruc}: thiếu giá trị.`;
+  // Ngữ pháp chặt: độ[°] [phút['] [giây["]]]; mỗi số phải bắt đầu bằng chữ số (viết 0.5, không viết .5).
+  const SO = String.raw`(\d+(?:[.,]\d+)?)`;
+  const m = new RegExp(`^${SO}\\s*°?(?:\\s*${SO}\\s*'?(?:\\s*${SO}\\s*"?)?)?$`).exec(thanTrong);
+  if (!m) {
+    const coKyHieu = /[°'"]/.test(thanTrong);
+    return coKyHieu
+      ? `${tenTruc}: ký hiệu độ ° / phút ' / giây " phải đúng thứ tự (độ, rồi phút, rồi giây), mỗi số một ký hiệu. Không đọc được "${nua}".`
+      : `${tenTruc}: không đọc được "${nua}". Số lẻ viết dạng 0.5 (có chữ số trước dấu chấm), không dùng ký tự lạ.`;
+  }
+  const gt = m.slice(1).filter((x) => x !== undefined).map((x) => Number(x.replace(',', '.')));
   // Chỉ thành phần cuối được có phần lẻ (22°18.5' hợp lệ, 22.5°18' thì không).
   for (let i = 0; i < gt.length - 1; i++)
     if (!Number.isInteger(gt[i])) return `${tenTruc}: chỉ số cuối cùng (độ, phút hoặc giây) được có phần thập phân.`;

@@ -60,10 +60,14 @@ export function chuyenKetQua(du: unknown): DiaDiem[] {
   return ra;
 }
 
+/** Một yêu cầu quá thời gian này mà chưa có phản hồi thì bỏ để không chặn hàng đợi. */
+export const HAN_GIO_MS = 10_000;
+
 export interface TuyChonTimTen {
   fetchFn?: typeof fetch;
   now?: () => number;
   ngu?: (ms: number) => Promise<void>;
+  hanGioMs?: number;
 }
 
 /**
@@ -74,6 +78,7 @@ export function taoTimTheoTen(tuyChon: TuyChonTimTen = {}) {
   const fetchFn = tuyChon.fetchFn ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const now = tuyChon.now ?? Date.now;
   const ngu = tuyChon.ngu ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const hanGioMs = tuyChon.hanGioMs ?? HAN_GIO_MS;
   let lanCuoi = -Infinity;
   let hang: Promise<unknown> = Promise.resolve();
 
@@ -82,11 +87,16 @@ export function taoTimTheoTen(tuyChon: TuyChonTimTen = {}) {
     if (cho > 0) await ngu(cho);
     if (signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
     lanCuoi = now();
+    // Hạn giờ gộp với tín hiệu huỷ của người dùng: yêu cầu treo không giữ hàng đợi quá hanGioMs.
+    const hanGio = AbortSignal.timeout(hanGioMs);
+    const tinHieu = signal ? AbortSignal.any([signal, hanGio]) : hanGio;
     let res: Response;
     try {
-      res = await fetchFn(taoUrlTimKiem(truyVan), { signal, headers: { Accept: 'application/json' } });
+      res = await fetchFn(taoUrlTimKiem(truyVan), { signal: tinHieu, headers: { Accept: 'application/json' } });
     } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') throw e;
+      if (signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError'); // người dùng huỷ
+      if (hanGio.aborted)
+        throw new LoiTimKiem('mang', 'Dịch vụ tìm tên không phản hồi (quá 10 giây). Thử lại sau, hoặc nhập tọa độ để tìm.');
       throw new LoiTimKiem('mang', 'Không kết nối được dịch vụ tìm tên. Kiểm tra mạng, hoặc nhập tọa độ để tìm.');
     }
     if (res.status === 429)
@@ -97,6 +107,8 @@ export function taoTimTheoTen(tuyChon: TuyChonTimTen = {}) {
     try {
       du = await res.json();
     } catch {
+      if (signal?.aborted) throw new DOMException('Đã huỷ', 'AbortError');
+      if (hanGio.aborted) throw new LoiTimKiem('mang', 'Dịch vụ tìm tên không phản hồi (quá 10 giây). Thử lại sau, hoặc nhập tọa độ để tìm.');
       throw new LoiTimKiem('du-lieu', 'Dịch vụ tìm tên trả về dữ liệu không đọc được.');
     }
     return chuyenKetQua(du);
@@ -108,3 +120,9 @@ export function taoTimTheoTen(tuyChon: TuyChonTimTen = {}) {
     return kq;
   };
 }
+
+/**
+ * Hàng đợi DUY NHẤT của cả ứng dụng: mọi nơi gọi Nominatim phải dùng hàm này để tổng số yêu cầu ≤ 1/giây.
+ * (`taoTimTheoTen` chỉ để test, mỗi lần gọi tạo một hàng đợi riêng.)
+ */
+export const timTheoTen = taoTimTheoTen();

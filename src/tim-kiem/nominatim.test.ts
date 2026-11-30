@@ -80,3 +80,51 @@ test('huỷ giữa chừng: AbortError, không gọi mạng nếu đã huỷ khi
   await assert.rejects(tim('x', ac.signal), { name: 'AbortError' });
   assert.equal(goi, 0);
 });
+
+// AbortSignal.timeout không giữ tiến trình Node sống (trình duyệt thì không sao) → giữ sống bằng một bộ hẹn giờ.
+const giuSong = () => {
+  const t = setInterval(() => {}, 50);
+  return () => clearInterval(t);
+};
+
+test('hạn giờ: yêu cầu treo bị bỏ sau hanGioMs, báo lỗi rõ và không chặn hàng đợi', async () => {
+  const thoi = giuSong();
+  let lan = 0;
+  const treo = (_u: unknown, init?: RequestInit) =>
+    new Promise<Response>((_r, rej) => {
+      init!.signal!.addEventListener('abort', () => rej(init!.signal!.reason));
+    });
+  const tim = taoTimTheoTen({
+    fetchFn: async (u, init) => (++lan === 1 ? treo(u, init) : json(DA_LAT)),
+    now: () => 0,
+    ngu: async () => {},
+    hanGioMs: 30,
+  });
+  const t0 = Date.now();
+  await assert.rejects(tim('x'), (e: LoiTimKiem) => e.ma === 'mang' && /không phản hồi/.test(e.message));
+  assert.ok(Date.now() - t0 < 1000);
+  assert.equal((await tim('y')).length, 1); // hàng đợi vẫn chạy tiếp
+  thoi();
+});
+
+test('người dùng huỷ khi đang treo: AbortError (không phải lỗi mạng)', async () => {
+  const thoi = giuSong();
+  const tim = taoTimTheoTen({
+    fetchFn: async (_u, init) =>
+      new Promise<Response>((_r, rej) => init!.signal!.addEventListener('abort', () => rej(init!.signal!.reason))),
+    now: () => 0,
+    ngu: async () => {},
+    hanGioMs: 5000,
+  });
+  const ac = new AbortController();
+  const p = tim('x', ac.signal);
+  setTimeout(() => ac.abort(), 10);
+  await assert.rejects(p, { name: 'AbortError' });
+  thoi();
+});
+
+test('hàng đợi cấp module: timTheoTen dùng chung một đồng hồ cho mọi nơi gọi', async () => {
+  const mod = await import('./nominatim.ts');
+  assert.equal(typeof mod.timTheoTen, 'function');
+  assert.equal(mod.timTheoTen, (await import('./nominatim.ts')).timTheoTen); // một thể hiện duy nhất
+});

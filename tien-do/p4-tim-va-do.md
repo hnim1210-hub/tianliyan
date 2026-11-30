@@ -57,6 +57,24 @@ Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ
 - **Phụ thuộc:** các lớp/token trên lúc này CHƯA có code trên nhánh P2 (mới có tài liệu); chưa kiểm ráp thật. Sau khi gộp P2: xoá phần trùng trong `src/tim-kiem/tim-kiem.css` (giữ phần bố cục `tk-*`) rồi chạy `scripts/kiem-bo-cuc.mjs`.
 - Hiển thị tọa độ hiện là `22.30306°N 103.77528°E` (cùng kiểu ô nhập); ví dụ hợp đồng ghi `° B, ° Đ`. Chưa đổi vì "N" ở ô nhập là North, dễ lẫn với Nam; GM quyết nếu muốn kiểu B/Đ.
 
+## Sửa lỗi vòng 1 (30/11/2026, sau chấm 2 fresher + Codex)
+Trạng thái: **ĐÃ XONG VÒNG 1 – chờ GM chấm lại**. Test 44/44 (`npm test`), build sạch, B13 grep rỗng.
+Kiểm trên trình duyệt: `node scripts/kiem-cham-3d.mjs` (20 lần chạm sát đỉnh Fansipan ở 3D ×3, nghiêng 60°/75°, 4 mức zoom + danh sách 375 px: **0 lỗi**) và `node scripts/kiem-tim-kiem.mjs` (13 kiểm hành vi: **0 lỗi**). Hai script mới nằm ở `scripts/` (thêm mới, không sửa file cũ).
+
+| # | Lỗi | Đã sửa thế nào |
+|---|---|---|
+| 1 | Ghi nguồn chỉ hiện khi có danh sách | `Nominatim · © OpenStreetMap` hiện sau **mọi** lần tìm tên (kể cả 1 kết quả tự bay tới, kể cả không có kết quả); tắt khi tìm tọa độ hoặc Esc. |
+| 2 | Phân tích tọa độ nhận chuỗi hỏng | Viết lại bằng ngữ pháp chặt: mỗi nửa phải khớp `độ[°] [phút['] [giây["]]`, số phải bắt đầu bằng chữ số. `.5, .5`, `22..3, 103`, ` ,22, 103`, ký hiệu sai thứ tự đều báo lỗi. `10,5` / `22,103` (một dấu phẩy, không khoảng trắng, không dấu chấm) báo "không rõ là một số thập phân hay hai số". Thông báo riêng cho `N22 103E` (trộn kiểu chữ hướng) và `1e3, 5` (ký hiệu khoa học). +4 nhóm test. |
+| 3 | Chạm sát đỉnh ở 3D đọc điểm sau đỉnh (~7,6 km) | Tái hiện được: chạm lệch 6 px trên đỉnh thì tia nhìn lướt qua đỉnh. Nay chạm dò thêm 3 vòng × 8 hướng (tới nửa vùng chạm); nếu điểm chạm chính rơi xa hơn ngưỡng so với nhóm điểm gần camera thì lấy điểm của nhóm gần **sát ngón tay nhất** và hiện cảnh báo "Chạm sát đường chân núi (3D) nên đã lấy điểm gần hơn…". Chạm đúng đỉnh vẫn đọc chính xác (3.107 m), không cảnh báo. Logic thuần ở `chon-diem.ts` (+test). Kết quả script: mọi ca cách đỉnh ≤ 0,4 km. Bắt buộc dùng cảnh báo vì không thể biết ý ngón tay 100 %. |
+| 4 | Fetch không hạn giờ; Esc/chạm không huỷ; hàng đợi theo đối tượng | `AbortSignal.timeout(10 s)` gộp với tín hiệu huỷ; báo "không phản hồi quá 10 giây", hàng đợi vẫn chạy tiếp. Esc, chạm bản đồ, tìm mới đều huỷ yêu cầu; kết quả về muộn bị bỏ (kiểm thật với route giả chậm 2,5 s). Hàng đợi 1 yêu cầu/giây là `timTheoTen` ở cấp module (một thể hiện duy nhất); `taoTimTheoTen` chỉ dùng cho test. |
+| 5 | Ô cao độ | Có nhãn ("Cao độ tại con trỏ" / "…tại điểm đã chọn") và nút đóng (×, vùng chạm 44 px; đóng rồi rê chuột không tự mở lại, bỏ luôn dấu điểm). Tìm mới (kể cả tìm lỗi / ra danh sách) xoá số và dấu cũ. Phân biệt "Không tải được dữ liệu (lỗi mạng)" / "Không có dữ liệu tại điểm này" / "Ngoài phạm vi" (`KetQuaDoc`, bọc `taoBoDocCaoDo` + nguồn DEM chung để bắt lỗi tải ô). Rê liên tục: mọi lần đọc xong đều hiện kèm tọa độ riêng nên không bao giờ trống; điểm đã chọn không bị rê chuột chen; lần đọc treo quá 20 s coi là lỗi tải. Số và tọa độ luôn cùng một lần đọc; nhãn nói rõ là số của con trỏ hay của điểm đã chọn (dấu điểm chỉ đánh dấu điểm đã chọn). Bỏ qua mousemove do trình duyệt tự sinh sau khi chạm. |
+| 6 | Tên dài sát mép ở 375 px | Mục danh sách xuống dòng, đệm `--khoang-2`/`--khoang-3`, không cuộn ngang (kiểm 375 px: đệm 12 px hai bên, không tràn). Ô cao độ cũng giới hạn bề rộng để không che bản đồ. |
+
+Lưu ý cho GM:
+- Hàm cao độ chung `docCaoDo` không phân biệt "lỗi tải ô" với "không có dữ liệu" (đều trả `null`). P4 tự bọc `taoBoDocCaoDo` (cùng logic, cùng nguồn/bộ đệm DEM `nguonDem`) để phân biệt. Nếu muốn dùng thẳng `docCaoDo`, cần đổi hợp đồng để hàm này tách hai trường hợp.
+- `map.transform` không có ở bản MapLibre 6.18 chạy thật; thuật toán chọn điểm dùng `map.getBearing()` thay vì vị trí camera.
+- Ảnh mới: `docs/anh/o-cao-do-nut-dong.png`.
+
 ## Quyết định đã chốt
 - Tọa độ không chữ hướng: luôn vĩ trước kinh sau; dấu phẩy thập phân chỉ hiểu khi phân tách bằng `;` hoặc khoảng trắng/", ".
 - Giới hạn vĩ độ lấy `VI_DO_TOI_DA` (85,05°) của hàm cao độ chung, không phải 90°, vì bản đồ và DEM không phủ cực.
@@ -65,8 +83,11 @@ Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ
 - Tránh cú pháp TypeScript không "xoá kiểu được" (parameter property) vì `node --test` chạy thẳng file .ts.
 
 ## Vướng mắc
-- Chưa có nhánh P2 để ráp bố cục (xem trên).
+- Đã ráp khe cắm P2 (xem mục Cập nhật); chưa kiểm ráp thật vì code CSS/token của P2 chưa có.
 
 ## Bài học
+- Ô tải ở trình duyệt có thể **treo vô hạn** (fetch không hạn giờ, tile DEM): mọi hàng đợi "một việc mỗi lúc" phải có hạn giờ, nếu không một việc treo làm chết cả hàng.
+- Chạm sát đường chân núi ở 3D là điều kiện khó: số đo đúng "điểm ảnh bị chạm" nhưng sai ý người chạm. Luôn kiểm bằng chạm lệch vài điểm ảnh quanh đỉnh, không chỉ chạm đúng tâm.
+- `AbortSignal.timeout` không giữ tiến trình Node sống: test cần bộ hẹn giờ giữ sống.
 - `node --test` chạy TS ở chế độ strip-only: không dùng `constructor(readonly x)`, enum, namespace.
 - Script ở `scripts/` import playwright theo đường dẫn repo; muốn chạy kịch bản thử ngoài repo phải import tuyệt đối từ `node_modules`.
