@@ -1,0 +1,55 @@
+# Dựng, kiểm tra và triển khai Tianliyan lên GitHub Pages.
+# - Mọi lần push: build + test + kiểm tra khóa Esri (không in khóa; lỗi khóa chỉ cảnh báo, không chặn).
+# - Chỉ khi `main` đổi (hoặc chạy tay trên main): triển khai lên GitHub Pages (GOAL B12).
+# Khóa Esri nằm ở **secret** ESRI_API_KEY (GitHub tự che secret trong log; `vars` thì không che).
+# Chưa có secret → build không có khóa, app tự dùng ảnh EOX.
+name: Trien khai
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: trien-khai-${{ github.ref }}
+  # Không huỷ lần triển khai Pages đang chạy dở (tránh trang ở trạng thái nửa vời).
+  cancel-in-progress: false
+jobs:
+  dung:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Che khoa Esri trong log
+        env:
+          KHOA: ${{ secrets.ESRI_API_KEY }}
+        run: '[ -n "$KHOA" ] && echo "::add-mask::$KHOA" || echo "::warning::Chua co secret ESRI_API_KEY - ban build se dung anh EOX"'
+      - run: npm ci
+      - run: npm test
+      - name: Build (khoa Esri lay tu secret ESRI_API_KEY)
+        env:
+          VITE_ESRI_API_KEY: ${{ secrets.ESRI_API_KEY }}
+        run: npm run build
+      - name: Kiem tra anh ve tinh Esri (chi canh bao, khong chan trien khai)
+        continue-on-error: true
+        env:
+          VITE_ESRI_API_KEY: ${{ secrets.ESRI_API_KEY }}
+        run: node scripts/kiem-tra-esri.ts
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+  trien-khai:
+    if: github.ref == 'refs/heads/main'
+    needs: dung
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

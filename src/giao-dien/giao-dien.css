@@ -1,0 +1,133 @@
+/* Khung giao diện tạm của P1 (P2 thay bằng bộ giao diện chính thức). Chỉ dùng token (B13). */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--mau-nen);
+  color: var(--mau-chu);
+  font-family: var(--phong-chu);
+  font-size: var(--co-chu);
+  line-height: var(--dong-chu);
+}
+#ban-do {
+  position: absolute;
+  inset: 0;
+}
+
+/* Khu trên: thanh công cụ + thông báo ngay bên dưới (không đụng hàng dưới cùng). */
+#khu-tren {
+  position: absolute;
+  top: var(--khoang-2);
+  left: var(--khoang-2);
+  right: var(--le-phai-khu-tren);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--khoang-2);
+  pointer-events: none;
+}
+#thanh-cong-cu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--khoang-1);
+}
+#thanh-cong-cu > *,
+#thong-bao {
+  pointer-events: auto;
+}
+.nut,
+.thanh-truot {
+  min-height: var(--nut-toi-thieu);
+  min-width: var(--nut-toi-thieu);
+  padding: 0 var(--khoang-3);
+  border: var(--vien-mong) solid var(--mau-vien);
+  border-radius: var(--bo-goc);
+  background: var(--mau-be-mat);
+  color: var(--mau-chu);
+  font: inherit;
+  box-shadow: var(--bong-noi);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--khoang-2);
+}
+.nut {
+  cursor: pointer;
+}
+.nut[aria-pressed='true'] {
+  background: var(--mau-nhan);
+  border-color: var(--mau-nhan);
+  color: var(--mau-nhan-chu);
+}
+.thanh-truot input {
+  width: var(--rong-thanh-truot);
+  height: var(--nut-toi-thieu); /* vùng chạm thanh trượt ≥ 44 px */
+  margin: 0;
+}
+/* `hidden` phải thắng display:inline-flex ở trên (ẩn thanh trượt ở 2D). */
+[hidden] {
+  display: none !important;
+}
+#thong-bao {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: var(--khoang-2) var(--khoang-3);
+  border-radius: var(--bo-goc);
+  background: var(--mau-be-mat);
+  box-shadow: var(--bong-noi);
+  font-size: var(--co-chu-nho);
+}
+
+/* Cột trái dưới: thước tỉ lệ (MapLibre) và mã commit nằm ngay trên nó. */
+#phien-ban {
+  position: absolute;
+  left: var(--khoang-2);
+  bottom: calc(var(--nut-toi-thieu) + var(--khoang-1));
+  padding: var(--khoang-1) var(--khoang-2);
+  border-radius: var(--bo-goc);
+  background: var(--mau-be-mat);
+  color: var(--mau-chu);
+  font-size: var(--co-chu-nho);
+  box-shadow: var(--bong-noi);
+  pointer-events: none;
+}
+
+/* Ghi nguồn: không lấn sang cột trái ở mọi bề rộng (chữ dài thì xuống dòng phía phải). */
+.maplibregl-ctrl-bottom-right {
+  max-width: calc(100% - var(--rong-cot-trai));
+}
+.maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact {
+  min-height: var(--nut-toi-thieu);
+  background-color: var(--mau-be-mat);
+  border-radius: var(--bo-goc);
+  padding-right: var(--nut-toi-thieu);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+}
+.maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+  width: var(--nut-toi-thieu);
+  height: var(--nut-toi-thieu);
+  top: 0;
+  right: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: transparent;
+  border-radius: var(--bo-goc);
+}
+.maplibregl-ctrl-attrib.maplibregl-compact::after {
+  display: none;
+}
+/* Link trong ghi nguồn: vùng chạm cao ≥ 44 px. */
+.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner a {
+  display: inline-block;
+  min-height: var(--nut-toi-thieu);
+  line-height: var(--nut-toi-thieu);
+}
+
+/* Nút sẵn của MapLibre: vùng chạm ≥ 44 px (B9). */
+.maplibregl-ctrl.maplibregl-ctrl-group button {
+  width: var(--nut-toi-thieu);
+  height: var(--nut-toi-thieu);
+}
