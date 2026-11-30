@@ -102,8 +102,8 @@ test('không phải tọa độ → để tìm theo tên', () => {
 });
 
 test('dinhDangToaDo', () => {
-  assert.equal(dinhDangToaDo(22.30306, 103.77528), '22.30306°N 103.77528°E');
-  assert.equal(dinhDangToaDo(-33.8688, -70.6), '33.86880°S 70.60000°W');
+  assert.equal(dinhDangToaDo(22.30306, 103.77528), '22.3031°N 103.7753°E'); // mẫu người dùng đã duyệt: 4 chữ số thập phân
+  assert.equal(dinhDangToaDo(-33.8688, -70.6), '33.8688°S 70.6000°W');
 });
 
 test('chuỗi hỏng không được đọc thành số sai (vòng 1 – kiểm token chặt)', () => {
@@ -143,4 +143,32 @@ test('thông báo dễ hiểu cho chữ hướng trộn kiểu và ký hiệu kh
   loi('22.3e1 103', /khoa học/);
   ok('N 22.3033, E 103.775', 22.3033, 103.775);
   ok('22.3033 N, 103.775 E', 22.3033, 103.775);
+});
+
+test('vòng 2: dấu "-" nối hai số không được đọc thầm lặng thành kinh độ Tây', () => {
+  for (const x of ['22.3031-103.7753', '22.3-103.7', '22-103', '22.3 - 103.7', '22.3- 103.7', '22°18\'11"-103°46\'31"', '- 22.3, 103'])
+    loi(x, /Dấu "-" chỉ dùng/);
+  loi('22.3031 -'); // dấu trừ cụt: vẫn là lỗi
+  loi('22.3031-103.7753', /Dấu "-" chỉ dùng/);
+  ok('22.3031, -103.7753', 22.3031, -103.7753); // dấu trừ hợp lệ sau dấu tách
+  ok('22.3031 -103.7753', 22.3031, -103.7753);
+  ok('-22.3031 -103.7753', -22.3031, -103.7753);
+  ok('-22.3031,-103.7753', -22.3031, -103.7753);
+});
+
+test('vòng 2: lẫn dấu phẩy thập phân với dấu tách báo đúng lỗi (không phải "phút phải nhỏ hơn 60")', () => {
+  for (const x of ['22,3 103', '22 103,5', '22,30 103.7', '22,3 103.7'])
+    loi(x, /dấu thập phân.*dấu tách|không rõ/);
+  const r = phanTichToaDo('22,3 103');
+  assert.ok(r.kieu === 'loi' && !/phút|giây/.test(r.thongBao));
+  ok('22,3033 103,775', 22.3033, 103.775); // hai dấu phẩy thập phân tách bằng khoảng trắng: vẫn rõ ràng
+  ok('22.3, 103.7', 22.3, 103.7);
+  ok('22 ,103', 22, 103);
+});
+
+test('vòng 2: số trong thông báo lỗi dùng dấu chấm thập phân', () => {
+  const a = phanTichToaDo('86.5, 100');
+  assert.ok(a.kieu === 'loi' && a.thongBao.includes('86.5°') && a.thongBao.includes('85.05°') && !/\d,\d/.test(a.thongBao));
+  const b = phanTichToaDo('22.5, 200.25');
+  assert.ok(b.kieu === 'loi' && b.thongBao.includes('200.25°') && !/\d,\d/.test(b.thongBao));
 });

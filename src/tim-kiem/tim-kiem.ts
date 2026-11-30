@@ -4,7 +4,7 @@ import type { Map as BanDo } from 'maplibre-gl';
 import { docTokenSo } from '../giao-dien/token.ts';
 import { khoiTaoCaoDoDiem } from './cao-do-diem.ts';
 import { khoiTaoDinhVi } from './dinh-vi.ts';
-import { chuSaiSo, NHAN_DINH_VI, TEN_NUT_DINH_VI } from './dinh-vi-chu.ts';
+import { chuSaiSo, CHU_DANG_DINH_VI, NHAN_DINH_VI, TEN_NUT_DINH_VI } from './dinh-vi-chu.ts';
 import { LoiTimKiem, timTheoTen, type DiaDiem } from './nominatim.ts';
 import { dinhDangToaDo, phanTichToaDo } from './toa-do.ts';
 import './tim-kiem.css';
@@ -60,7 +60,18 @@ export function khoiTaoTimKiem(map: BanDo): void {
       dau.remove(); // chấm vị trí đã là dấu; bỏ dấu điểm cũ để không có hai dấu
       caoDo.chon(v.lng, v.lat, { nhan: NHAN_DINH_VI, ghiChu: chuSaiSo(v.saiSoM), khongDatDau: true });
     },
-    khiLoi: (chu) => caoDo.baoTin(TEN_NUT_DINH_VI, chu, true),
+    khiBam: () => {
+      // Bấm "Vị trí của tôi": đóng danh sách/ghi nguồn/yêu cầu tìm tên đang chạy, báo đang định vị (có thể chờ tới 15 s).
+      huyDangTim();
+      hienTin(null);
+      anDs();
+      nguon.hidden = true;
+      caoDo.baoTin(TEN_NUT_DINH_VI, CHU_DANG_DINH_VI);
+    },
+    khiLoi: (chu) => {
+      dau.remove(); // dấu điểm tìm trước không còn ý nghĩa
+      caoDo.baoTin(TEN_NUT_DINH_VI, chu, true);
+    },
   });
   const caoDo = khoiTaoCaoDoDiem(map, oCaoDo, {
     khiChon: (lng, lat) => dau.setLngLat([lng, lat]).addTo(map),
@@ -166,12 +177,13 @@ export function khoiTaoTimKiem(map: BanDo): void {
       hienTin(t.thongBao, true);
     } else void timTheoTenNguoiDung(q);
   });
-  o.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape') {
-      huyDangTim();
-      hienTin(null);
-      anDs();
-      nguon.hidden = true;
-    }
+  // Esc huỷ tìm kiếm đang chạy / đóng danh sách kể cả khi ô nhập không có focus.
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape') return;
+    if (!huy && ds.hidden && tin.hidden && nguon.hidden) return; // không có gì của tìm kiếm đang mở
+    huyDangTim();
+    hienTin(null);
+    anDs();
+    nguon.hidden = true;
   });
 }

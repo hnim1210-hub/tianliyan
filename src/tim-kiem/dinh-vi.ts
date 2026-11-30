@@ -4,7 +4,7 @@
 import * as maplibregl from 'maplibre-gl';
 import type { Map as BanDo, MapMouseEvent } from 'maplibre-gl';
 import { docTokenSo } from '../giao-dien/token.ts';
-import { chuLoiDinhVi, HAN_GIO_DINH_VI_MS, TEN_NUT_DINH_VI } from './dinh-vi-chu.ts';
+import { chuLoiDinhVi, CHU_KHONG_HO_TRO_DINH_VI, HAN_GIO_DINH_VI_MS, TEN_NUT_DINH_VI } from './dinh-vi-chu.ts';
 
 /** Zoom lớn nhất khi bay tới vị trí của mình. */
 const ZOOM_TOI_DA_DINH_VI = 16;
@@ -16,6 +16,8 @@ export interface ViTri {
 }
 
 export interface TuyChonDinhVi {
+  /** Gọi ngay khi người dùng bấm nút (trước khi có kết quả): đóng danh sách tìm, hiện "Đang định vị…". */
+  khiBam: () => void;
   /** Gọi khi có vị trí mới (đã định vị xong): hiện cao độ + sai số. */
   khiCoViTri: (v: ViTri) => void;
   /** Gọi khi định vị lỗi. */
@@ -25,7 +27,7 @@ export interface TuyChonDinhVi {
 export interface DieuKhienDinhVi {
   /** Vị trí gần nhất đã định vị được (null nếu chưa). */
   viTri(): ViTri | null;
-  /** true nếu cú chạm `e` rơi vào chấm vị trí / vòng sai số (để ô cao độ không chọn điểm theo cú chạm đó). */
+  /** true nếu cú chạm `e` rơi vào CHẤM vị trí (không phải vòng sai số) để ô cao độ không chọn điểm theo cú chạm đó. */
   chamVaoChamViTri(e: MapMouseEvent): boolean;
 }
 
@@ -43,12 +45,13 @@ export function khoiTaoDinhVi(map: BanDo, tuyChon: TuyChonDinhVi): DieuKhienDinh
 
   const nut = map.getContainer().querySelector<HTMLButtonElement>('.maplibregl-ctrl-geolocate');
   let biChan = false; // quyền vị trí đang bị chặn trong trình duyệt
+  const khongHoTro = !('geolocation' in navigator) || !navigator.geolocation; // trình duyệt không có định vị
   if (nut) {
     // MapLibre đặt nhãn tiếng Anh và KHOÁ nút khi quyền bị chặn (người dùng bấm không thấy gì). Ta dịch nhãn và mở khoá
     // để bấm vào vẫn nhận được lời giải thích + cách bật lại quyền.
     const TIEU_DE_CHAN = `${TEN_NUT_DINH_VI} (quyền vị trí đang bị chặn: bấm để xem cách bật)`;
     const datNhan = () => {
-      const mong = biChan ? TIEU_DE_CHAN : TEN_NUT_DINH_VI;
+      const mong = khongHoTro ? `${TEN_NUT_DINH_VI} (thiết bị/trình duyệt không hỗ trợ)` : biChan ? TIEU_DE_CHAN : TEN_NUT_DINH_VI;
       if (nut.disabled) nut.disabled = false;
       if (nut.title !== mong) nut.title = mong;
       if (nut.getAttribute('aria-label') !== mong) nut.setAttribute('aria-label', mong);
@@ -66,14 +69,15 @@ export function khoiTaoDinhVi(map: BanDo, tuyChon: TuyChonDinhVi): DieuKhienDinh
       })
       .catch(() => undefined);
     datNhan();
-    // Quyền đang bị chặn: không gọi định vị (vô ích), báo ngay cách bật lại.
+    // Mọi lần bấm: báo ngay cho giao diện. Không hỗ trợ / quyền đang bị chặn: không gọi định vị (vô ích), báo lý do.
     nut.addEventListener(
       'click',
       (ev) => {
-        if (!biChan) return;
+        tuyChon.khiBam();
+        if (!khongHoTro && !biChan) return;
         ev.stopImmediatePropagation();
         ev.preventDefault();
-        tuyChon.khiLoi(chuLoiDinhVi(1));
+        tuyChon.khiLoi(khongHoTro ? CHU_KHONG_HO_TRO_DINH_VI : chuLoiDinhVi(1));
       },
       true,
     );
@@ -90,9 +94,11 @@ export function khoiTaoDinhVi(map: BanDo, tuyChon: TuyChonDinhVi): DieuKhienDinh
     viTri: () => viTri,
     chamVaoChamViTri(e) {
       if (!viTri) return false;
+      // CHỈ chấm vị trí mới tính, KHÔNG tính vòng sai số (vòng có thể phủ cả màn hình khi sai số lớn: chạm đâu cũng
+      // thành "chạm vào vị trí của tôi" và không đo được điểm khác).
       const dich = e.originalEvent?.target as Element | null;
-      if (dich?.closest?.('.maplibregl-user-location-dot, .maplibregl-user-location-accuracy-circle')) return true;
-      // Dự phòng khi dich là canvas: chạm trong vùng vài điểm ảnh quanh chấm (vùng chạm ≈ nửa nút 44 px).
+      if (dich?.closest?.('.maplibregl-user-location-dot')) return true;
+      // Hoặc chạm trong bán kính ≈ nửa nút (22 px) quanh chấm.
       const p = map.project([viTri.lng, viTri.lat]);
       return Math.hypot(p.x - e.point.x, p.y - e.point.y) <= docTokenSo('--nut-toi-thieu') / 2;
     },

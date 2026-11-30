@@ -14,7 +14,7 @@ test('sai số: luôn hiện số mét; sai số lớn (chỉ WiFi) có cảnh b
   assert.equal(chuSaiSo(12.4), 'Sai số định vị ±12 m.');
   assert.match(chuSaiSo(NGUONG_SAI_SO_CAO_M), /^Sai số định vị ±100 m\.$/); // đúng ngưỡng: chưa cảnh báo
   const cao = chuSaiSo(1850);
-  assert.match(cao, /±1\.850 m/);
+  assert.match(cao, /±1\u202f850 m/);
   assert.match(cao, /WiFi/);
   assert.match(cao, /tham khảo/);
 });

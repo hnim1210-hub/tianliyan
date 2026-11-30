@@ -9,8 +9,11 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 
 test('dinhDangSoCaoDo: số kiểu Việt Nam', async () => {
   const { dinhDangSoCaoDo } = await nap();
-  assert.equal(dinhDangSoCaoDo(3106.8), '3.106,8 m');
-  assert.equal(dinhDangSoCaoDo(-5), '-5,0 m');
+  assert.equal(dinhDangSoCaoDo(3103.6), '3\u202f104 m'); // số mét nguyên, khoảng trắng hẹp ngăn nghìn
+  assert.equal(dinhDangSoCaoDo(3106.8), '3\u202f107 m');
+  assert.equal(dinhDangSoCaoDo(17.8), '18 m');
+  assert.equal(dinhDangSoCaoDo(-5), '-5 m');
+  assert.equal(dinhDangSoCaoDo(1234567.2), '1\u202f234\u202f567 m');
 });
 
 test('chuKhongCoSo: phân biệt lỗi tải / không có dữ liệu / ngoài phạm vi', async () => {

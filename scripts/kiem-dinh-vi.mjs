@@ -30,7 +30,7 @@ const the = (p) => p.locator('.tk-cao-do');
   await nut.click();
   await p.waitForFunction(() => document.querySelector('.tk-cao-do')?.dataset.lng, null, { timeout: 40_000 });
   const t = await the(p).innerText();
-  kiem('GPS tốt: hiện cao độ + tọa độ + sai số ±30 m, không cảnh báo WiFi', /\d\.\d{3},\d m/.test(t) && /±30 m/.test(t) && !/WiFi/.test(t), t.replace(/\s+/g, ' '));
+  kiem('GPS tốt: hiện cao độ + tọa độ + sai số ±30 m, không cảnh báo WiFi', /3\u202f10\d m · 22\.3031°N 103\.7753°E/.test(t) && /±30 m/.test(t) && !/WiFi/.test(t), t.replace(/\s+/g, ' '));
   kiem('có chấm vị trí và vòng sai số', (await p.locator('.maplibregl-user-location-dot').count()) === 1 && (await p.locator('.maplibregl-user-location-accuracy-circle').count()) === 1);
   await p.waitForFunction(() => !window.__tianliyan.map.isMoving(), null, { timeout: 15_000 });
   const tam = await p.evaluate(() => window.__tianliyan.map.getCenter());
@@ -53,7 +53,7 @@ const the = (p) => p.locator('.tk-cao-do');
   await p.locator('.maplibregl-ctrl-geolocate').click();
   await p.waitForFunction(() => document.querySelector('.tk-cao-do')?.dataset.lng, null, { timeout: 40_000 });
   const t = await the(p).innerText();
-  kiem('sai số lớn: hiện ±1.850 m và cảnh báo WiFi/tham khảo', /±1\.850 m/.test(t) && /WiFi/.test(t) && /tham khảo/.test(t), t.replace(/\s+/g, ' '));
+  kiem('sai số lớn: hiện ±1 850 m và cảnh báo WiFi/tham khảo', /±1\u202f850 m/.test(t) && /WiFi/.test(t) && /tham khảo/.test(t), t.replace(/\s+/g, ' '));
   await c.close();
 }
 

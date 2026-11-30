@@ -14,7 +14,7 @@ export type KetQuaToaDo =
   | { kieu: 'loi'; thongBao: string }
   | { kieu: 'khong-phai' }; // không giống tọa độ → để dịch vụ tìm tên xử lý
 
-const VI_DO_HIEN = String(VI_DO_TOI_DA.toFixed(2)).replace('.', ',');
+const VI_DO_HIEN = VI_DO_TOI_DA.toFixed(2); // luôn dùng dấu chấm thập phân, cùng kiểu với ô nhập
 
 /** Chuẩn hoá các ký tự độ/phút/giây "đẹp" của bàn phím điện thoại về dạng đơn giản. */
 function chuanHoa(s: string): string {
@@ -67,6 +67,9 @@ function tachHaiNua(s: string): [string, string] | string {
     // "10,5": một dấu phẩy, không khoảng trắng, không dấu chấm → có thể là một số thập phân (10,5), không đoán.
     if (!/\s/.test(s) && !s.includes('.'))
       return `"${s}" chỉ có một dấu phẩy và không có khoảng trắng nên không rõ là một số thập phân hay hai số. Hãy nhập cả vĩ độ và kinh độ, cách nhau bằng dấu phẩy rồi khoảng trắng (ví dụ 22, 103) hoặc dấu chấm phẩy.`;
+    // "22,3 103", "22 103,5": dấu phẩy nằm giữa hai chữ số mà vẫn còn khoảng trắng → lẫn dấu thập phân với dấu tách.
+    if (/\d,\d/.test(s) && /\s/.test(s))
+      return `Dấu phẩy trong "${s}" vừa có thể là dấu thập phân, vừa có thể là dấu tách nên không rõ. Viết số thập phân bằng dấu chấm (22.3) và tách vĩ độ, kinh độ bằng dấu phẩy rồi khoảng trắng (22.3, 103.7).`;
     const [a, b] = s.split(',');
     return [a.trim(), b.trim()];
   }
@@ -135,6 +138,15 @@ export function phanTichToaDo(vao: string): KetQuaToaDo {
   if (/[^\d\s.,;°'"+\-NSEWnsew]/.test(s)) return { kieu: 'khong-phai' };
   // Bắt đầu bằng chữ N/S/E/W rồi tới chữ khác (ví dụ "Sa Pa 2")? Đã loại ở trên. "N 5" thì rơi xuống dưới → lỗi rõ ràng.
 
+  // Dấu trừ chỉ đặt TRƯỚC số âm và sau một dấu tách: "22.3, -103.7". "22.3-103.7" hay "22.3 - 103.7" mơ hồ
+  // (từng bị đọc thầm lặng thành kinh độ Tây) nên báo lỗi.
+  if (/[\d°'"]-/.test(s) || /-\s+\d/.test(s))
+    return {
+      kieu: 'loi',
+      thongBao:
+        'Dấu "-" chỉ dùng làm dấu trừ đứng ngay trước số âm (ví dụ 22.3, -103.7). Hãy tách vĩ độ và kinh độ bằng dấu phẩy hoặc khoảng trắng, đừng dùng "-" để nối hai số.',
+    };
+
   const hai = tachHaiNua(s);
   if (typeof hai === 'string') return { kieu: 'loi', thongBao: hai };
   const [a, b] = hai;
@@ -176,12 +188,12 @@ export function phanTichToaDo(vao: string): KetQuaToaDo {
 }
 
 function fmt(n: number): string {
-  return String(Math.round(n * 1e6) / 1e6).replace('.', ',');
+  return String(Math.round(n * 1e6) / 1e6); // dấu chấm thập phân
 }
 
-/** Hiển thị tọa độ gọn, cùng kiểu với ô nhập: `22.30306°N 103.77528°E`. */
+/** Hiển thị tọa độ gọn, 4 chữ số thập phân (~11 m), cùng kiểu với ô nhập: `22.3031°N 103.7753°E`. */
 export function dinhDangToaDo(lat: number, lng: number): string {
-  const v = `${Math.abs(lat).toFixed(5)}°${lat >= 0 ? 'N' : 'S'}`;
-  const k = `${Math.abs(lng).toFixed(5)}°${lng >= 0 ? 'E' : 'W'}`;
+  const v = `${Math.abs(lat).toFixed(4)}°${lat >= 0 ? 'N' : 'S'}`;
+  const k = `${Math.abs(lng).toFixed(4)}°${lng >= 0 ? 'E' : 'W'}`;
   return `${v} ${k}`;
 }

@@ -85,6 +85,22 @@ Trạng thái: **ĐÃ XONG VÒNG 1 + ĐỊNH VỊ – chờ GM chấm vòng 2**.
 - Chấm vị trí dùng màu mặc định của MapLibre (xanh), chưa có token màu riêng cho "vị trí của tôi" trong `token.css` (P2 sở hữu); nếu muốn đồng bộ bộ thiết kế, nhờ P2 thêm token.
 - Cũng đã ghi vào `docs/hop-dong-tich-hop.md` mục 5: P4 bọc `taoBoDocCaoDo` + `nguonDem` (điều kiện P5 phải giữ khi đổi nguồn DEM sang FABDEM).
 
+## Sửa lỗi vòng 2 (30/11/2026, vòng sửa cuối theo GM)
+Trạng thái: **ĐÃ XONG VÒNG 2 – chờ GM chấm**. `npm test` 53/53, build sạch, B13 rỗng.
+Script chứng minh: `node scripts/kiem-vong-2.mjs` (23 kiểm, **0 lỗi**: mục 1, 3, 4, 5, 6, 7, 8) + test đơn vị (mục 2, 9 trong `toa-do.test.ts`; mục 3–4 logic trong `chon-diem.test.ts`). Chạy lại các script cũ sau khi sửa: `kiem-dinh-vi` (0 lỗi), `kiem-tim-kiem` (0 lỗi), `kiem-cham-3d` (0 lỗi).
+
+| # | Lỗi | Đã sửa thế nào / bằng chứng |
+|---|---|---|
+| 1 | Vòng sai số lớn nuốt mọi cú chạm | `chamVaoChamViTri` chỉ tính phần tử **chấm** hoặc bán kính 22 px quanh chấm; bỏ vòng sai số. Script: sai số 6 km (vòng phủ ~800×800 px), chạm cách chấm 4,1 km → đo điểm khác; chạm đúng chấm → đo vị trí của tôi. |
+| 2 | "22.3031-103.7753" thành kinh độ Tây | Dấu "-" dính sau số/ký hiệu hoặc "- " cách rồi tới số → lỗi rõ ("chỉ dùng làm dấu trừ đứng ngay trước số âm"). Hợp lệ vẫn nhận: `22.3, -103.7`, `22.3 -103.7`, `-22.3,-103.7`. Test: 22.3031-103.7753, 22.3-103.7, 22-103, "22.3 - 103.7", DMS có "-"… |
+| 3 | Chạm bầu trời ở 3D đọc điểm sau camera | Phát hiện bằng chiếu ngược: `project(unproject(chạm))` lệch > 2 bán kính dò (thực đo trời: lệch 1.400–1.600 px; mặt đất: 0–1 px). Chạm trời → "Chạm vào mặt đất để đo…", không số, bỏ dấu điểm. Rê chuột lên trời cũng không hiện số (hiện câu hướng dẫn). Script: nghiêng 80°/85°, 11 cú chạm mỗi góc từ trời xuống đất: không ca nào có số sai. |
+| 4 | Cảnh báo "chân núi" sai chữ/sai chỗ | Chữ mới: "Điểm chạm sát đường viền núi trên nền trời – đã chọn điểm gần nhất trên sườn núi." Chỉ dời + báo khi **có vật che cao hơn** phía trước (≥ 25 m theo `queryTerrainElevation`) và điểm được chọn lệch ≥ 100 m. Đất phẳng sát chân trời: không dời; đọc đúng điểm tia nhìn và (từ nghiêng ≥ 70°) báo "Nghiêng quá nhiều… giảm góc nghiêng hoặc chuyển 2D"; điểm cách tâm bản đồ > 10× cạnh màn hình cũng báo như vậy. Script: chạm ngay đỉnh Fansipan (3D ×3, 60°): không cảnh báo, 3 107 m; lệch 6 px: dời 0,07 km kèm chữ mới; 85°/80°: mọi cú chạm hoặc báo trời, hoặc báo "nghiêng quá nhiều", hoặc đọc đúng chỗ chạm (chiếu ngược ≤ 25 px). |
+| 5 | Không có `navigator.geolocation` | Bấm nút → "Thiết bị hoặc trình duyệt này không hỗ trợ định vị…"; nhãn nút nói rõ. Script: giả lập bỏ `navigator.geolocation`. |
+| 6 | Esc cần focus; kết quả đọc về muộn ghi đè | Esc nghe ở `document` (chỉ làm gì khi có yêu cầu/danh sách/ghi nguồn đang mở). Ô cao độ có "phiên": mỗi lần chọn/xoá/đóng/báo tin tăng phiên; số điểm chọn chỉ hiện nếu vẫn là điểm đang chọn; số rê chuột chỉ hiện nếu cùng phiên, không có điểm chọn đang chờ và không đang hiện thông báo. Script với **trễ giả 3 s** cho ô DEM: (a) đóng ô rồi số về → ô vẫn đóng; (b) chọn P1 rồi P2 → ô là P2; (c) tìm toạ độ khi số điểm chạm chưa về → chỉ hiện điểm mới; (d) lỗi định vị không bị rê chuột ghi đè; Esc khi ô nhập mất focus huỷ yêu cầu chậm và đóng danh sách. |
+| 7 | UX nút định vị | Bấm nút → đóng danh sách, dòng nguồn, yêu cầu tìm đang chạy; hiện "Đang định vị…"; lỗi định vị xoá dấu điểm tìm trước. Script đủ 3 ý. |
+| 8 | Định dạng | Toạ độ 4 số thập phân `22.3031°N 103.7753°E`; số trong lỗi toạ độ dùng dấu chấm (`86.5°`, `−85.05° đến 85.05°`); cao độ số mét nguyên ngăn nghìn bằng U+202F (`3 107 m`); "Sai số ±1 850 m" cùng kiểu. Hàm thuần mới `dinh-dang.ts`. |
+| 9 | "22,3 103" báo sai chỗ | Dấu phẩy nằm giữa hai chữ số mà vẫn còn khoảng trắng → báo "dấu phẩy vừa có thể là dấu thập phân, vừa có thể là dấu tách…" (không còn "phút phải nhỏ hơn 60"). Hợp lệ giữ nguyên: `22,3033 103,775` (hai dấu phẩy thập phân), `22.3, 103.7`, `22 ,103`. |
+
 ## Quyết định đã chốt
 - Tọa độ không chữ hướng: luôn vĩ trước kinh sau; dấu phẩy thập phân chỉ hiểu khi phân tách bằng `;` hoặc khoảng trắng/", ".
 - Giới hạn vĩ độ lấy `VI_DO_TOI_DA` (85,05°) của hàm cao độ chung, không phải 90°, vì bản đồ và DEM không phủ cực.
@@ -96,6 +112,10 @@ Trạng thái: **ĐÃ XONG VÒNG 1 + ĐỊNH VỊ – chờ GM chấm vòng 2**.
 - Đã ráp khe cắm P2 (xem mục Cập nhật); chưa kiểm ráp thật vì code CSS/token của P2 chưa có.
 
 ## Bài học
+- Chạm vòng sai số: một phần tử "phủ cả màn hình" không được dùng để quyết định cú chạm nào thuộc về nó; luôn kiểm bằng ca cực đoan (sai số 6 km).
+- Điểm chạm lệch xa chưa chắc là đường viền núi: phải kiểm có **vật che cao hơn** phía trước hay không; đất phẳng sát chân trời chỉ cần nói thẳng "nghiêng quá nhiều".
+- Mọi thao tác bất đồng bộ có thể bị người dùng thay đổi giữa chừng (xoá, chọn chỗ khác) cần mã "phiên"; kiểm bằng trễ giả (route trễ ô DEM 3 s), không chỉ chạy ở tốc độ thường.
+- Script kiểm: `innerText` đổi U+202F thành khoảng trắng thường nếu chuẩn hoá `\s`; so khớp ký tự đặc biệt qua `textContent`.
 - Ô tải ở trình duyệt có thể **treo vô hạn** (fetch không hạn giờ, tile DEM): mọi hàng đợi "một việc mỗi lúc" phải có hạn giờ, nếu không một việc treo làm chết cả hàng.
 - Chạm sát đường chân núi ở 3D là điều kiện khó: số đo đúng "điểm ảnh bị chạm" nhưng sai ý người chạm. Luôn kiểm bằng chạm lệch vài điểm ảnh quanh đỉnh, không chỉ chạm đúng tâm.
 - `AbortSignal.timeout` không giữ tiến trình Node sống: test cần bộ hẹn giờ giữ sống.

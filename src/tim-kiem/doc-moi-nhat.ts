@@ -1,5 +1,6 @@
 // Phần thuần của ô cao độ (tách khỏi DOM/MapLibre để test được trong Node).
 import type { KetQuaCaoDo } from '../cao-do/doc-cao-do.ts';
+import { soNguyenNhomNghin } from './dinh-dang.ts';
 
 /** Kết quả đọc cao độ, phân biệt rõ các lý do không có số. */
 export type KetQuaDoc =
@@ -13,9 +14,9 @@ export type DocFn = (lng: number, lat: number) => Promise<KetQuaDoc>;
 /** Nguồn của lần đọc: con trỏ chuột đang rê, hay điểm đã chọn (chạm / kết quả tìm kiếm). */
 export type NguonDoc = 'con-tro' | 'diem-chon';
 
-/** Số cao độ kiểu Việt Nam: `3.109,5 m`. */
+/** Cao độ hiện số mét nguyên, ngăn nghìn bằng khoảng trắng hẹp: `3 104 m` (không lẫn dấu với toạ độ). */
 export function dinhDangSoCaoDo(caoDo: number): string {
-  return `${caoDo.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} m`;
+  return `${soNguyenNhomNghin(caoDo)} m`;
 }
 
 /** Câu thông báo khi không có số. */
@@ -39,17 +40,17 @@ export const HAN_GIO_DOC_MS = 20_000;
 
 export function taoBoDocMoiNhat(
   doc: DocFn,
-  hienKetQua: (kq: KetQuaDoc, lng: number, lat: number, nguon: NguonDoc) => void,
+  hienKetQua: (kq: KetQuaDoc, lng: number, lat: number, nguon: NguonDoc, ngCanh: number) => void,
   hanGioMs: number = HAN_GIO_DOC_MS,
 ) {
   let dangDoc = false;
-  let cho: { lng: number; lat: number; nguon: NguonDoc } | null = null;
+  let cho: { lng: number; lat: number; nguon: NguonDoc; ngCanh: number } | null = null;
   async function chay(): Promise<void> {
     if (dangDoc) return;
     dangDoc = true;
     try {
       while (cho) {
-        const { lng, lat, nguon } = cho;
+        const { lng, lat, nguon, ngCanh } = cho;
         cho = null;
         let kq: KetQuaDoc;
         // Một lần đọc treo không được chặn mọi lần đọc sau: quá hạn thì coi là lỗi tải.
@@ -64,15 +65,16 @@ export function taoBoDocMoiNhat(
         } finally {
           clearTimeout(henGio);
         }
-        hienKetQua(kq, lng, lat, nguon);
+        hienKetQua(kq, lng, lat, nguon, ngCanh);
       }
     } finally {
       dangDoc = false;
     }
   }
-  return (lng: number, lat: number, nguon: NguonDoc): Promise<void> => {
+  // `ngCanh`: số thứ tự "phiên" do nơi gọi đặt (đổi mỗi khi chọn/xoá/đóng) để bỏ kết quả về muộn của phiên cũ.
+  return (lng: number, lat: number, nguon: NguonDoc, ngCanh = 0): Promise<void> => {
     if (cho?.nguon === 'diem-chon' && nguon === 'con-tro') return Promise.resolve();
-    cho = { lng, lat, nguon };
+    cho = { lng, lat, nguon, ngCanh };
     return chay();
   };
 }
