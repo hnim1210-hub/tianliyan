@@ -29,7 +29,23 @@ Sẽ giao chi tiết sau, dựa trên đề xuất giai đoạn A.
 - Không xoá file khi chưa báo GM.
 
 ## Trạng thái
-_(chưa bắt đầu)_
+- **30/11/2026 – XONG GIAI ĐOẠN A, chờ duyệt.** Kết quả: `docs/mat-dat-tran.md` (+ ảnh `docs/anh/fabdem-so-sanh-*.png`,
+  số liệu `docs/fabdem-so-sanh.json`, script `scripts/fabdem/`). Chưa sửa mã app, chưa tạo workflow, chưa tải cả nước.
+- Đã xong: xác minh nguồn/giấy phép; làm thử Hà Nội + Tam Đảo + Ba Vì (+ Fansipan, ven biển); ước lượng 0,55–0,64 GB;
+  đề xuất R2 (ô rời + r2.dev), danh sách secret người dùng cần tạo.
+- Tiếp theo (khi GM báo duyệt): giai đoạn B – workflow `du-lieu-fabdem.yml`, ghép nguồn trong app, ghi nguồn, đo lại B8.
+
 ## Quyết định đã chốt
+- Định dạng ô giống hệt Mapterhorn: terrarium, WebP lossless, 512 px, z12 làm tròn 0,5 m, z ≤ 11 làm tròn 1 m.
+- Rút từng ô 1° bằng HTTP Range từ zip data.bris (zip "stored") → tải 1,16 GB thay vì 5,1 GB.
+- (Đề xuất, chờ duyệt) ô rời z/x/y trên R2, r2.dev; phạm vi VN + lề 0,1°, z8–z12.
+
 ## Vướng mắc
+- Trang giới thiệu data.bris (`/data/dataset/...`) quá thời gian từ container; thư mục tải `/datasets/...` dùng bình thường.
+- r2.dev: tài liệu Cloudflare không nói rõ có hỗ trợ HTTP Range → một lý do chọn ô rời thay vì PMTiles.
+
 ## Bài học
+- **Toạ độ "điểm mẫu" tự nhớ có thể sai:** "giữa Hồ Tây" (21.0555, 105.8205) thực ra rơi vào bán đảo có cây (chênh 6 m).
+  → Đối chứng mặt nước bằng **trung vị cả vùng hồ**, không bằng một điểm toạ độ tự đoán.
+- Copernicus (radar) gần như không ghi được nhà chọc trời ở Hà Nội → đừng hứa "gỡ nhà" sẽ đổi lớn ở đô thị; lợi ích lớn là dưới rừng.
+- data.bris đôi khi đóng kết nối ở lệnh HEAD → mọi lệnh mạng trong script cần thử lại có giãn cách.

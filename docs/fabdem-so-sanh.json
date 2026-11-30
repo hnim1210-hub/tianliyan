@@ -1,0 +1,80 @@
+{
+ "vung": {
+  "noi-do-ha-noi": {
+   "ten": "Nội đô Hà Nội (Hoàn Kiếm–Đống Đa–Cầu Giấy)",
+   "tb": 3.27477297008547,
+   "trung_vi": 3.0,
+   "p90": 6.5,
+   "max": 15.0,
+   "n": 127296
+  },
+  "rung-tam-dao": {
+   "ten": "Rừng VQG Tam Đảo (sườn > 400 m)",
+   "tb": 7.593221508666839,
+   "trung_vi": 7.5,
+   "p90": 10.0,
+   "max": 59.5,
+   "n": 507163
+  },
+  "rung-ba-vi": {
+   "ten": "Rừng VQG Ba Vì (sườn > 400 m)",
+   "tb": 9.768281270169098,
+   "trung_vi": 10.0,
+   "p90": 12.5,
+   "max": 50.0,
+   "n": 61976
+  },
+  "ho-tay": {
+   "ten": "Mặt nước Hồ Tây (đối chứng)",
+   "tb": 0.5739564961787184,
+   "trung_vi": 0.0,
+   "p90": 2.5,
+   "max": 10.0,
+   "n": 8505,
+   "mapterhorn_trung_vi": 7.5,
+   "fabdem_trung_vi": 7.5
+  }
+ },
+ "diem": [
+  {
+   "ten": "Keangnam Landmark 72 (cao 336 m)",
+   "mapterhorn": 7.5,
+   "fabdem": 7.0,
+   "mapterhorn_max5": 9.5,
+   "fabdem_max5": 7.0
+  },
+  {
+   "ten": "Lotte Center Hà Nội (cao 267 m)",
+   "mapterhorn": 7.5,
+   "fabdem": 9.5,
+   "mapterhorn_max5": 11.5,
+   "fabdem_max5": 10.0
+  },
+  {
+   "ten": "Hồ Hoàn Kiếm",
+   "mapterhorn": 11.0,
+   "fabdem": 11.0,
+   "mapterhorn_max5": 11.0,
+   "fabdem_max5": 11.0
+  }
+ ],
+ "dinh": [
+  {
+   "ten": "Đỉnh Tam Đảo Bắc (chính thức 1.592 m)",
+   "chinh_thuc": 1592,
+   "mapterhorn": 1592.5,
+   "fabdem": 1585.5
+  },
+  {
+   "ten": "Đỉnh Vua – Ba Vì (chính thức 1.296 m)",
+   "chinh_thuc": 1296,
+   "mapterhorn": 1272.0,
+   "fabdem": 1268.5
+  }
+ ],
+ "toan_vung": {
+  "mode": 0.0,
+  "ti_le_lech_le_1m": 0.3700339844176819,
+  "n": 37486592
+ }
+}
