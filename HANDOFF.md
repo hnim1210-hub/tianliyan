@@ -9,7 +9,7 @@ _Cập nhật: 30/11/2026_
 ## Đang làm
 - GOAL.md v2 **đã được người dùng duyệt** (30/11/2026).
 - Tạo phiên P1 Nền tảng (lệnh giao: `tien-do/p1-nen-tang.md`).
-- Kiểm tra khóa Esri bằng workflow `kiem-tra-khoa-esri` (kết quả = commit status).
+- Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
 
@@ -28,4 +28,6 @@ _Cập nhật: 30/11/2026_
 Giai đoạn 2–3 lập kế hoạch sau khi Giai đoạn 1 nghiệm thu.
 
 ## Phiên con đang chạy
-_(chưa có)_
+| Phiên | ID | Nhánh | Trạng thái | Vòng chấm |
+|---|---|---|---|---|
+| P1 Nền tảng (Opus) | session_017MdMehkGbH3zsWVMZGUwse | claude/p1-nen-tang | Đang làm (tạo 30/11/2026) | 0 |
