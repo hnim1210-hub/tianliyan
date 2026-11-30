@@ -49,10 +49,15 @@ await ctx.setOffline(false);
 // Máy chủ trả lỗi HTTP 500 cho MỌI tệp → service worker phải dùng bản đã lưu.
 // (Không dùng ctx.route được: Playwright không chặn yêu cầu do service worker gửi.) Tắt vite preview, thay bằng máy chủ lỗi.
 tat();
-await new Promise((r) => setTimeout(r, 500));
 const { createServer } = await import('node:http');
 const mayLoi = createServer((_, res) => { res.statusCode = 500; res.end('loi may chu'); });
-await new Promise((r) => mayLoi.listen(4173, r));
+// Chờ vite preview nhả cổng 4173 (tối đa ~10 s); vite preview chạy sẵn từ trước (không do script bật) thì báo lỗi.
+for (let i = 0; ; i++) {
+  const ok = await new Promise((r) => { mayLoi.once('error', () => r(false)); mayLoi.listen(4173, () => r(true)); });
+  if (ok) break;
+  if (i > 40) throw new Error('Cổng 4173 vẫn bận: hãy tắt vite preview đang chạy rồi chạy lại');
+  await new Promise((r) => setTimeout(r, 250));
+}
 // Qua about:blank trước: goto chỉ đổi #hash sẽ không tải lại trang (phép thử sẽ vô nghĩa).
 await p.goto('about:blank');
 await p.goto(GOC + '#11/11.9404/108.4583').catch(() => {}); // không mở được → đếm 0 nút → LỖI
