@@ -10,7 +10,8 @@ import { taoLop, taoNguon } from '../lop/cac-lop.ts';
 import { cauHinhEox, layCauHinhVeTinh, type CauHinhVeTinh } from '../lop/ve-tinh.ts';
 import { datTrangThai, layTrangThai, theoDoi, type TrangThai } from '../trang-thai/trang-thai.ts';
 
-const NGHIENG_3D = 60;
+/** Góc nghiêng khi mở/chuyển sang 3D: 45° tải nhanh hơn 60° (~3,1 s so với ~4,5–5,3 s, xem docs/hieu-nang.md). */
+const NGHIENG_3D = 45;
 const NGHIENG_TOI_DA = 85;
 /** Số ô Esri lỗi liên tiếp trước khi tự chuyển sang EOX (B11). */
 const SO_LOI_CHUYEN_EOX = 3;
@@ -68,7 +69,10 @@ function apDung(map: BanDo, moi: TrangThai, cu: TrangThai | null) {
     } else {
       map.setTerrain(null);
       map.easeTo({ pitch: 0, duration: cu ? 400 : 0 });
-      map.once('moveend', () => map.setMaxPitch(0));
+      // Khóa nghiêng sau khi hạ về 0°, trừ khi người dùng đã bấm lại 3D trong lúc chuyển cảnh.
+      map.once('moveend', () => {
+        if (layTrangThai().cheDo === '2d') map.setMaxPitch(0);
+      });
     }
   }
   if (doi('doBong')) hien(map, ['do-bong'], moi.doBong);

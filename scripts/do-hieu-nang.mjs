@@ -10,8 +10,9 @@ import { GOC, batMayChu, choBanDoXong, moTrinhDuyet } from './chung.mjs';
 
 const SO_LAN = Number(process.env.SO_LAN ?? 10);
 const GIAY_KEO = Number(process.env.GIAY_KEO ?? 30);
+const BO_KEO = process.env.BO_KEO === '1';
 const CPU = Number(process.env.CPU ?? 4);
-const VI_TRI = '#12.5/22.3031/103.7753/0/60'; // Fansipan, 3D
+const VI_TRI = process.env.VI_TRI ?? '#12.5/22.3031/103.7753/0/45'; // Fansipan, 3D, góc mở mặc định
 
 const trungVi = (a) => {
   const s = [...a].sort((x, y) => x - y);
@@ -35,6 +36,7 @@ async function trangMoi(b) {
       const t = window.__tianliyan;
       if (!t) return;
       clearInterval(doi);
+      window.__moc = { ...window.__moc, khoiDong: performance.now() };
       const ghi = () => (window.__moc = { ...window.__moc, load: performance.now() });
       if (t.map.loaded()) ghi();
       else t.map.once('load', ghi);
@@ -60,6 +62,7 @@ const gl = await (async () => {
 
 // 1) Tải trang
 const load = [];
+const khoiDong = [];
 const xong = [];
 for (let i = 0; i < SO_LAN; i++) {
   const { ctx, p } = await trangMoi(b);
@@ -67,12 +70,17 @@ for (let i = 0; i < SO_LAN; i++) {
   await p.waitForFunction(() => window.__moc?.xong, null, { timeout: 180_000, polling: 100 });
   const m = await p.evaluate(() => window.__moc);
   load.push(m.load);
+  khoiDong.push(m.khoiDong);
   xong.push(m.xong);
-  console.error(`lần ${i + 1}: load ${m.load.toFixed(0)} ms, xong ${m.xong.toFixed(0)} ms`);
+  console.error(`lần ${i + 1}: khởi động ${m.khoiDong.toFixed(0)} ms, load ${m.load.toFixed(0)} ms, xong ${m.xong.toFixed(0)} ms`);
   await ctx.close();
 }
 
 // 2) Kéo/xoay 30 giây ở 3D, mọi lớp
+if (BO_KEO) {
+  console.log(JSON.stringify({ khoiDong: trungVi(khoiDong), load: trungVi(load), xong: trungVi(xong) }));
+  process.exit(0);
+}
 const { ctx, p } = await trangMoi(b);
 await p.goto(GOC + VI_TRI);
 await p.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 120_000 });
@@ -117,6 +125,7 @@ const kq = {
   webgl: gl,
   cpu: `giả lập chậm ${CPU}× (CDP)`,
   soLanTai: SO_LAN,
+  khoiDongTrungViMs: Math.round(trungVi(khoiDong)),
   loadTrungViMs: Math.round(trungVi(load)),
   xongTrungViMs: Math.round(trungVi(xong)),
   loadMs: load.map(Math.round),

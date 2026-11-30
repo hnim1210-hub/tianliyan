@@ -23,8 +23,13 @@ export async function batMayChu() {
   throw new Error('vite preview không chạy');
 }
 
-/** Chromium có WebGL (SwiftShader nếu máy không có GPU). */
+/**
+ * Chromium có WebGL. Mặc định vẽ bằng SwiftShader (phần mềm, chạy được trên máy chủ không GPU).
+ * GPU_THAT=1: mở cửa sổ Chromium thật dùng GPU của máy (dùng khi đo trên máy tính cá nhân).
+ */
 export function moTrinhDuyet() {
+  if (process.env.GPU_THAT === '1')
+    return chromium.launch({ headless: false, args: ['--ignore-gpu-blocklist', '--enable-gpu-rasterization'] });
   return chromium.launch({
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   });

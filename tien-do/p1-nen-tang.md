@@ -34,17 +34,32 @@ Cập nhật mục dưới thường xuyên, commit + push lên nhánh. Xong th�
 Bị chặn (mạng, quyền, dữ liệu) thì ghi rõ ở mục Vướng mắc, làm tiếp phần khác.
 
 ## Trạng thái
-**ĐANG LÀM** (30/11/2026)
-- [x] Khung Vite 8.3.8 + TypeScript 7.0.2 + MapLibre 6.18.0 + maplibre-contour 0.2.0 (khóa cứng phiên bản).
-- [x] Hàm đọc cao độ dùng chung + test (`npm test`).
-- [ ] Bản đồ: địa hình 3D, 2D/3D, đổ bóng, đồng mức, nước, vệ tinh.
-- [ ] Workflow GitHub Pages.
-- [ ] Đo hiệu năng, ảnh chụp, hợp đồng tích hợp.
+**ĐÃ XONG – chờ GM chấm** (30/11/2026)
+
+| Tiêu chí | Kết quả | Bằng chứng |
+|---|---|---|
+| G0.1 Link Pages + mã commit | Mã commit hiện góc trái dưới (`__MA_COMMIT__`); workflow `trien-khai.yml` xanh trên nhánh. **Link chưa sống**: Pages chưa bật + chưa merge `main` (Vướng mắc 2) | `.github/workflows/trien-khai.yml`, `vite.config.ts` |
+| G0.2 Đủ chồng lớp thật | Đạt: địa hình 3D + đổ bóng + đồng mức + nước + vệ tinh. Ảnh chụp dùng EOX (máy không có khóa); Esri được CI kiểm bằng đúng hàm của app: ô thử 200 image/jpeg | `docs/anh/`, `scripts/kiem-tra-esri.ts`, log CI |
+| G0.3 Hiệu năng | Tải: **3,17 s** trung vị ✓ · mất ngữ cảnh WebGL: 0 ✓ · khung hình p95: **chưa đo được đúng** (SwiftShader, không GPU) | `docs/hieu-nang.md` |
+| G0.5 Hợp đồng tích hợp | Đạt | `docs/hop-dong-tich-hop.md` |
+| `npm run build` sạch | Đạt (chỉ cảnh báo kích thước gói > 500 kB của Vite) | |
+| Test hàm cao độ | 7 đạt + 1 `todo` (ca B8 Fansipan ±30 m: dữ liệu chỉ ~3.107 m) | `src/cao-do/doc-cao-do.test.ts` |
+| Ảnh 2D + 3D Fansipan (nghiêng 85°, ×3, đủ lớp) | Đạt | `docs/anh/fansipan-2d.png`, `docs/anh/fansipan-3d-nghieng-toi-da-x3.png` |
+| Không xoá file | Đạt | |
+
+Đã kiểm thêm: nút 2D↔3D (2D: tắt terrain, khóa nghiêng 0°; 3D: terrain, nghiêng tối đa 85°), bật/tắt lớp,
+phóng đại 1×–3×, ở 375 px không tràn ngang, nút nhỏ nhất 44 px, không có mã màu ngoài `token.css`.
 
 ## Quyết định đã chốt
 - Test dùng **Node test runner** (`node --test`), không dùng vitest: `npm i vitest` lỗi npm (`edgesOut`), và Node 22 chạy thẳng TypeScript → bớt một thư viện (YAGNI).
 - DEM maxzoom = 12 (Việt Nam chỉ có tới z12), ô 512 px, `encoding: terrarium`.
 - Ảnh dự phòng: EOX `s2cloudless-2025_3857` (giấy phép CC BY-NC-SA 4.0 – chỉ phi thương mại).
+- Góc nghiêng mở 3D = **45°** (60° làm tải trung vị 5,34 s > 5 s; 45° còn 3,17 s). Nghiêng tối đa 85°.
+- Esri: URL ô ảnh lấy từ style JSON lúc chạy; kẹp maxzoom 19 (style ghi 23, Việt Nam phần lớn chỉ có ~z19).
+  Tự chuyển EOX khi thiếu khóa, style lỗi, hoặc 3 ô Esri lỗi.
+- Tách 2 nguồn raster-dem (3D và đổ bóng) nhưng cùng bộ đệm `maplibre-contour` → không tải ô hai lần.
+- Import tương đối có đuôi `.ts` để Node chạy thẳng file TS trong test/script.
+- Workflow dùng bản chính mới nhất: checkout@v7, setup-node@v7, upload-pages-artifact@v5, deploy-pages@v5.
 ## Vướng mắc
 1. **B8 Fansipan có thể không đạt do dữ liệu (cần GM quyết).** Mapterhorn ở Việt Nam chỉ tới z12 (z13 trả 404).
    Ô z12 tại đỉnh Fansipan cao nhất **3.109,5 m** → hàm đọc ra ~3.107 m, lệch ~36 m so với 3.143 m (ngưỡng 30 m).
@@ -53,4 +68,13 @@ Bị chặn (mạng, quyền, dữ liệu) thì ghi rõ ở mục Vướng mắc
    (c) giữ nguyên, chấp nhận không đạt. Test B8 đang để `todo` (báo rõ, không che lỗi).
 2. **Nhánh mặc định của repo** đang là `claude/gracious-planck-xjydm0`, không phải `main`; **GitHub Pages chưa bật**
    (`has_pages: false`). Workflow triển khai chạy khi `main` đổi; cần người dùng: Settings → Pages → Source = GitHub Actions.
+   Phiên không có quyền gọi API Pages (proxy chặn) nên không tự bật được.
+3. **G0.3 khung hình không đo đúng được trong container**: không có GPU, WebGL vẽ bằng SwiftShader (~1 khung/s kể cả
+   không giả lập chậm). Cần đo trên máy có GPU: `GPU_THAT=1 npm run do-hieu-nang` (xem `docs/hieu-nang.md`) + người dùng thử G0.4.
+4. Nhãn đồng mức ở góc nghiêng rất lớn (85°) hiện thành vệt ngắn – để P3 chỉnh (`text-pitch-alignment`…).
 ## Bài học
+- `npm i vitest@5.1.0` lỗi nội bộ npm 10.9 (`Cannot read properties of null (reading 'edgesOut')`). Node 22 chạy thẳng TS → dùng `node --test`, khỏi thêm thư viện.
+- Đọc được log job Actions qua `gh api .../actions/jobs/{id}/logs` → kiểm khóa bí mật bằng CI mà không cần thấy khóa.
+- Đo WebGL trong container: luôn đo thêm mốc không giả lập chậm để tách "chậm do app" với "chậm do SwiftShader".
+- Góc nghiêng camera ảnh hưởng mạnh thời gian tải (60° → 45° nhanh hơn ~40%) vì số ô cần tải tới chân trời.
+- Repo có nhánh mặc định không phải `main` → `workflow_dispatch` chỉ thấy workflow trên nhánh mặc định.
