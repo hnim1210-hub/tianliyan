@@ -90,6 +90,7 @@ test(
   async () => {
     const doc = taoBoDocCaoDo(async () => oFansipan(), 12);
     const kq = await doc(DINH_FANSIPAN.lng, DINH_FANSIPAN.lat);
-    assert.ok(kq && Math.abs(kq.caoDo - 3143) <= 30, `đọc được ${kq?.caoDo} m`);
+    assert.ok(kq);
+    assert.ok(Math.abs(kq.caoDo - 3143) <= 30, `đọc được ${kq.caoDo} m`);
   },
 );
