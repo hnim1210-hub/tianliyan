@@ -36,6 +36,12 @@ Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ
 ## Trạng thái
 **ĐÃ XONG – chờ GM chấm** (30/11/2026).
 
+### Việc thêm từ GM (30/11/2026, đã xong)
+- Thông báo vệ tinh bỏ chữ kỹ thuật: "Đang dùng ảnh vệ tinh dự phòng (độ nét thấp hơn)." (thiếu khóa);
+  "Ảnh vệ tinh chính tạm không tải được – đang dùng ảnh dự phòng (độ nét thấp hơn)." (style lỗi);
+  "Ảnh vệ tinh chính bị lỗi – đã tự chuyển sang ảnh dự phòng (độ nét thấp hơn)." (ô lỗi liên tiếp).
+  Tên nguồn (Esri / EOX) vẫn hiện đúng trong ghi nguồn. Ảnh docs/anh/ chụp lại.
+
 ### Tự kiểm
 | Mục | Kết quả |
 |---|---|

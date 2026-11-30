@@ -158,7 +158,7 @@ function ganVeTinh(map: BanDo, ch: CauHinhVeTinh) {
   soLoiEsri = 0;
   khiEsriHong =
     ch.nguon === 'esri'
-      ? () => ganVeTinh(map, cauHinhEox('Ảnh Esri lỗi hoặc hết hạn mức – đã tự chuyển sang ảnh EOX.'))
+      ? () => ganVeTinh(map, cauHinhEox('Ảnh vệ tinh chính bị lỗi – đã tự chuyển sang ảnh dự phòng (độ nét thấp hơn).'))
       : null;
   if (map.getLayer('ve-tinh')) map.removeLayer('ve-tinh');
   if (map.getSource(ID_NGUON.veTinh)) map.removeSource(ID_NGUON.veTinh);
