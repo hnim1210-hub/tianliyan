@@ -1,0 +1,147 @@
+# Hợp đồng tích hợp Tianliyan (Cổng 0 – G0.5)
+
+> Viết bởi P1 Nền tảng, 30/11/2026. Đây là "luật chơi chung" để P2 (Giao diện), P3 (Lớp dữ liệu),
+> P4 (Tìm & đo) làm song song mà ít đụng nhau. Ví dụ đời thường: bản vẽ phân lô của một khu nhà –
+> mỗi đội xây trên lô của mình, đường ống, điện nước nối vào các điểm chờ đã thống nhất.
+>
+> **Đổi hợp đồng** (thêm/sửa id nguồn, thứ tự lớp, API dưới đây) phải báo GM trước.
+
+## 1. Khung kỹ thuật
+
+| Mục | Giá trị |
+|---|---|
+| Thư viện | `maplibre-gl` 6.18.0, `maplibre-contour` 0.2.0 (khóa cứng, không dùng `^`) |
+| Công cụ | Vite 8.3.8, TypeScript 7.0.2, Node 22; test bằng `node --test` (không cần thư viện test) |
+| Lệnh | `npm run dev` (5173) · `npm run build` (kiểm kiểu + dựng) · `npm run preview` (4173) · `npm test` |
+| Đo/chụp | `npm run do-hieu-nang` · `node scripts/chup-anh.mjs` (cần `npm run build` trước) |
+| Triển khai | `.github/workflows/trien-khai.yml`: mọi lần push → test + build + kiểm tra khóa Esri; `main` đổi → GitHub Pages |
+| Đường dẫn gốc | `base: '/tianliyan/'` → `https://hnim1210-hub.github.io/tianliyan/` |
+| Mã commit | Hằng `__MA_COMMIT__` (7 ký tự) gắn lúc build, hiện ở góc trái dưới |
+
+**Quy ước import:** đường dẫn tương đối luôn có đuôi `.ts` (ví dụ `from '../cau-hinh/nguon.ts'`) để Node chạy
+thẳng được file TypeScript trong test/script. Tên thư mục, file, biến viết tiếng Việt không dấu, gạch nối.
+
+## 2. Cấu trúc thư mục và người phụ trách
+
+```
+src/
+  main.ts                 khởi động app (P1; mảng khác chỉ thêm 1 dòng gọi hàm khởi tạo của mình)
+  cau-hinh/nguon.ts       id nguồn, URL, ghi nguồn, THU_TU_LOP          — chung, sửa qua GM
+  trang-thai/trang-thai.ts trạng thái giao diện dùng chung              — chung, sửa qua GM
+  cao-do/                 nguồn DEM dùng chung + hàm đọc cao độ          — P1 (P4 chỉ dùng)
+  ban-do/tao-ban-do.ts    tạo bản đồ, nối trạng thái → bản đồ            — P1
+  lop/                    nguồn + lớp: đổ bóng, đồng mức, nước, vệ tinh  — P3
+  giao-dien/              token.css, token.ts, giao-dien.css, thanh công cụ — P2
+  tim-kiem/               (chưa có) tìm địa điểm, hiện cao độ tại điểm   — P4
+scripts/                  đo hiệu năng, chụp ảnh, kiểm tra khóa Esri
+docs/                     tài liệu, ảnh chụp (docs/anh/)
+```
+
+`src/giao-dien/thanh-cong-cu.ts` là **thanh công cụ tạm** của P1 để thử chức năng; P2 được thay toàn bộ,
+miễn là chỉ đổi trạng thái qua `datTrangThai()`.
+
+## 3. Nguồn dữ liệu (`src/cau-hinh/nguon.ts`)
+
+| Id nguồn (`ID_NGUON`) | Loại | Dữ liệu | Ghi nguồn | Ghi chú |
+|---|---|---|---|---|
+| `dem-dia-hinh` | raster-dem | Mapterhorn terrarium `https://tiles.mapterhorn.com/{z}/{x}/{y}.webp`, ô 512 px, maxzoom 12 | © Mapterhorn · Copernicus GLO-30 | Dùng cho địa hình 3D |
+| `dem-do-bong` | raster-dem | như trên | như trên | Tách nguồn cho đổ bóng (MapLibre khuyên không dùng chung một nguồn cho cả 3D và hillshade) |
+| `dong-muc` | vector (sinh trong trình duyệt) | `maplibre-contour`, lớp `dong-muc`, thuộc tính `ele` (m), `level` (0 = đường con, 1 = đường cái) | như trên | Ngưỡng: `NGUONG_DONG_MUC` trong `src/lop/cac-lop.ts` |
+| `osm` | vector | OpenFreeMap `https://tiles.openfreemap.org/planet` (lược đồ OpenMapTiles: lớp `water`, `waterway`) | OpenFreeMap · © OpenStreetMap | Chữ: glyph OpenFreeMap, font `Noto Sans Regular` |
+| `ve-tinh` | raster | Esri World Imagery (có khóa) **hoặc** EOX Sentinel-2 cloudless 2025 | Esri… / EOX… (đổi theo nguồn đang dùng) | Xem mục 6 |
+
+**Không tải DEM hai lần:** cả 3 nguồn DEM đi qua giao thức `nguonDem.sharedDemProtocolUrl` của
+`maplibre-contour` → mọi ô DEM nằm trong **một bộ đệm** (200 ô) chạy trong web worker. Hàm đọc cao độ cũng
+lấy ô từ bộ đệm này.
+
+**Hạn chế dữ liệu đã kiểm:**
+- Mapterhorn ở Việt Nam chỉ có tới **z12** (z13 trả 404) → maxzoom 12 cho cả nước (~19 m/điểm ảnh ở z12, ô 512).
+- Đỉnh Fansipan trong ô z12 cao nhất **3.109,5 m** (chính thức 3.143 m): DEM 30 m làm tù đỉnh nhọn.
+- Esri style ghi maxzoom 23 nhưng phần lớn Việt Nam chỉ có ảnh tới ~z19 → app kẹp **19** (`ESRI.maxzoom`).
+- EOX s2cloudless 2025: giấy phép **CC BY-NC-SA 4.0** (chỉ phi thương mại), độ nét ~10 m.
+
+## 4. Thứ tự lớp (`THU_TU_LOP`, dưới → trên)
+
+| # | Id lớp | Nguồn | Bật/tắt bằng trạng thái |
+|---|---|---|---|
+| 1 | `nen` | – (màu nền) | luôn bật |
+| 2 | `ve-tinh` | `ve-tinh` | `veTinh` (lớp chỉ được thêm lần đầu bật vệ tinh) |
+| 3 | `do-bong` | `dem-do-bong` | `doBong` |
+| 4 | `nuoc-vung` | `osm` / `water` | `nuoc` |
+| 5 | `nuoc-duong` | `osm` / `waterway` | `nuoc` |
+| 6 | `dong-muc-duong` | `dong-muc` | `dongMuc` |
+| 7 | `dong-muc-nhan` | `dong-muc` | `dongMuc` |
+
+Địa hình 3D không phải là lớp: `map.setTerrain({ source: 'dem-dia-hinh', exaggeration })` khi `cheDo = '3d'`.
+Thêm lớp mới: chèn id vào đúng vị trí trong `THU_TU_LOP`, rồi `map.addLayer(lop, idLopNgayTren)` (xem hàm
+`lopNgayTren` trong `src/ban-do/tao-ban-do.ts`).
+
+## 5. Hàm đọc cao độ dùng chung (`src/cao-do/`)
+
+```ts
+import { docCaoDo } from './cao-do/nguon-dem.ts';
+
+const kq = await docCaoDo(lng, lat);
+// kq: { caoDo: number /* mét, 1 chữ số thập phân */, lng, lat, z /* = 12 */ } | null
+```
+
+- Đọc từ **ô DEM gốc ở maxzoom** (z12), nội suy song tuyến giữa 4 điểm ảnh gần nhất.
+- **Không nhân độ phóng đại 3D** (hàm không nhận tham số phóng đại), chạy **cả ở 2D** (không cần `setTerrain`).
+- Trả `null` khi: tọa độ không phải số, kinh độ ngoài [-180, 180], vĩ độ ngoài ±85,05°, hoặc không tải được ô.
+- Ô đã có trong bộ đệm thì trả ngay; chưa có thì tải 1 ô (~150 KB).
+- Phần tính toán thuần (`toaDoO`, `noiSuySongTuyen`, `toaDoHopLe`, `taoBoDocCaoDo`) ở `doc-cao-do.ts`, không phụ
+  thuộc MapLibre, có test: `src/cao-do/doc-cao-do.test.ts` (dữ liệu thật quanh Fansipan trong `du-lieu-test/`).
+- **Không dùng** `map.queryTerrainElevation()` để hiện số cao độ: hàm đó chỉ có ở 3D và đã nhân phóng đại.
+
+## 6. Ảnh vệ tinh và khóa Esri (`src/lop/ve-tinh.ts`)
+
+1. Khóa: biến Actions `vars.ESRI_API_KEY` → biến build `VITE_ESRI_API_KEY` (không ghi trong mã, không in ra log).
+   Khóa loại Public application, chỉ quyền Basemaps, giới hạn referrer `https://hnim1210-hub.github.io`,
+   `http://localhost:5173`, `http://localhost:4173`. Khóa nằm trong file JS đã build (bắt buộc với ứng dụng web
+   tĩnh); an toàn nhờ giới hạn quyền + referrer.
+2. Lần đầu bật vệ tinh: tải style JSON `…/styles/v2/styles/arcgis/imagery?token=…`, lấy nguồn `raster` không phải
+   nhãn → URL ô ảnh (hiện là `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`), gắn `token`.
+3. Dự phòng EOX khi: thiếu khóa · style lỗi (401/403/429…) · **3 ô ảnh Esri lỗi** trong lúc dùng (hết hạn mức,
+   khóa hết hạn). Khi chuyển, `trangThai.nguonVeTinh = 'eox'` và `trangThai.thongBao` có câu giải thích.
+4. CI chạy `scripts/kiem-tra-esri.ts` (dùng đúng hàm của app) mỗi lần push; bước này đỏ nghĩa là khóa có vấn đề.
+
+## 7. Trạng thái giao diện dùng chung (`src/trang-thai/trang-thai.ts`)
+
+```ts
+interface TrangThai {
+  cheDo: '2d' | '3d';       // mặc định '3d'
+  phongDai: number;         // 1–3, mặc định 1.5 (chỉ ảnh hưởng hình 3D)
+  doBong: boolean;          // mặc định true
+  dongMuc: boolean;         // mặc định true
+  nuoc: boolean;            // mặc định true
+  veTinh: boolean;          // mặc định false
+  nguonVeTinh: 'esri' | 'eox'; // nguồn ảnh đang dùng thật (do lop/ve-tinh đặt)
+  thongBao: string | null;  // thông báo ngắn cho người dùng
+}
+layTrangThai(): Readonly<TrangThai>
+datTrangThai(thayDoi: Partial<TrangThai>): void   // chỉ báo người nghe khi có giá trị thực sự đổi
+theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
+```
+
+- Giao diện (P2) **chỉ đọc/ghi trạng thái**, không gọi thẳng `map.setLayoutProperty` cho các lớp trên;
+  `ban-do/tao-ban-do.ts` nghe trạng thái và áp lên bản đồ.
+- Thêm trường mới (ví dụ khoảng cao đều đồng mức của P3, điểm đang chọn của P4): báo GM, thêm vào `TrangThai`
+  kèm giá trị mặc định trong `TRANG_THAI_DAU`.
+- 2D: `setTerrain(null)`, `maxPitch = 0` (khóa nghiêng). 3D: terrain + `maxPitch = 85`, nghiêng/xoay bằng hai
+  ngón (mặc định của MapLibre), nút la bàn góc phải hiện độ nghiêng.
+- Vị trí bản đồ nằm trên URL (`#zoom/lat/lng/bearing/pitch`, `hash: true`).
+
+## 8. Token thiết kế (`src/giao-dien/token.css`)
+
+- **Nơi duy nhất** được viết mã màu, cỡ chữ, khoảng cách (B13). CSS dùng `var(--ten)`; mã TS (style MapLibre)
+  đọc bằng `docToken('--ten')` / `docTokenSo('--ten')` trong `src/giao-dien/token.ts` – thiếu token thì báo lỗi ngay.
+- Nhóm tên: `--mau-*` (màu giao diện), `--ban-do-*` (màu lớp bản đồ), `--co-chu-*`, `--khoang-*`,
+  `--nut-toi-thieu` (44 px), `--bo-goc`.
+- P2 tiếp nhận: được đổi giá trị, thêm token, thêm chế độ tối (ghi đè biến trong `@media (prefers-color-scheme: dark)`
+  hoặc `[data-theme]`). Đổi màu `--ban-do-*` khi đang chạy thì phải dựng lại style lớp (chưa làm ở P1).
+- Kiểm B13: `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgba?\(" src --include=*.ts --include=*.css | grep -v token.css` phải rỗng.
+
+## 9. Cửa kiểm thử
+
+`window.__tianliyan = { map, docCaoDo, layTrangThai, datTrangThai, soLanMatNguCanh }` – chỉ cho script đo/chụp
+và fresher chấm; giao diện không dùng.

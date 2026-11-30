@@ -71,7 +71,9 @@ export async function layCauHinhVeTinh(khoa: string | undefined): Promise<CauHin
       nguon: 'esri',
       tiles: nguon.tiles.map((t) => ganKhoa(t, khoa)),
       tileSize: nguon.tileSize ?? 256,
-      maxzoom: nguon.maxzoom ?? 19,
+      // Style ghi maxzoom 23 nhưng phần lớn Việt Nam chỉ có ảnh tới ~z19; trên đó Esri trả ảnh
+      // "chưa có dữ liệu" (vẫn mã 200) → kẹp 19 để MapLibre phóng to ô z19 thay vì hiện ảnh trống.
+      maxzoom: Math.min(nguon.maxzoom ?? ESRI.maxzoom, ESRI.maxzoom),
       ghiNguon: ESRI.ghiNguon,
       lyDoDuPhong: null,
     };

@@ -25,6 +25,7 @@ export const OSM = {
 /** Ảnh vệ tinh Esri World Imagery (có khóa): URL ô ảnh lấy từ style JSON Basemap Styles v2. */
 export const ESRI = {
   styleUrl: 'https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/imagery',
+  maxzoom: 19,
   ghiNguon:
     'Ảnh vệ tinh: <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, Maxar, Earthstar Geographics và cộng đồng GIS',
 };
