@@ -12,6 +12,9 @@ _Cập nhật: 30/11/2026_
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
+- Đổi nhánh mặc định repo sang `main` (đang là nhánh GM do push đầu tiên).
+- Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
+- Quyết B8 Fansipan: dữ liệu Mapterhorn VN chỉ z12, đỉnh đọc ~3.107 m (lệch ~36 m > 30 m).
 
 ## Đã chốt thêm
 - Repo đã chuyển công khai → hosting GitHub Pages. Nhánh `main` đã tạo.
@@ -30,4 +33,4 @@ Giai đoạn 2–3 lập kế hoạch sau khi Giai đoạn 1 nghiệm thu.
 ## Phiên con đang chạy
 | Phiên | ID | Nhánh | Trạng thái | Vòng chấm |
 |---|---|---|---|---|
-| P1 Nền tảng (Opus) | session_017MdMehkGbH3zsWVMZGUwse | claude/p1-nen-tang | Đang làm (tạo 30/11/2026) | 0 |
+| P1 Nền tảng (Opus) | session_017MdMehkGbH3zsWVMZGUwse | claude/p1-nen-tang | Báo xong 30/11 ~11:10 → đang chấm vòng 1 (3 fresher Opus + Codex) | 1 |
