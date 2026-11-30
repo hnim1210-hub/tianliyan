@@ -81,16 +81,10 @@ test('docCaoDo: Fansipan đọc đúng dữ liệu Mapterhorn (≈ 3.107 m)', as
   assert.ok(Math.abs(kq.caoDo - 3107) <= 3, `đọc được ${kq.caoDo} m`);
 });
 
-// Tiêu chí B8 của GOAL: sai lệch ≤ 30 m so với 3.143 m. Dữ liệu Mapterhorn z12 tại đỉnh chỉ cao
-// nhất 3.109,5 m (lệch 33,5 m) → chưa đạt do dữ liệu, không do hàm. Đánh dấu "todo" để báo rõ
-// mà không che lỗi; xem mục Vướng mắc trong tien-do/p1-nen-tang.md.
-test(
-  'B8: Fansipan lệch ≤ 30 m so với 3.143 m',
-  { todo: 'Dữ liệu Mapterhorn z12 đỉnh chỉ ~3.110 m – chờ GM quyết định' },
-  async () => {
-    const doc = taoBoDocCaoDo(async () => oFansipan(), 12);
-    const kq = await doc(DINH_FANSIPAN.lng, DINH_FANSIPAN.lat);
-    assert.ok(kq);
-    assert.ok(Math.abs(kq.caoDo - 3143) <= 30, `đọc được ${kq.caoDo} m`);
-  },
-);
+// Tiêu chí B8 của GOAL (người dùng duyệt 30/11/2026): đỉnh nhọn lệch ≤ 50 m (DEM 30 m làm tù đỉnh).
+test('B8: Fansipan (đỉnh nhọn) lệch ≤ 50 m so với 3.143 m', async () => {
+  const doc = taoBoDocCaoDo(async () => oFansipan(), 12);
+  const kq = await doc(DINH_FANSIPAN.lng, DINH_FANSIPAN.lat);
+  assert.ok(kq);
+  assert.ok(Math.abs(kq.caoDo - 3143) <= 50, `đọc được ${kq.caoDo} m`);
+});
