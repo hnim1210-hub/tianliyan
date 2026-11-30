@@ -12,12 +12,12 @@ _Cập nhật: 30/11/2026_
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
-- Cloudflare R2: bucket + r2.dev XONG (https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev, trả 404 vì còn rỗng – đúng). Còn: CORS (chưa kiểm được tới khi có ô), token Object R&W chỉ bucket đó; GitHub Secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY.
 - Thử bản web trên MatePad (G0.3/G0.4) ngay khi Pages chạy.
 - Tạo **secret** `ESRI_API_KEY` (cùng giá trị biến cũ); xóa biến `vars.ESRI_API_KEY` (hỏi người dùng). Workflow kiểm khóa của GM đã đổi sang secrets (commit cục bộ, push sau khi có secret).
 - Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
 
 ## Đã chốt thêm
+- 30/11: R2 sẵn sàng: bucket tianliyan-dem, r2.dev https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev, CORS, 3 GitHub Secrets (người dùng báo). P5 chạy workflow dữ liệu.
 - GM quyết định dạng số: tọa độ 4 số lẻ kiểu quốc tế (22.3031°N); cao độ số mét nguyên, ngăn nghìn bằng khoảng trắng hẹp (3 104 m); thông báo dùng dấu chấm thập phân.
 - GM chấp nhận cho P2: nút đôi [2D|3D], thanh trượt khoá ở 2D, ghi nguồn thu gọn < 1024 px, showCompass:false, bản đồ nền không đổi ở chế độ tối, mã màu trong file tĩnh PWA.
 - 30/11: người dùng đã bật **Cloudflare R2** (gói miễn phí, có thẻ). Chưa có bucket/khóa — chờ P5 xong giai đoạn A. Dùng lớp Standard; gợi ý người dùng đặt cảnh báo chi phí.
