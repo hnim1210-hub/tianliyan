@@ -12,7 +12,7 @@ _Cập nhật: 30/11/2026_
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
-- Cloudflare R2: tạo bucket `tianliyan-dem`, bật r2.dev (báo URL pub-…r2.dev), CORS, token Object R&W chỉ bucket đó; GitHub Secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY.
+- Cloudflare R2: bucket + r2.dev XONG (https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev, trả 404 vì còn rỗng – đúng). Còn: CORS (chưa kiểm được tới khi có ô), token Object R&W chỉ bucket đó; GitHub Secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY.
 - Thử bản web trên MatePad (G0.3/G0.4) ngay khi Pages chạy.
 - Tạo **secret** `ESRI_API_KEY` (cùng giá trị biến cũ); xóa biến `vars.ESRI_API_KEY` (hỏi người dùng). Workflow kiểm khóa của GM đã đổi sang secrets (commit cục bộ, push sau khi có secret).
 - Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
