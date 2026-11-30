@@ -1,0 +1,11 @@
+/* Ghi chú dữ liệu (P3), nằm trên ghi nguồn ở góc phải dưới. Chỉ dùng token (B13). */
+.maplibregl-ctrl.ghi-chu-du-lieu {
+  padding: var(--khoang-1) var(--khoang-2);
+  border-radius: var(--bo-goc);
+  background: var(--mau-be-mat);
+  color: var(--mau-chu-phu);
+  font-size: var(--co-chu-nho);
+  line-height: var(--dong-chu);
+  box-shadow: var(--bong-noi);
+  pointer-events: none;
+}

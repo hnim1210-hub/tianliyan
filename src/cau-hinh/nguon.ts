@@ -13,7 +13,7 @@ export const DEM = {
     '<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">© Mapterhorn</a> · Copernicus GLO-30',
 };
 
-/** Vector tile OpenStreetMap qua OpenFreeMap (lớp water, waterway). */
+/** Vector tile OpenStreetMap qua OpenFreeMap (lớp water, waterway, transportation, transportation_name, building). */
 export const OSM = {
   tilejson: 'https://tiles.openfreemap.org/planet',
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -54,9 +54,12 @@ export const THU_TU_LOP = [
   'nen',
   've-tinh',
   'do-bong',
+  'duong',
   'nuoc-vung',
   'nuoc-duong',
   'dong-muc-duong',
+  'khoi-nha',
+  'duong-ten',
   'dong-muc-nhan',
 ] as const;
 

@@ -2,6 +2,7 @@
 // Chạy: VITE_ESRI_API_KEY=khoa-gia npm run build && node scripts/thu-du-phong-esri.mjs
 // (xong nhớ `npm run build` lại không có khóa giả).
 // Ca A: mọi ô 404 → phải chuyển EOX. Ca B: mọi ô 200 → giữ Esri. Ca C: xen kẽ 404/200 → giữ Esri (lỗi không liên tiếp).
+// Ca D: mọi ô 200 nhưng là JSON lỗi token (498) chứ không phải ảnh → phải chuyển EOX.
 import { GOC, batMayChu, choBanDoXong, moTrinhDuyet } from './chung.mjs';
 
 // Ảnh JPEG 1×1 hợp lệ.
@@ -13,6 +14,7 @@ const CA = [
   { ten: 'A: mọi ô 404', loi: () => true, mongDoi: 'eox' },
   { ten: 'B: mọi ô 200', loi: () => false, mongDoi: 'esri' },
   { ten: 'C: xen kẽ 404/200', loi: (n) => n % 2 === 0, mongDoi: 'esri' },
+  { ten: 'D: mọi ô 200 + JSON lỗi token', loi: () => 'json', mongDoi: 'eox' },
 ];
 
 const tat = await batMayChu();
@@ -33,6 +35,13 @@ for (const ca of CA) {
   );
   await p.route('https://ibasemaps-api.arcgis.com/**', (r) => {
     const loi = ca.loi(++n);
+    if (loi === 'json')
+      return r.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ error: { code: 498, message: 'Invalid token.' } }),
+      });
     return r.fulfill({
       status: loi ? 404 : 200,
       contentType: loi ? 'text/plain' : 'image/jpeg',

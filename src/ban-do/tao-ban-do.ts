@@ -6,6 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { ID_NGUON, OSM, THU_TU_LOP, type IdLop } from '../cau-hinh/nguon.ts';
 import { nguonDem } from '../cao-do/nguon-dem.ts';
 import { docToken } from '../giao-dien/token.ts';
+import { apDungLop, khoiTaoLop } from '../lop/ap-dung-lop.ts';
 import { taoLop, taoNguon } from '../lop/cac-lop.ts';
 import { cauHinhEox, layCauHinhVeTinh, type CauHinhVeTinh } from '../lop/ve-tinh.ts';
 import { datTrangThai, layTrangThai, theoDoi, type TrangThai } from '../trang-thai/trang-thai.ts';
@@ -57,6 +58,7 @@ export function taoBanDo(khung: HTMLElement): BanDo {
     // Ghi nguồn bản thu gọn: MapLibre mở sẵn lúc đầu, màn hẹp thì đóng lại để khỏi che nội dung.
     if (khung.clientWidth < BE_RONG_THU_GON_GHI_NGUON)
       khung.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+    khoiTaoLop(map);
     apDung(map, layTrangThai(), null);
     theoDoi((moi, cu) => apDung(map, moi, cu));
   });
@@ -99,6 +101,7 @@ function apDung(map: BanDo, moi: TrangThai, cu: TrangThai | null) {
     if (moi.veTinh && !map.getLayer('ve-tinh')) void napVeTinh(map);
     else hien(map, ['ve-tinh'], moi.veTinh);
   }
+  apDungLop(map, moi, cu); // lớp của P3: đường, khối nhà, khoảng đồng mức, làm nhạt khi bật vệ tinh
 }
 
 let dangNap = false;
@@ -140,9 +143,14 @@ async function taiOEsri(thamSo: { url: string }, huy: AbortController) {
     if (!huy.signal.aborted) ghiKetQuaEsri(false); // lỗi mạng/CORS; ô bị huỷ do kéo bản đồ thì bỏ qua
     throw e;
   }
-  ghiKetQuaEsri(r.ok);
-  if (!r.ok) throw new Error(`Ô ảnh Esri lỗi ${r.status}`);
-  return { data: await r.arrayBuffer() };
+  // Esri có thể trả 200 kèm JSON lỗi (ví dụ token hết hạn, mã 498) thay vì ảnh → chỉ tính là
+  // thành công khi đúng là ảnh (content-type image/*).
+  const laAnh = r.ok && /^image\//i.test(r.headers.get('content-type') ?? '');
+  ghiKetQuaEsri(laAnh);
+  if (!r.ok) throw new maplibregl.AJAXError(r.status, r.statusText, r.url, await r.blob());
+  if (!laAnh) throw new Error(`Ô ảnh Esri không phải ảnh (${r.headers.get('content-type') ?? 'không rõ loại'})`);
+  // Giữ thông tin bộ đệm HTTP của ô để MapLibre biết khi nào ô hết hạn.
+  return { data: await r.arrayBuffer(), cacheControl: r.headers.get('cache-control'), expires: r.headers.get('expires') };
 }
 
 /** Chèn (hoặc thay) nguồn + lớp ảnh vệ tinh, đúng vị trí trong THU_TU_LOP. */

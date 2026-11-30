@@ -26,12 +26,57 @@
   --ban-do-bau-troi: #bcd8ee;
   --ban-do-chan-troi: #f2efe8;
 
+  /* Lớp bản đồ do P3 thêm (30/11/2026). Độ rộng nét (px) là giá trị ở zoom 14; mã tự co giãn theo zoom. */
+  /* Nước: phân loại sông / suối / kênh / hồ / ao / biển. --ban-do-nuoc-vung = hồ, --ban-do-nuoc-duong = sông. */
+  --ban-do-nuoc-bien: #7aaed6;
+  --ban-do-nuoc-song-vung: #6fa8d8;
+  --ban-do-nuoc-ao: #b4d8ef;
+  --ban-do-nuoc-suoi: #5aa3dc;
+  --ban-do-nuoc-kenh: #3a9fae;
+  --ban-do-net-song: 3px;
+  --ban-do-net-suoi: 1.4px;
+  --ban-do-net-kenh: 1.2px;
+  --ban-do-net-muong: 0.8px;
+  --ban-do-do-mo-nuoc-vung: 0.85;
+  /* Sông suối theo mùa (intermittent): mờ hơn. */
+  --ban-do-do-mo-nuoc-theo-mua: 0.55;
+  /* Đồng mức */
+  --ban-do-net-dong-muc-con: 0.6px;
+  --ban-do-net-dong-muc-cai: 1.4px;
+  --ban-do-do-mo-dong-muc: 0.75;
+  --ban-do-vien-chu: 1.5px;
+  --ban-do-do-bong-dam: 0.45;
+  /* Khi bật ảnh vệ tinh: làm nhạt đổ bóng, nước; đồng mức đổi màu sáng để không bệt ảnh. */
+  --ban-do-do-bong-dam-anh: 0.12;
+  --ban-do-do-mo-nuoc-vung-anh: 0.35;
+  --ban-do-do-mo-dong-muc-anh: 0.6;
+  --ban-do-dong-muc-anh: #f6e7c8;
+  --ban-do-dong-muc-nhan-vien-anh: #2b2118;
+  /* Đường giao thông */
+  --ban-do-duong-cao-toc: #d9622b;
+  --ban-do-duong-quoc-lo: #e8953a;
+  --ban-do-duong-tinh-lo: #e3bd4f;
+  --ban-do-duong-nho: #9c9285;
+  --ban-do-duong-sat: #5b5550;
+  --ban-do-duong-chu: #4a4036;
+  --ban-do-duong-chu-vien: #ffffff;
+  --ban-do-net-cao-toc: 4px;
+  --ban-do-net-quoc-lo: 3px;
+  --ban-do-net-tinh-lo: 2.2px;
+  --ban-do-net-duong-nho: 1.2px;
+  --ban-do-net-duong-sat: 1.2px;
+  --ban-do-do-mo-duong: 0.9;
+  /* Khối nhà 3D */
+  --ban-do-nha: #d9cfc1;
+  --ban-do-do-mo-nha: 0.85;
+
   /* Chữ */
   --phong-chu: system-ui, sans-serif;
   --dong-chu: 1.4;
   --co-chu-nho: 12px;
   --co-chu: 14px;
-  --co-chu-nhan-dong-muc: 11px;
+  --co-chu-nhan-dong-muc: 12px;
+  --co-chu-nhan-duong: 11px;
 
   /* Khoảng cách, kích thước */
   --khoang-1: 4px;
