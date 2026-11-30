@@ -34,8 +34,23 @@ Cập nhật mục dưới thường xuyên, commit + push lên nhánh. Xong th�
 Bị chặn (mạng, quyền, dữ liệu) thì ghi rõ ở mục Vướng mắc, làm tiếp phần khác.
 
 ## Trạng thái
-_(chưa bắt đầu)_
+**ĐANG LÀM** (30/11/2026)
+- [x] Khung Vite 8.3.8 + TypeScript 7.0.2 + MapLibre 6.18.0 + maplibre-contour 0.2.0 (khóa cứng phiên bản).
+- [x] Hàm đọc cao độ dùng chung + test (`npm test`).
+- [ ] Bản đồ: địa hình 3D, 2D/3D, đổ bóng, đồng mức, nước, vệ tinh.
+- [ ] Workflow GitHub Pages.
+- [ ] Đo hiệu năng, ảnh chụp, hợp đồng tích hợp.
 
 ## Quyết định đã chốt
+- Test dùng **Node test runner** (`node --test`), không dùng vitest: `npm i vitest` lỗi npm (`edgesOut`), và Node 22 chạy thẳng TypeScript → bớt một thư viện (YAGNI).
+- DEM maxzoom = 12 (Việt Nam chỉ có tới z12), ô 512 px, `encoding: terrarium`.
+- Ảnh dự phòng: EOX `s2cloudless-2025_3857` (giấy phép CC BY-NC-SA 4.0 – chỉ phi thương mại).
 ## Vướng mắc
+1. **B8 Fansipan có thể không đạt do dữ liệu (cần GM quyết).** Mapterhorn ở Việt Nam chỉ tới z12 (z13 trả 404).
+   Ô z12 tại đỉnh Fansipan cao nhất **3.109,5 m** → hàm đọc ra ~3.107 m, lệch ~36 m so với 3.143 m (ngưỡng 30 m).
+   Đối chiếu: ô AWS Terrain Tiles (SRTM, terrarium) z13–14 cho **3.122 m** (lệch 21 m). Lý do: DEM 30 m là ảnh
+   "bề mặt" bị làm mịn đỉnh nhọn. Phương án: (a) nới tiêu chí B8 cho đỉnh nhọn; (b) đổi/kết hợp nguồn DEM;
+   (c) giữ nguyên, chấp nhận không đạt. Test B8 đang để `todo` (báo rõ, không che lỗi).
+2. **Nhánh mặc định của repo** đang là `claude/gracious-planck-xjydm0`, không phải `main`; **GitHub Pages chưa bật**
+   (`has_pages: false`). Workflow triển khai chạy khi `main` đổi; cần người dùng: Settings → Pages → Source = GitHub Actions.
 ## Bài học
