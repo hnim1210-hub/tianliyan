@@ -7,25 +7,24 @@ _Cập nhật: 30/11/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
-- Bản nháp tiêu chuẩn đầu ra Giai đoạn 1 (`GOAL.md`) → chờ Codex soi + người dùng duyệt.
+- GOAL.md v2 (đã qua Codex soi) → chờ người dùng duyệt.
 
 ## Việc chờ người dùng
-- Đăng nhập Codex (để soi kế hoạch).
-- Chọn nơi chạy web (repo đang Private → GitHub Pages cần gói trả phí).
-- Repo chưa có nhánh `main` (repo trống) → cần tạo.
+- Duyệt GOAL.md v2 + kế hoạch phiên con.
+- Tạo tài khoản ArcGIS Location Platform (miễn phí) để lấy khóa ảnh vệ tinh (hoặc chấp nhận dùng EOX trước).
 
-## Kế hoạch phiên con (Giai đoạn 1 + 2), chưa tạo
-| Mã | Việc | Phụ thuộc | Model gợi ý |
+## Đã chốt thêm
+- Repo đã chuyển công khai → hosting GitHub Pages. Nhánh `main` đã tạo.
+
+## Kế hoạch phiên con Giai đoạn 1 (chưa tạo)
+| Phiên | Việc | Chạy khi | Model gợi ý |
 |---|---|---|---|
-| T1 | Khung dự án Vite/TS/MapLibre, CI, triển khai | – | Opus |
-| T2 | Bộ thiết kế + khung giao diện | T1 | Opus |
-| T3 | Địa hình, đổ bóng, 2D/3D, phóng đại | T1 | Opus |
-| T4 | Đồng mức 2D + 3D | T3 | Opus |
-| T5 | Lớp nước + ảnh vệ tinh | T3 | Sonnet |
-| T6 | Tìm kiếm, cao độ tại điểm | T2, T3 | Sonnet |
-| T7 | La bàn 24 sơn Tam Hợp + độ lệch từ (GĐ2) | T2, T3 | Opus |
-| T8 | Thử nghiệm dòng chảy D8 (GĐ3) | T3 | Fable |
-| T9 | Lưu điểm + xuất ảnh/PDF (GĐ2) | T2 | Sonnet |
+| P1 Nền tảng | Khung Vite/TS/MapLibre, CI + GitHub Pages, địa hình 3D, 2D/3D, đổ bóng, chồng lớp thử (đồng mức/nước/vệ tinh tối thiểu), đo hiệu năng, viết hợp đồng tích hợp → **Cổng 0** | Ngay | Opus |
+| P2 Giao diện | Bộ token thiết kế, khung UI (thanh công cụ, bảng lớp, nút bật/tắt), tablet, sáng/tối | Sau Cổng 0 | Opus |
+| P3 Lớp dữ liệu | Hoàn thiện đồng mức (khoảng cao đều, đường cái, nhãn), lớp nước, ảnh vệ tinh Esri/EOX, ghi nguồn | Sau Cổng 0, song song P2 | Opus |
+| P4 Tìm & đo | Tìm địa điểm (tên + tọa độ), cao độ tại điểm | Sau Cổng 0, song song P2, P3 | Sonnet |
+
+Giai đoạn 2–3 lập kế hoạch sau khi Giai đoạn 1 nghiệm thu.
 
 ## Phiên con đang chạy
 _(chưa có)_
