@@ -234,7 +234,7 @@ Người dùng duyệt: Việt Nam + lề 0,1°, **có Hoàng Sa và Trường S
 | Ô bỏ | 5.822 ô toàn biển (app dùng Mapterhorn, cũng 0 m ở biển) · 210 ô chạm vùng chưa tải (mép ngoài lề) |
 | Đảo | Hoàng Sa 13 ô z12, Trường Sa 18 ô z12 (chỉ ô có đất) |
 | Danh mục | `vung-phu.json` 7 KB (đoạn y liên tiếp theo z/x) |
-| Thời gian (container 4 nhân) | tải ~10 phút (6 luồng), cắt ô ~6 phút, tổng 16 phút |
+| Thời gian | GitHub Actions (run 46450786112): tổng 26 phút (dựng 16 phút + tải lên R2). Container 4 nhân: 16 phút |
 
 Quy tắc ở biển và mép (đã kiểm trên số liệu thật):
 - **Biển:** FABDEM ghi biển = 0 m; Mapterhorn ở vùng biển Việt Nam cũng = 0 m ở z8, z10, z12 (đã kiểm ô ven biển Thái Bình và
@@ -278,3 +278,18 @@ Lào Cai: góc trên bên trái (phía Trung Quốc, ngoài lề 0,1°) là Mapt
 Actions → **Du lieu FABDEM** → Run workflow (chọn nhánh chứa script). Ô "chạy thử vài ô 1°" để thử nhanh (vd `N21E105`);
 bỏ chọn "tải lên R2" để chỉ dựng. Tải ô trước, `vung-phu.json` sau cùng. Đổi dữ liệu khác hẳn → đổi `THU_MUC` trong workflow và
 `FABDEM.goc` trong `src/cau-hinh/nguon.ts` cùng lúc (thư mục phiên bản mới, không lẫn bộ đệm cũ).
+
+### 8.5 Đã kiểm (30/11/2026, với R2 thật)
+
+| Tiêu chí | Kết quả |
+|---|---|
+| Ô lên R2 | 6.618 ô + `vung-phu.json` + `LICENSE.txt`; r2.dev trả 200, `image/webp`, `Access-Control-Allow-Origin: https://hnim1210-hub.github.io` (kiểm 3 ô z8/z12 và preflight OPTIONS 204) |
+| Đồng mức, đổ bóng, 3D, cao độ khi chạm lấy FABDEM ở Việt Nam | `node scripts/kiem-fabdem.mjs`: Tam Đảo, Hà Nội, Sơn Trà, Lào Cai, Fansipan đều tải ô từ R2; Hà Nội chạm ra 14 m (Mapterhorn 20,5 m) |
+| Ngoài vùng dùng Mapterhorn | Bangkok: 0 ô R2, 22 ô Mapterhorn, không có ghi nguồn FABDEM |
+| Ghi nguồn FABDEM khi xem vùng có FABDEM | Có ở 5 điểm Việt Nam, không có ở Bangkok |
+| B8 Fansipan | `docCaoDo` = 3.104,4 m, lệch 38,6 m ≤ 50 m – ĐẠT |
+| Không hồi quy | `npm test` 14/14; `npm run build` sạch; `scripts/kiem-bo-cuc.mjs` TONG LOI 0 (14 cấu hình, có dòng ghi nguồn FABDEM dài); thử gộp với P2, P4 không xung đột; P3 xung đột kiểu "cả hai cùng thêm" (giữ cả hai) |
+| Khóa | Không có trong repo; log Actions chỉ có mẫu `${R2_ACCOUNT_ID}`, secret bị che |
+
+Ghi chú: bước "Kiem tra doc cong khai" trong workflow không in header CORS (chạy từ máy GitHub), còn kiểm từ container và
+trình duyệt thì có – không ảnh hưởng app.

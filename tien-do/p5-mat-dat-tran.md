@@ -41,6 +41,8 @@
 - **30/11/2026 15:20 – BẮT ĐẦU GIAI ĐOẠN B.** Viết pipeline dữ liệu + mã app.
 - 15:28 Workflow thử N21E105 ĐẠT (run 46450188069; r2.dev 200, image/webp, CORS đúng; log không lộ khóa). 15:28 chạy cả nước (run 46450786112).
 - Dựng thử cả vùng trong container: 6.618 ô, 664 MB, 16 phút. Ảnh trước/sau 4 khu ở docs/anh/fabdem-truoc-sau-*.png.
+- 15:54 Workflow cả nước ĐẠT (6.618 ô, 664 MB, 26 phút). kiem-fabdem với R2 thật: tất cả ĐẠT (B8 38,6 m). kiem-bo-cuc 0 lỗi.
+- **ĐÃ XONG GIAI ĐOẠN B – chờ GM chấm.**
 - Gộp thử: P2, P4 không xung đột; P3 xung đột kiểu "cả hai cùng thêm" ở tao-ban-do.ts, nguon.ts, hop-dong → giữ cả hai, `ghi-nguon-fabdem` cuối THU_TU_LOP.
 - **30/11/2026 – XONG GIAI ĐOẠN A, chờ duyệt.** Kết quả: `docs/mat-dat-tran.md` (+ ảnh `docs/anh/fabdem-so-sanh-*.png`,
   số liệu `docs/fabdem-so-sanh.json`, script `scripts/fabdem/`). Chưa sửa mã app, chưa tạo workflow, chưa tải cả nước.
