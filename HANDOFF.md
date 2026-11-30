@@ -13,6 +13,8 @@ _Cập nhật: 30/11/2026_
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
+- P3 quá 3 vòng: đề xuất thêm 1 vòng tập trung (A ô đồng mức cũ, B tim sông, nhãn nút).
+- Xoá thư mục R2 cũ fabdem-v1-2 (~650 MB) + thu/ sau khi bản mới chạy tốt?
 - P4 quá 3 vòng: quyết (a) nhận + để tồn đọng, hay (b) cho thêm 1 vòng với cách đơn giản hoá (bỏ suy đoán viền núi; 3D nghiêng/phóng đại cao thì ghi chú 'đo chính xác nhất ở 2D'; sát chân trời không hiện số). GM đề xuất (b).
 - Thử bản web trên MatePad (G0.3/G0.4) ngay khi Pages chạy.
 - Tạo **secret** `ESRI_API_KEY` (cùng giá trị biến cũ); xóa biến `vars.ESRI_API_KEY` (hỏi người dùng). Workflow kiểm khóa của GM đã đổi sang secrets (commit cục bộ, push sau khi có secret).
@@ -48,7 +50,7 @@ Giai đoạn 2–3 lập kế hoạch sau khi Giai đoạn 1 nghiệm thu.
 | P1 Nền tảng (Opus) | session_017MdMehkGbH3zsWVMZGUwse | claude/p1-nen-tang | **Vòng 3: GM nghiệm thu có điều kiện** – mọi tiêu chí kỹ thuật/bố cục P1 đạt (fresher 6,7 + Codex). Chờ: người dùng đồng ý merge main + bật Pages (G0.1), thử MatePad (G0.3/G0.4), quyết B8. Phiên P1 chờ, chưa archive | 3 |
 | P2 Giao diện (Opus) | session_017MdMeiAvfVEdK8WoqD4Yqd | claude/p2-giao-dien | Vòng 2 chấm xong (a3638aa): 4/6 đạt, UX đạt; gửi vòng cuối: hash trong trang ở 2D mất vị trí, link pitch 0 → 2D (GM quyết), SW (HTML/bundle lệch phiên bản, điều hướng ghi đè trang chính, hạn chờ body), phạm vi viTri, UX nhẹ | 2 |
 | P4 Tìm & đo (Sonnet) | session_017MdMef29UbMp3u9jQdeQ9s | claude/p4-tim-va-do | **Hết 3 vòng** (232ca75): 8/9 đạt; còn mục 4 – cảnh báo 'viền núi' báo sai ở ×3 + nghiêng 60–80° (số đo vẫn đúng ~3 108 m, hoặc lệch ~100 m ở 1 hướng), và pitch 85 sát chân trời vẫn hiện số vô nghĩa kèm cảnh báo → DỪNG, trình người dùng quyết | 3 |
-| P3 Lớp dữ liệu (Opus) | session_017MdMegj4dYqLjgjur4KRVx | claude/p3-lop-du-lieu | Vòng 2 chấm xong (062ca9e): 7/7 lỗi vòng 1 đã sửa; gửi 7 mục vòng cuối (race đo dốc, đồng mức đè nước, vệ tinh làm dày đồng mức, nhãn nút, nhãn lộn ngược, đo dốc khi tắt, tim sông) | 2 |
+| P3 Lớp dữ liệu (Opus) | session_017MdMegj4dYqLjgjur4KRVx | claude/p3-lop-du-lieu | **Hết 3 vòng** (29a6525): đạt 1,3,4,5,6,8 + khóa Esri; CHƯA: (A) đổi chỗ thì ô đồng mức cũ không thay (nút báo 50 m nhưng vẽ 10 m), (B) tim sông vẫn thấy qua nước mờ; nút 'Cao đều' khó hiểu, dài → DỪNG, trình người dùng | 3 |
 | P5 Mặt đất trần (Opus) | session_017MdMei8t8gseSJGhg5pjqS | claude/p5-mat-dat-tran | GĐ B xong (bc6741d, 6.618 ô, 664 MB); chấm vòng 1: lõi đạt; gửi 6 mục (chạy thử ghi đè vung-phu, thiếu đảo ven bờ, 200 không phải webp, hố giả 0 m, ô z8 biên, CORS cổng) | 1 |
 
 ## Tồn đọng chuyển sang phiên sau (từ chấm P1 vòng 3)
