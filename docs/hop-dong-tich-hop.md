@@ -13,7 +13,7 @@
 | Thư viện | `maplibre-gl` 6.18.0, `maplibre-contour` 0.2.0 (khóa cứng, không dùng `^`) |
 | Công cụ | Vite 8.3.8, TypeScript 7.0.2, Node 22; test bằng `node --test` (không cần thư viện test) |
 | Lệnh | `npm run dev` (5173) · `npm run build` (kiểm kiểu + dựng) · `npm run preview` (4173) · `npm test` |
-| Đo/chụp/kiểm | `npm run do-hieu-nang` · `node scripts/chup-anh.mjs` · `node scripts/chup-giao-dien.mjs` · `node scripts/kiem-bo-cuc.mjs` · `node scripts/kiem-nho-trang-thai.mjs` · `node scripts/thu-du-phong-esri.mjs` (cần `npm run build` trước) |
+| Đo/chụp/kiểm | `npm run do-hieu-nang` · `node scripts/chup-anh.mjs` · `node scripts/chup-giao-dien.mjs` · `node scripts/kiem-bo-cuc.mjs` · `node scripts/kiem-nho-trang-thai.mjs` · `node scripts/kiem-pwa.mjs` · `node scripts/thu-du-phong-esri.mjs` (cần `npm run build` trước) |
 | Triển khai | `.github/workflows/trien-khai.yml`: mọi lần push → test + build + kiểm tra khóa Esri (chỉ cảnh báo); `main` đổi → GitHub Pages |
 | Đường dẫn gốc | `base: '/tianliyan/'` → `https://hnim1210-hub.github.io/tianliyan/` |
 | Mã commit | Hằng `__MA_COMMIT__` (7 ký tự) gắn lúc build, hiện ở góc trái dưới |
@@ -33,7 +33,8 @@ src/
   lop/                    nguồn + lớp: đổ bóng, đồng mức, nước, vệ tinh  — P3
   giao-dien/              token.css, token.ts, giao-dien.css, thanh-cong-cu.ts, chi-bac.ts,
                           chu-de.ts (sáng/tối), nho-trang-thai.ts (nhớ trạng thái) — P2
-public/                   manifest.webmanifest, sw.js, biểu tượng (PWA, P2)
+public/                   manifest.webmanifest, biểu tượng (PWA, P2)
+src/pwa/sw-mau.js         bản mẫu service worker; vite.config.ts điền danh sách tệp → dist/sw.js (P2)
   tim-kiem/               (chưa có) tìm địa điểm, hiện cao độ tại điểm   — P4
 scripts/                  đo hiệu năng, chụp ảnh, kiểm tra khóa Esri
 docs/                     tài liệu, ảnh chụp (docs/anh/)
@@ -147,7 +148,16 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
 - Vị trí bản đồ nằm trên URL (`#zoom/lat/lng/bearing/pitch`, `hash: true`).
 - **Nhớ trạng thái (N2, `nho-trang-thai.ts`):** localStorage khóa `tianliyan:trang-thai:v1` lưu `cheDo, phongDai, doBong,
   dongMuc, nuoc, veTinh, cheDoMau` + vị trí (đủ 5 phần, luôn có góc nghiêng). Không lưu `nguonVeTinh`, `thongBao`.
-  Link có hash thì vị trí theo link; không hash thì về vị trí đã nhớ. Ở 3D mà link thiếu góc nghiêng → nghiêng 45°.
+  Dữ liệu nhớ hỏng/sai kiểu thì bị bỏ (hoặc ghi lại bản sạch), app mở như lần đầu.
+- **Thứ tự ưu tiên khi mở app (và khi hash đổi ngay trong trang)** – hàm `quyetDinhMo()`, có test:
+
+  | Tình huống | Vị trí | Chế độ | Góc nghiêng |
+  |---|---|---|---|
+  | Không có hash hợp lệ | vị trí đã nhớ (không có thì mặc định) | đã nhớ | đã nhớ |
+  | Hash có góc nghiêng > 0 | theo hash | **3D** (kể cả máy đang nhớ 2D) | theo hash |
+  | Hash thiếu góc nghiêng, chế độ 3D | theo hash | 3D | **45°** (không ra bản đồ phẳng) |
+  | Hash thiếu góc nghiêng, chế độ 2D | theo hash | 2D | 0 |
+  | Hash ghi rõ góc nghiêng 0 (`…/0/0`) | theo hash | giữ chế độ | 0 |
   Trường mới của P3/P4 muốn được nhớ: thêm tên vào `TRUONG_NHO` (báo P2/GM).
 
 ## 8. Token thiết kế (`src/giao-dien/token.css`)
@@ -171,9 +181,16 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
 - Màn nhỏ (≤ 640 px rộng hoặc ≤ 500 px cao): thanh công cụ thu về [Công cụ ▾] [2D|3D]; khu trên có trần chiều cao và
   tự cuộn; "Công cụ" và ghi nguồn chỉ mở một cái một lúc.
 - Kiểm: `scripts/kiem-bo-cuc.mjs` (8 khung nhìn × sáng/tối × 2D/3D × ghi nguồn đóng/mở × công cụ gọn/mở: 0 chồng lấn,
-  0 ra ngoài màn, 0 tràn ngang, 0 phần tử bấm được < 44 px, tương phản chữ ≥ 4,5, không nhảy bố cục khi đổi 2D/3D).
-- **PWA (N3):** `public/sw.js` chỉ lưu tệp cùng tên miền (trang, JS, CSS, biểu tượng), kiểu "mạng trước"; ô bản đồ không lưu.
-  Chỉ đăng ký ở bản build.
+  0 ra ngoài màn, 0 tràn ngang, 0 phần tử bấm được < 44 px, 0 link ghi nguồn chồng vùng bấm, 0 nút lẻ một dòng trong nhóm,
+  tương phản chữ ≥ 4,5, không nhảy bố cục khi đổi 2D/3D).
+- Ghi nguồn khi mở: mỗi dòng cao 44 px (`--dong-ghi-nguon`) để link không chồng vùng bấm; nút "i" vẽ bằng mặt nạ CSS
+  tô màu chữ (không dùng `filter`, để vòng focus giữ đúng màu ở giao diện tối).
+- **PWA (N3):** `dist/sw.js` sinh lúc build từ `src/pwa/sw-mau.js`, kèm **danh sách cố định** tệp giao diện của bản build
+  (trang chính, JS/CSS mang mã băm, tệp trong `public/`). Lưu sẵn cả danh sách khi cài (mất mạng ngay lần sau vẫn mở được);
+  chỉ trả lời yêu cầu thuộc danh sách (ô bản đồ, cao độ, vệ tinh không đi qua). "Mạng trước", chờ tối đa 4 s; lỗi mạng/lỗi
+  HTTP thì dùng bản đã lưu. Bộ đệm tên `tianliyan-<commit>-<thời điểm build>`; chỉ xoá bộ đệm có tiền tố `tianliyan-`
+  (mọi dự án `*.github.io` dùng chung tên miền). Chỉ đăng ký ở bản build, lỗi đăng ký không làm hỏng app.
+  Kiểm: `scripts/kiem-pwa.mjs`.
 
 ## 9. Cửa kiểm thử
 
@@ -208,7 +225,9 @@ MapLibre). Thứ tự từ trên xuống:
   - `.the`: khung nổi (nền bề mặt, bo góc, bóng) cho ô cao độ, danh sách kết quả.
   - `.chu-phu`: chữ phụ màu nhạt; `.chu-loi`: chữ báo lỗi (tọa độ sai phạm vi…).
 - Token sẵn cho P4: `--mau-loi` (chữ lỗi), `--ban-do-diem-chon` (màu điểm/marker đang chọn trên bản đồ),
-  `--ban-do-diem-chon-vien` (viền marker), `--rong-o-tim-kiem`, `--cao-ds-ket-qua`. Cần token khác thì báo GM/P2,
+  `--ban-do-diem-chon-vien` (viền marker), `--ban-do-vi-tri`, `--ban-do-vi-tri-vien`, `--ban-do-vi-tri-vong`, `--ban-do-vi-tri-cu`
+  (chấm "vị trí của tôi" + vòng sai số; đã áp sẵn cho `.maplibregl-user-location-dot` / `-accuracy-circle` nếu P4 dùng
+  GeolocateControl), `--rong-o-tim-kiem`, `--cao-ds-ket-qua`. Cần token khác thì báo GM/P2,
   không tự thêm vào `token.css` (tránh hai nhánh cùng sửa một file).
 - Sáng/tối: token tự đổi theo `html[data-giao-dien="toi"]`; P4 dùng `var(--…)` là tự đúng cả hai chế độ.
 - Kiểm bố cục `scripts/kiem-bo-cuc.mjs` đã gom `#khe-tim-kiem`, `#khe-cao-do` vào danh sách phần tử phải không chồng

@@ -8,7 +8,7 @@ function maCommit(): string {
   try {
     return execSync('git rev-parse --short HEAD').toString().trim();
   } catch {
-    return 'khong-ro';
+    return 'chạy thử'; // máy không có git: nhãn hiện "Bản chạy thử"
   }
 }
 

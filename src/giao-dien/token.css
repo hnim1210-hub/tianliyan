@@ -39,6 +39,11 @@
   /* Dành cho P4: điểm/marker đang chọn trên bản đồ */
   --ban-do-diem-chon: #d93025;
   --ban-do-diem-chon-vien: #ffffff;
+  /* Dành cho P4: chấm "vị trí của tôi" (GeolocateControl của MapLibre) và vòng sai số */
+  --ban-do-vi-tri: #1a73e8;
+  --ban-do-vi-tri-vien: #ffffff;
+  --ban-do-vi-tri-vong: rgba(26, 115, 232, 0.2);
+  --ban-do-vi-tri-cu: #9aa0a6; /* vị trí đã cũ (mất tín hiệu) */
 
   /* Chữ */
   --phong-chu: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -46,7 +51,9 @@
   --co-chu-nho: 12px;
   --co-chu: 14px;
   --co-chu-nhan-dong-muc: 11px;
+  --co-chu-rat-nho: 11px; /* nhãn phiên bản (kín đáo) */
   --dam-chu-nut: 600;
+  --dam-chu-dam: 700;
 
   /* Khoảng cách */
   --khoang-1: 4px;
@@ -67,18 +74,23 @@
   --rong-thanh-truot: 96px;
   --rong-o-tim-kiem: 360px; /* P4: ô tìm kiếm */
   --cao-ds-ket-qua: 240px; /* P4: danh sách kết quả tìm kiếm, quá thì cuộn */
-  --co-bieu-tuong: 28px; /* biểu tượng trong nút 44 px (mũi tên chỉ Bắc) */
+  --co-bieu-tuong: 34px; /* biểu tượng trong nút 44 px (mũi tên chỉ Bắc) */
   --co-bieu-tuong-nho: 18px; /* biểu tượng đi kèm chữ trong nút */
-  /* Ghi nguồn: khoảng cách dòng ≥ 24 px để vùng chạm 44 px của link ở hai dòng kề nhau ít chồng nhau. */
-  --dong-ghi-nguon: 24px;
+  --co-bieu-tuong-vua: 22px; /* nút "i" ghi nguồn */
+  /* Đơn vị trong SVG theo khung 24 × 24 của biểu tượng (px ở đây = đơn vị SVG, không phải px màn hình). */
+  --net-bieu-tuong: 2.5px;
+  --co-chu-chi-bac: 10px; /* chữ "B" của mũi tên chỉ Bắc: ~14 px trên màn khi biểu tượng 34 px */
+  --net-thuoc: 2px; /* viền thước tỉ lệ */
+  /* Ghi nguồn khi mở: mỗi dòng cao bằng vùng chạm → link ở hai dòng kề nhau không chồng vùng bấm. */
+  --dong-ghi-nguon: var(--nut-toi-thieu);
 
   /* Bố cục */
   /* Chừa bên phải cho cột nút zoom/chỉ Bắc của MapLibre (44 px + lề 10 px hai bên). */
   --le-phai-khu-tren: 64px;
   /* Chừa bên trái cho cột thước tỉ lệ + mã commit; ghi nguồn không được lấn vào đây. */
   --rong-cot-trai: 128px;
-  /* Màn nhỏ: chừa hàng dưới cùng (thước + mã commit; ghi nguồn mở ở 375 px cao ~5 dòng). */
-  --cao-khu-duoi: 144px;
+  /* Màn nhỏ: chừa hàng dưới cùng (thước + mã commit; ghi nguồn mở ở máy ngang 667 × 375 cao ~3 dòng 44 px). */
+  --cao-khu-duoi: 160px;
 }
 
 :root[data-giao-dien='toi'] {

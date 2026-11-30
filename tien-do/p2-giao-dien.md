@@ -32,7 +32,7 @@
 Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" đầu mục Trạng thái và nhắn GM (send_message tới phiên cha).
 
 ## Trạng thái
-**ĐÃ XONG – chờ GM chấm** (30/11/2026, nhánh `claude/p2-giao-dien`).
+**ĐÃ XONG VÒNG 1 – chờ GM chấm lại** (30/11/2026, nhánh `claude/p2-giao-dien`). Xem mục "Sửa lỗi vòng 1".
 
 ### Đã xong
 | Hạng mục | Kết quả | Cách kiểm |
@@ -56,6 +56,21 @@ Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ
 - `index.html`: thêm 2 khe P4, link manifest/biểu tượng, `<meta name="theme-color">`.
 - `src/main.ts`: nạp CSS MapLibre trước CSS giao diện; khởi động nhớ trạng thái, sáng/tối, chỉ Bắc, PWA.
 
+## Sửa lỗi vòng 1 (GM gửi 30/11/2026)
+| # | Lỗi | Đã sửa | Kiểm |
+|---|---|---|---|
+| 1 | Nhớ 2D + mở link có góc nghiêng → mất vị trí link | Hàm `quyetDinhMo()`: hash có nghiêng > 0 → mở 3D đúng góc; hash thiếu nghiêng ở 3D → 45°; áp cả khi hash đổi ngay trong trang (`hashchange`). Bảng thứ tự ưu tiên ghi trong hợp đồng mục 7 | `kiem-nho-trang-thai.mjs` ca 5–7; test `quyetDinhMo` |
+| 2 | Dữ liệu lưu hỏng làm app không mở; bước 5 của script không kiểm được gì | `docDuLieuLuu()` kiểm kiểu đầy đủ (viTri phải là chuỗi hợp lệ…); `khoiPhucTrangThai` bọc try/catch; hỏng thì xoá, sai một phần thì ghi lại bản sạch. Script ghi dữ liệu hỏng bằng initScript **trước** khi app chạy (không bị pagehide ghi đè), thử 5 kiểu hỏng | `kiem-nho-trang-thai.mjs` ca 8 (5 kiểu); test `docDuLieuLuu` |
+| 3 | sw.js xoá cả bộ đệm của dự án khác; chưa lưu sẵn; lưu mọi GET | Service worker sinh lúc build (`src/pwa/sw-mau.js` + plugin trong `vite.config.ts`): chỉ xoá bộ đệm tiền tố `tianliyan-`; lưu sẵn danh sách tệp giao diện lúc cài; chỉ trả lời tệp trong danh sách; mạng trước chờ tối đa 4 s; lỗi HTTP/lỗi mạng → bản đã lưu; bắt lỗi khi đăng ký | `kiem-pwa.mjs` (7 ca, gồm bộ đệm dự án khác còn nguyên, mất mạng ngay sau lần cài đầu, máy chủ trả 500). Đã thử bản cố tình sai → script báo LỖI |
+| 4 | Nét/cỡ chữ SVG viết cứng; thước tỉ lệ theo mặc định MapLibre; thiếu token chấm vị trí | Token `--net-bieu-tuong`, `--co-chu-chi-bac`, `--net-thuoc`, `--ban-do-vi-tri(-vien,-vong,-cu)`; áp cho `.maplibregl-user-location-dot` / `-accuracy-circle` | `grep` B13 rỗng; `grep stroke-width\|font-size= src` rỗng |
+| 5 | Link ghi nguồn chồng vùng bấm; chữ sát nút "i" ở 800 px | Dòng ghi nguồn cao 44 px (link cao đúng 44, không chồng); chừa khoảng giữa chữ và nút "i" | `kiem-bo-cuc.mjs` thêm kiểm link × link: 0 |
+| 6 | Nhãn | "Phóng đại độ cao"; "Giao diện: Tự động/Sáng/Tối"; chữ "B" to hơn (biểu tượng 34 px, chữ đậm); nhãn phiên bản nhỏ, không bóng, dự phòng "Bản chạy thử"; nút "i" vẽ bằng mặt nạ CSS (không `filter`) → vòng focus xanh đúng màu ở giao diện tối; 375 px: nhóm lớp xếp lưới 2 × 2 | ảnh soát; `kiem-bo-cuc.mjs` thêm kiểm "nút lẻ một dòng": 0 |
+
+Kết quả chạy lại: `npm run build` sạch · `npm test` 13/13 · `kiem-bo-cuc` 80 ô 0 lỗi · `kiem-nho-trang-thai` tất cả đạt ·
+`kiem-pwa` tất cả đạt · ảnh `docs/anh/giao-dien-*.png` chụp lại.
+Ghi chú: `public/sw.js` đã **chuyển** (git mv) thành `src/pwa/sw-mau.js`, không phải xoá; `--cao-khu-duoi` nâng 144 → 160 px
+vì dòng ghi nguồn cao hơn.
+
 ## Quyết định đã chốt
 - **Màu bản đồ không đổi theo sáng/tối**: chỉ khung giao diện đổi; bản đồ là dữ liệu, đổi màu dễ đọc sai thế đất.
 - **Chỉ Bắc tự làm** (chữ "B", không nghiêng theo 3D cho dễ đọc) thay la bàn sẵn của MapLibre; bấm chỉ xoay về Bắc, giữ góc nghiêng.
@@ -73,6 +88,14 @@ Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ
 - Máy chủ cloud không có GPU, phông chữ hạn chế (đã tránh ký tự đặc biệt như ◐, ▾: dùng biểu tượng SVG).
 
 ## Bài học
+- **Kiểm "hỏng thì sao" phải chặn được đường ghi đè**: ghi dữ liệu hỏng rồi tải lại → `pagehide` của trang cũ ghi đè ngay,
+  phép thử luôn "đạt". → Ghi dữ liệu hỏng bằng `addInitScript` trước khi app chạy.
+- **`page.goto` chỉ khác #hash thì không tải lại trang** → phép thử ngoại tuyến/500 vô nghĩa. → Qua `about:blank` trước.
+  Playwright `route` không chặn yêu cầu do service worker gửi → thay máy chủ thật trả 500.
+- **Luôn thử script kiểm với bản cố tình sai** (mutation) để chắc script bắt được lỗi; 2 lần đầu script PWA "đạt" giả.
+- **`filter` trên cả nút đảo luôn màu vòng focus** → chỉ lọc phần biểu tượng, hoặc vẽ biểu tượng bằng mặt nạ + màu token.
+- **`position: relative` trong luật focus chung** kéo nút "i" (vốn `absolute`) rơi vào dòng chữ → luật dùng chung không đặt `position`.
+- Service worker trên `*.github.io`: mọi dự án chung tên miền, chung CacheStorage → chỉ đụng bộ đệm có tiền tố của mình.
 - **CSS MapLibre nạp sau CSS giao diện thì đè mất màu** (chữ ghi nguồn tối trên nền tối). → Nạp `maplibre-gl.css` trước
   trong `main.ts`; bộ chọn ghi đè dùng cùng hoặc cao hơn độ ưu tiên của MapLibre. Đã thêm kiểm tương phản tự động.
 - **Hai luật cùng độ ưu tiên, luật sau thắng**: `.nhom { display:flex }` đè `.nhom-thu-gon { display:none }` → nút "Công cụ"

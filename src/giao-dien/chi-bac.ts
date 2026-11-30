@@ -32,9 +32,9 @@ export class ChiBac implements IControl {
     this.kim.setAttribute('viewBox', '0 0 24 24');
     this.kim.setAttribute('aria-hidden', 'true');
     this.kim.innerHTML =
-      '<text class="chi-bac-chu" x="12" y="7" font-size="8" text-anchor="middle">B</text>' +
-      '<path class="chi-bac-dau" d="M12 8 L15 15.5 L9 15.5 Z"/>' +
-      '<path class="chi-bac-duoi" d="M12 23 L9 15.5 L15 15.5 Z"/>';
+      '<text class="chi-bac-chu" x="12" y="9.5" text-anchor="middle">B</text>' +
+      '<path class="chi-bac-dau" d="M12 11 L15.5 17.5 L8.5 17.5 Z"/>' +
+      '<path class="chi-bac-duoi" d="M12 24 L8.5 17.5 L15.5 17.5 Z"/>';
     this.nut.append(this.kim);
     this.nut.addEventListener('click', () => map.easeTo({ bearing: 0, duration: 400 }));
     this.khung.append(this.nut);

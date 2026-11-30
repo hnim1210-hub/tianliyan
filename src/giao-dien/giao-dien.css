@@ -77,6 +77,19 @@ body {
   #thanh-cong-cu:not([data-mo-cong-cu]) > .cac-nhom {
     display: none;
   }
+  /* Nhóm 4 lớp xếp lưới 2 × 2 (tránh "Vệ tinh" lẻ một mình một dòng); vạch ngăn = nền lộ qua khe 1 nét. */
+  .nhom.nhom-lop {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--vien-mong);
+    background: var(--mau-vien);
+  }
+  .nhom.nhom-lop > .nut {
+    border-left: 0;
+  }
+  .nhom.nhom-lop > .nut:not([aria-pressed='true']) {
+    background: var(--mau-be-mat);
+  }
 }
 .nut-thu-gon .mui-ten {
   transition: transform var(--thoi-gian-chuyen);
@@ -188,8 +201,13 @@ body {
 .maplibregl-ctrl.maplibregl-ctrl-attrib a:focus-visible {
   outline: none;
   box-shadow: var(--vong-focus);
-  position: relative;
   z-index: 1;
+}
+/* Vòng focus nổi lên trên nút bên cạnh trong nhóm (z-index cần position). Nút "i" ghi nguồn đã position:absolute:
+   không ghi đè, nếu không nút sẽ rơi vào dòng chữ. */
+.nut:focus-visible,
+.maplibregl-ctrl.maplibregl-ctrl-group button:focus-visible {
+  position: relative;
 }
 
 /* Thanh trượt phóng đại: luôn chiếm chỗ; ở 2D khóa + mờ (không nhảy bố cục khi đổi 2D/3D). */
@@ -229,18 +247,19 @@ body {
   position: absolute;
   left: var(--khoang-2);
   bottom: calc(var(--nut-toi-thieu) + var(--khoang-1));
-  padding: var(--khoang-1) var(--khoang-2);
+  padding: 0 var(--khoang-1);
   border-radius: var(--bo-goc);
   background: var(--mau-be-mat);
   color: var(--mau-chu-phu);
-  font-size: var(--co-chu-nho);
-  box-shadow: var(--bong-noi);
+  font-size: var(--co-chu-rat-nho); /* kín đáo: chữ nhỏ, không bóng */
   pointer-events: none;
 }
 .maplibregl-ctrl.maplibregl-ctrl-scale {
   background-color: var(--mau-be-mat);
   color: var(--mau-chu);
   border-color: var(--mau-chu);
+  border-width: 0 var(--net-thuoc) var(--net-thuoc);
+  padding: 0 var(--khoang-1);
   font-size: var(--co-chu-nho);
   font-family: var(--phong-chu);
 }
@@ -268,9 +287,26 @@ body {
 .maplibregl-ctrl.maplibregl-ctrl-group button:not(:disabled):active {
   background-color: var(--mau-be-mat-nhan);
 }
-.maplibregl-ctrl button .maplibregl-ctrl-icon,
-.maplibregl-ctrl-attrib-button {
+/* Biểu tượng SVG sẵn (zoom) vẽ màu tối cố định: đảo màu ở giao diện tối. Chỉ lọc phần biểu tượng bên trong,
+   không lọc cả nút (lọc cả nút sẽ đảo luôn màu vòng focus). */
+.maplibregl-ctrl button .maplibregl-ctrl-icon {
   filter: var(--bo-loc-bieu-tuong);
+}
+
+/* Chấm "vị trí của tôi" (GeolocateControl, P4 có thể dùng) theo token. */
+.maplibregl-user-location-dot,
+.maplibregl-user-location-dot::before {
+  background-color: var(--ban-do-vi-tri);
+}
+.maplibregl-user-location-dot::after {
+  border-color: var(--ban-do-vi-tri-vien);
+  box-shadow: var(--bong-noi);
+}
+.maplibregl-user-location-dot.maplibregl-user-location-dot-stale {
+  background-color: var(--ban-do-vi-tri-cu);
+}
+.maplibregl-user-location-accuracy-circle {
+  background-color: var(--ban-do-vi-tri-vong);
 }
 
 /* Mũi tên chỉ Bắc (chi-bac.ts). */
@@ -293,7 +329,12 @@ body {
 .chi-bac-chu {
   fill: var(--mau-chi-bac);
   font-family: var(--phong-chu);
-  font-weight: var(--dam-chu-nut);
+  font-size: var(--co-chu-chi-bac);
+  font-weight: var(--dam-chu-dam);
+}
+/* Nét các biểu tượng SVG trong nút (giao diện, mũi tên "Công cụ"). */
+.bieu-tuong [stroke] {
+  stroke-width: var(--net-bieu-tuong);
 }
 
 /* ---------- Ghi nguồn (B10): góc phải dưới, màn < 1024 px đóng về nút "i" ---------- */
@@ -312,7 +353,8 @@ body {
   border: var(--vien-mong) solid var(--mau-vien);
   border-radius: var(--bo-goc);
   box-shadow: var(--bong-noi);
-  padding: 0 var(--nut-toi-thieu) 0 var(--khoang-2);
+  /* chừa chỗ nút "i" (44 px) + một khoảng, chữ không sát mép nút */
+  padding: 0 calc(var(--nut-toi-thieu) + var(--khoang-2)) 0 var(--khoang-2);
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -326,10 +368,23 @@ body {
   height: var(--nut-toi-thieu);
   top: 0;
   right: 0;
-  background-position: center;
-  background-repeat: no-repeat;
+  background-image: none; /* biểu tượng "i" vẽ lại bằng ::before, tô bằng màu chữ của giao diện */
   background-color: transparent;
   border-radius: var(--bo-goc);
+}
+.maplibregl-ctrl.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--co-bieu-tuong-vua);
+  height: var(--co-bieu-tuong-vua);
+  background-color: var(--mau-chu);
+  /* Hình chữ "i" trong vòng tròn (cùng hình với MapLibre), chỉ dùng làm mặt nạ: không chứa màu. */
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill-rule='evenodd'%3E%3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill-rule='evenodd'%3E%3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 .maplibregl-ctrl-attrib.maplibregl-compact::after {
   display: none;
@@ -340,13 +395,11 @@ body {
   text-decoration-color: var(--mau-chu-phu);
 }
 /*
- * Link trong ghi nguồn: vùng chạm 44 × 44 px bằng đệm (padding) bù lề âm (margin) → vùng bấm to
- * nhưng dòng chữ và khung ghi nguồn giữ chiều cao bình thường (không phình khung).
+ * Link trong ghi nguồn: mỗi dòng cao 44 px (--dong-ghi-nguon) nên link cao đúng 44 px và không chồng vùng bấm của
+ * link ở dòng trên/dưới; rộng tối thiểu 44 px. Lúc đóng, khung chỉ là nút "i" 44 px; màn rộng mở sẵn 1 dòng = 44 px.
  */
 .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner a {
   display: inline-block;
   min-width: var(--nut-toi-thieu);
-  padding-block: calc((var(--nut-toi-thieu) - var(--dong-ghi-nguon)) / 2);
-  margin-block: calc((var(--dong-ghi-nguon) - var(--nut-toi-thieu)) / 2);
   box-sizing: border-box;
 }

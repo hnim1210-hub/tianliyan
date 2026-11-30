@@ -30,6 +30,7 @@ export function taoThanhCongCu(khung: HTMLElement, thongBao: HTMLElement): void 
 
   // 2. Lớp bản đồ: công tắc bật/tắt.
   const nhomLop = nhom('Lớp bản đồ');
+  nhomLop.classList.add('nhom-lop');
   const nutLop = LOP.map(([k, ten]) => {
     const b = nut(ten, () => datTrangThai({ [k]: !layTrangThai()[k] }));
     b.dataset.id = k;
@@ -37,11 +38,11 @@ export function taoThanhCongCu(khung: HTMLElement, thongBao: HTMLElement): void 
     return [k, b] as const;
   });
 
-  // 3. Phóng đại chiều cao: luôn chiếm chỗ (không nhảy bố cục), ở 2D thì khóa và ghi rõ "chỉ 3D".
+  // 3. Phóng đại độ cao: luôn chiếm chỗ (không nhảy bố cục), ở 2D thì khóa và ghi rõ "chỉ 3D".
   const truot = document.createElement('label');
   truot.className = 'nhom thanh-truot';
   const tenTruot = document.createElement('span');
-  tenTruot.textContent = 'Phóng đại';
+  tenTruot.textContent = 'Phóng đại độ cao';
   const o = document.createElement('input');
   Object.assign(o, { type: 'range', min: '1', max: '3', step: '0.5' });
   o.dataset.id = 'phong-dai';
@@ -59,7 +60,7 @@ export function taoThanhCongCu(khung: HTMLElement, thongBao: HTMLElement): void 
   // Biểu tượng nửa sáng nửa tối (SVG, tô bằng màu chữ hiện tại → tự đúng cả sáng/tối).
   nutMau.innerHTML =
     '<svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true">' +
-    '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/>' +
+    '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor"/>' +
     '<path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><span></span>';
   const chuMau = nutMau.querySelector('span')!;
   nhomMau.append(nutMau);
@@ -88,7 +89,7 @@ export function taoThanhCongCu(khung: HTMLElement, thongBao: HTMLElement): void 
   nutGon.insertAdjacentHTML(
     'beforeend',
     '<svg class="bieu-tuong mui-ten" viewBox="0 0 24 24" aria-hidden="true">' +
-      '<path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>',
+      '<path d="M6 9l6 6 6-6" fill="none" stroke="currentColor"/></svg>',
   );
   nutGon.classList.add('nut-thu-gon');
   nutGon.dataset.id = 'cong-cu';
@@ -115,9 +116,9 @@ export function taoThanhCongCu(khung: HTMLElement, thongBao: HTMLElement): void 
     const la3d = t.cheDo === '3d';
     o.disabled = !la3d;
     truot.classList.toggle('bi-khoa', !la3d);
-    o.setAttribute('aria-label', la3d ? 'Phóng đại chiều cao' : 'Phóng đại chiều cao (chỉ dùng ở 3D)');
-    truot.title = la3d ? 'Phóng đại chiều cao địa hình 3D (không đổi số cao độ)' : 'Chỉ dùng ở chế độ 3D';
-    chuMau.textContent = TEN_MAU[t.cheDoMau];
+    o.setAttribute('aria-label', la3d ? 'Phóng đại độ cao' : 'Phóng đại độ cao (chỉ dùng ở 3D)');
+    truot.title = la3d ? 'Phóng đại độ cao địa hình 3D (không đổi số cao độ)' : 'Chỉ dùng ở chế độ 3D';
+    chuMau.textContent = `Giao diện: ${TEN_MAU[t.cheDoMau]}`;
     nutMau.setAttribute('aria-label', `Giao diện: ${TEN_MAU[t.cheDoMau]} – bấm để đổi`);
   };
   ve(layTrangThai());
