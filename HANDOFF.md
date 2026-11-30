@@ -12,14 +12,13 @@ _Cập nhật: 30/11/2026_
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
+- **Bật GitHub Pages** (Settings → Pages → Source = GitHub Actions): job triển khai main lỗi `Creating Pages deployment failed – Not Found`. Bật xong GM chạy lại job lỗi.
 - Khóa Esri cũ còn trong log 6–7 run cũ (repo công khai): đề xuất tạo khóa mới + xoá log run cũ (xoá cần người dùng đồng ý).
 - Tạo **secret** `ESRI_API_KEY` (cùng giá trị biến cũ); xóa biến `vars.ESRI_API_KEY` (hỏi người dùng). Workflow kiểm khóa của GM đã đổi sang secrets (commit cục bộ, push sau khi có secret).
-- Quyết G0.3 p95 khung hình: container không có GPU → đề xuất thay bằng người dùng thử MatePad (G0.4) + đo trên máy có GPU nếu có.
-- Đổi nhánh mặc định repo sang `main` (đang là nhánh GM do push đầu tiên).
 - Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
-- Quyết B8 Fansipan: dữ liệu Mapterhorn VN chỉ z12, đỉnh đọc ~3.107 m (lệch ~36 m > 30 m).
 
 ## Đã chốt thêm
+- 30/11 (người dùng duyệt): G0.3 = thử thật trên MatePad; B8 đỉnh nhọn ≤ 50 m. P1 đã gộp vào main (b34d875 + test B8). Nhánh mặc định = main. Secret ESRI_API_KEY đã có và kiểm OK.
 - Repo đã chuyển công khai → hosting GitHub Pages. Nhánh `main` đã tạo.
 - Khóa Esri (Public application, chỉ quyền Basemaps, hạn ~11/2027, referrer: hnim1210-hub.github.io, localhost:5173, localhost:4173) đã lưu ở biến Actions `ESRI_API_KEY` (người dùng báo 30/11/2026). GM không đọc được Actions qua proxy → P1 kiểm qua bản build.
 
