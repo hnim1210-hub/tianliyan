@@ -46,8 +46,8 @@ miễn là chỉ đổi trạng thái qua `datTrangThai()`.
 |---|---|---|---|---|
 | `dem-dia-hinh` | raster-dem | Mapterhorn terrarium `https://tiles.mapterhorn.com/{z}/{x}/{y}.webp`, ô 512 px, maxzoom 12 | © Mapterhorn · Copernicus GLO-30 | Dùng cho địa hình 3D |
 | `dem-do-bong` | raster-dem | như trên | như trên | Tách nguồn cho đổ bóng (MapLibre khuyên không dùng chung một nguồn cho cả 3D và hillshade) |
-| `dong-muc` | vector (sinh trong trình duyệt) | `maplibre-contour`, lớp `dong-muc`, thuộc tính `ele` (m), `level` (0 = đường con, 1 = đường cái) | như trên | Ngưỡng: `NGUONG_DONG_MUC` trong `src/lop/cac-lop.ts` |
-| `osm` | vector | OpenFreeMap `https://tiles.openfreemap.org/planet` (lược đồ OpenMapTiles: lớp `water`, `waterway`) | OpenFreeMap · © OpenStreetMap | Chữ: glyph OpenFreeMap, font `Noto Sans Regular` |
+| `dong-muc` | vector (sinh trong trình duyệt) | `maplibre-contour`, lớp `dong-muc`, thuộc tính `ele` (m), `level` (0 = đường con, 1 = đường cái) | như trên | **Thêm sau** khi ô DEM khung nhìn đầu đã tải (P3, `src/lop/ap-dung-lop.ts`). Ngưỡng: `nguongDongMuc()` trong `src/lop/nguong-dong-muc.ts`, theo `trangThai.khoangDongMuc` |
+| `osm` | vector | OpenFreeMap `https://tiles.openfreemap.org/planet` (lược đồ OpenMapTiles: lớp `water`, `waterway`, `transportation`, `transportation_name`, `building`) | OpenFreeMap · © OpenStreetMap | Chữ: glyph OpenFreeMap, font `Noto Sans Regular` |
 | `ve-tinh` | raster | Esri World Imagery (có khóa) **hoặc** EOX Sentinel-2 cloudless 2025 | Esri… / EOX… (đổi theo nguồn đang dùng) | Xem mục 6 |
 
 **Không tải DEM hai lần:** cả 3 nguồn DEM đi qua giao thức `nguonDem.sharedDemProtocolUrl` của
@@ -67,10 +67,17 @@ lấy ô từ bộ đệm này.
 | 1 | `nen` | – (màu nền) | luôn bật |
 | 2 | `ve-tinh` | `ve-tinh` | `veTinh` (lớp chỉ được thêm lần đầu bật vệ tinh) |
 | 3 | `do-bong` | `dem-do-bong` | `doBong` |
-| 4 | `nuoc-vung` | `osm` / `water` | `nuoc` |
-| 5 | `nuoc-duong` | `osm` / `waterway` | `nuoc` |
-| 6 | `dong-muc-duong` | `dong-muc` | `dongMuc` |
-| 7 | `dong-muc-nhan` | `dong-muc` | `dongMuc` |
+| 4 | `duong` | `osm` / `transportation` | `duong` (P3) |
+| 5 | `nuoc-vung` | `osm` / `water` | `nuoc` |
+| 6 | `nuoc-duong` | `osm` / `waterway` | `nuoc` |
+| 7 | `dong-muc-duong` | `dong-muc` | `dongMuc` (lớp được thêm sau khi địa hình đầu tải) |
+| 8 | `khoi-nha` | `osm` / `building` (fill-extrusion, zoom ≥ 15) | `khoiNha` **và** `cheDo = '3d'` (P3) |
+| 9 | `duong-ten` | `osm` / `transportation_name` (zoom ≥ 14) | `duong` (P3) |
+| 10 | `dong-muc-nhan` | `dong-muc` | `dongMuc` |
+
+Đường nằm **dưới** nước và đồng mức để không che hai lớp này. Lớp của P3 (`duong`, `duong-ten`, `khoi-nha`,
+`dong-muc-*`, làm nhạt khi bật vệ tinh, đổi khoảng đồng mức) được áp trong `src/lop/ap-dung-lop.ts`
+(`khoiTaoLop` lúc `load`, `apDungLop` mỗi khi trạng thái đổi), gọi từ `tao-ban-do.ts`.
 
 Địa hình 3D không phải là lớp: `map.setTerrain({ source: 'dem-dia-hinh', exaggeration })` khi `cheDo = '3d'`.
 Thêm lớp mới: chèn id vào đúng vị trí trong `THU_TU_LOP`, rồi `map.addLayer(lop, idLopNgayTren)` (xem hàm
@@ -109,8 +116,10 @@ const kq = await docCaoDo(lng, lat);
      lỗi HTTP (kể cả 404) và lỗi mạng đều tính là lỗi.
    - Đếm theo **thứ tự phản hồi mạng** trong giao thức, không theo sự kiện của MapLibre: ô lỗi về nhanh, ô tốt phải giải
      mã ảnh nên về sau → nếu đếm theo sự kiện, 3 lỗi luôn đứng liền nhau dù xen kẽ với ô tốt.
+   - Ô trả **200 nhưng không phải ảnh** (content-type không phải `image/*`, ví dụ JSON lỗi token 498) cũng tính là lỗi (P3).
+     Ô tốt giữ `cache-control`/`expires`; ô lỗi HTTP ném `AJAXError` kèm mã.
    - Kiểm: `VITE_ESRI_API_KEY=khoa-gia npm run build && node scripts/thu-du-phong-esri.mjs` (máy chủ Esri giả: 404 hết
-     → EOX; 200 hết → giữ Esri; xen kẽ → giữ Esri). Khi chuyển, `trangThai.nguonVeTinh = 'eox'` và `trangThai.thongBao` có câu giải thích.
+     → EOX; 200 hết → giữ Esri; xen kẽ → giữ Esri; 200 + JSON lỗi token → EOX). Khi chuyển, `trangThai.nguonVeTinh = 'eox'` và `trangThai.thongBao` có câu giải thích.
 4. CI chạy `scripts/kiem-tra-esri.ts` (dùng đúng hàm của app) mỗi lần push. Bước này `continue-on-error`: khóa lỗi
    chỉ hiện **cảnh báo** (vàng), **không chặn** triển khai – app tự dùng EOX.
 5. Thông báo chuyển nguồn (`thongBao`) hiện 6 giây rồi tự ẩn; tắt vệ tinh thì ẩn ngay.
@@ -125,6 +134,9 @@ interface TrangThai {
   dongMuc: boolean;         // mặc định true
   nuoc: boolean;            // mặc định true
   veTinh: boolean;          // mặc định false
+  khoangDongMuc: 'tu-dong' | 5 | 10 | 20 | 50; // mặc định 'tu-dong' (P3). Đường cái = 5 × khoảng
+  duong: boolean;           // mặc định true (P3)
+  khoiNha: boolean;         // mặc định true (P3); chỉ hiện ở 3D, zoom ≥ 15
   nguonVeTinh: 'esri' | 'eox'; // nguồn ảnh đang dùng thật (do lop/ve-tinh đặt)
   thongBao: string | null;  // thông báo ngắn cho người dùng
 }
@@ -137,6 +149,12 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
   `ban-do/tao-ban-do.ts` nghe trạng thái và áp lên bản đồ.
 - Thêm trường mới (ví dụ khoảng cao đều đồng mức của P3, điểm đang chọn của P4): báo GM, thêm vào `TrangThai`
   kèm giá trị mặc định trong `TRANG_THAI_DAU`.
+- Cho P2 gắn nút chính thức (P3, 30/11/2026): `khoangHieuLuc(chon, zoom)` trong `src/lop/nguong-dong-muc.ts` trả khoảng
+  đường con **đang hiện** ở zoom đó (khoảng chọn tay chỉ áp dụng khi không dày hơn 2 lần mức tự động; thu nhỏ quá thì dùng mức
+  tự động) → nên hiện cho người dùng, ví dụ "Cao đều 5 m (đang 20 m)". Nút tạm của P3 ở `src/lop/nut-tam.ts` (gọi trong
+  `main.ts`): P2 thay thì bỏ dòng gọi và file đó.
+- Ghi chú dữ liệu (P3, `src/lop/ghi-chu.ts`): một control MapLibre ở góc phải dưới, ngay trên ghi nguồn: "Cao độ là mặt trên
+  cùng (gồm nhà, cây)…" luôn hiện; "Bản đồ không vẽ suối ≠ không có suối." hiện khi bật lớp nước. P2 được chuyển chỗ/đổi kiểu.
 - 2D: `setTerrain(null)`, `maxPitch = 0` (khóa nghiêng). 3D: terrain + `maxPitch = 85`, nghiêng/xoay bằng hai
   ngón (mặc định của MapLibre), nút la bàn góc phải hiện độ nghiêng.
 - Vị trí bản đồ nằm trên URL (`#zoom/lat/lng/bearing/pitch`, `hash: true`).

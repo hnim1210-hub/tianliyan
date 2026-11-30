@@ -34,7 +34,44 @@
 Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" và nhắn GM (send_message, session_id "@parent").
 
 ## Trạng thái
-_(chưa bắt đầu)_
+**Đang làm** (30/11/2026): mã chính đã xong và push; đang đo hiệu năng trước/sau, chụp ảnh 5 điểm, kiểm bố cục.
+
+### Đã xong
+- Đồng mức: chọn 5/10/20/50 m hoặc tự động (`trangThai.khoangDongMuc`, đổi bằng `setTiles` không dựng lại lớp);
+  đường cái = 5 × đường con, có nhãn số mét (định dạng `vi`: "2.500 m"); nhãn `text-pitch-alignment: viewport` +
+  `text-max-angle 45` cho 3D; **nguồn đồng mức chỉ thêm sau khi ô DEM khung nhìn đầu tải xong** (hoặc `idle`, tối đa 15 s).
+- Nước phân loại (OpenMapTiles): vùng biển / sông / hồ / ao (pond, swimming_pool); đường sông / suối / kênh / mương (ditch, drain);
+  nước theo mùa (`intermittent`) mờ hơn. Ghi chú "bản đồ không vẽ suối ≠ không có suối" hiện khi bật lớp nước.
+- Vệ tinh: bật ảnh thì làm nhạt đổ bóng (0,45 → 0,12), nước vùng (0,85 → 0,35), đồng mức đổi màu sáng + viền chữ tối.
+  Sửa tồn đọng: ô Esri 200 nhưng không phải `image/*` tính là lỗi → chuyển EOX (thêm ca D trong `thu-du-phong-esri.mjs`, 4/4 ĐẠT);
+  giữ `cache-control`/`expires`; lỗi HTTP ném `AJAXError` kèm mã.
+- Đường giao thông (`duong`, `duong-ten`): cao tốc / quốc lộ (trunk, primary) / tỉnh lộ (secondary) / đường nhỏ / đường sắt; đường nhỏ hiện dần theo zoom;
+  nằm dưới nước và đồng mức. Tên đường từ zoom 14.
+- Khối nhà 3D (`khoi-nha`): fill-extrusion theo `render_height`/`render_min_height` (OpenMapTiles đã điền mặc định; lưới an toàn 6 m), bỏ `hide_3d`,
+  chỉ ở 3D và zoom ≥ 15.
+- Ghi chú dữ liệu: "Cao độ là mặt trên cùng (gồm nhà, cây), chưa phải mặt đất trần." luôn hiện.
+- Ghi nguồn: theo nguồn đang dùng (MapLibre chỉ ghi nguồn của lớp đang hiện); số cứng độ rộng nét/độ mờ chuyển hết sang token.
+
+### File chung đã sửa (chỉ thêm, cần GM duyệt khi gộp)
+- `src/trang-thai/trang-thai.ts`: thêm `khoangDongMuc`, `duong`, `khoiNha` (+ kiểu `KhoangDongMuc`).
+- `src/cau-hinh/nguon.ts`: thêm `duong`, `khoi-nha`, `duong-ten` vào `THU_TU_LOP`.
+- `src/giao-dien/token.css` (P2): thêm token `--ban-do-*` cho nước, đường, nhà, độ rộng nét, độ mờ, màu khi bật vệ tinh;
+  `--co-chu-nhan-dong-muc` 11 → 12 px, thêm `--co-chu-nhan-duong`.
+- `src/ban-do/tao-ban-do.ts`: gọi `khoiTaoLop`/`apDungLop`; sửa `taiOEsri` (phần vệ tinh).
+- `src/main.ts`: 1 dòng gọi `taoNutTamP3` (nút tạm: Cao đều, Đường, Nhà 3D) – P2 thay thì bỏ.
+- `docs/hop-dong-tich-hop.md`: cập nhật mục 3, 4, 6, 7 theo các thay đổi trên.
+
 ## Quyết định đã chốt
+- Khoảng chọn tay chỉ áp dụng khi không dày hơn 2 lần mức tự động của zoom đó (ví dụ chọn 5 m thì từ zoom 13 mới là 5 m,
+  xa hơn dùng 20/50/100 m) để không sinh hàng nghìn đường làm treo tablet. `khoangHieuLuc()` cho biết khoảng đang hiện.
+- Phân cấp đường theo thẻ OSM ở Việt Nam: cao tốc = motorway; quốc lộ = trunk + primary; tỉnh lộ = secondary; còn lại là đường nhỏ.
+- Đường nằm dưới nước (vùng nước che cầu) vì yêu cầu "không che đồng mức và nước".
+- Điểm chụp ĐBSCL: Cái Răng (Cần Thơ); ven biển miền Trung: Quy Nhơn (có núi sát biển, thấy được đồng mức + biển).
+
 ## Vướng mắc
+- Container không có khóa Esri → ảnh chụp dùng EOX (tối đa z15, mờ ở Hà Nội z16). Bản Pages có khóa sẽ dùng Esri.
+
 ## Bài học
+- `text-max-angle` nhỏ (25°) làm nhãn đồng mức gần như biến mất khi nghiêng mạnh ở 3D (góc cong trên màn hình lớn) → đo bằng
+  `queryRenderedFeatures` đếm nhãn trước khi chọn giá trị.
+- Lớp ẩn (`visibility: none`) không làm nguồn tải ô (MapLibre chỉ tải nguồn có lớp đang hiện) → khối nhà ở 2D không tốn mạng.
