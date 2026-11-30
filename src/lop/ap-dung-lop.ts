@@ -8,7 +8,7 @@ import { docTokenSo } from '../giao-dien/token.ts';
 import { layTrangThai, type TrangThai } from '../trang-thai/trang-thai.ts';
 import { hienKhoiNha, paintTheoAnh, taoLopDongMuc, taoNguonDongMuc, urlDongMuc } from './cac-lop.ts';
 import { GhiChuDuLieu } from './ghi-chu.ts';
-import { doDocDacTrung, khoangHieuLuc, type DiaHinhKhungNhin } from './nguong-dong-muc.ts';
+import { giuOnDinh, ketQuaDoDoc, khoangHieuLuc, type DiaHinhKhungNhin } from './nguong-dong-muc.ts';
 import './lop.css';
 
 /** Lưới điểm đo độ dốc trên khung nhìn (N × N điểm). */
@@ -17,14 +17,36 @@ const SO_DIEM_DO_DOC = 7;
 const BUOC_DO_DOC_M = 60;
 /** Chờ bản đồ đứng yên chừng này rồi mới đo lại độ dốc (tránh đo liên tục khi đang kéo). */
 const CHO_DUNG_YEN_MS = 400;
+/** Lần đo hỏng (ô DEM chưa về) thì thử lại sau chừng này, tối đa SO_LAN_THU_LAI lần. */
+const THU_LAI_SAU_MS = 2000;
+const SO_LAN_THU_LAI = 3;
 
 /** Địa hình khung nhìn đang dùng để tính khoảng đồng mức (null = chưa đo). */
 let diaHinhHienTai: DiaHinhKhungNhin | null = null;
 const dsNgheDongMuc = new Set<() => void>();
+/** Số phiên đo mới nhất: kết quả của phiên cũ về muộn (ô DEM chậm) bị bỏ, không ghi đè khung nhìn hiện tại. */
+let phienDoMoiNhat = 0;
+/** Đồng mức đang tắt thì không đo; bật lại thì đo ngay. */
+let canDoLai = false;
 
 /** Khoảng đường con (m) đang vẽ ở tâm bản đồ, đã tính cả độ dốc (cho nút/nhãn giao diện). */
 export function khoangDangVe(map: BanDo): number | null {
   return khoangHieuLuc(layTrangThai().khoangDongMuc, map.getZoom(), diaHinhHienTai);
+}
+
+/**
+ * Câu mô tả khoảng cao đều cho người dùng (dùng cho nút; P2 dùng lại được). Ví dụ:
+ * "Cao đều: tự động → đang vẽ 50 m", "Cao đều: 5 m → đang vẽ 50 m (núi dốc, 5 m sẽ dính thành mảng)".
+ */
+export function moTaKhoangDongMuc(map: BanDo): string {
+  const chon = layTrangThai().khoangDongMuc;
+  const dangVe = khoangDangVe(map);
+  const tenChon = chon === 'tu-dong' ? 'tự động' : `${chon} m`;
+  if (dangVe === null) return `Cao đều: ${tenChon} → chưa vẽ (phóng to để thấy)`;
+  if (chon === 'tu-dong') return `Cao đều: tự động → đang vẽ ${dangVe} m`;
+  if (dangVe === chon) return `Cao đều: ${chon} m`;
+  const doXa = (khoangHieuLuc(chon, map.getZoom(), null) ?? 0) > chon;
+  return `Cao đều: ${chon} m → đang vẽ ${dangVe} m (${doXa ? 'đang nhìn xa' : 'núi dốc'}, ${chon} m sẽ dính thành mảng)`;
 }
 
 /** Nghe khi khoảng đồng mức có thể đã đổi (đo lại độ dốc, đổi lựa chọn); trả hàm huỷ. */
@@ -36,12 +58,18 @@ export function theoDoiDongMuc(f: () => void): () => void {
 export function khoiTaoLop(map: BanDo): void {
   map.addControl(new GhiChuDuLieu(), 'bottom-right');
   khiDiaHinhDaTai(map, async () => {
-    diaHinhHienTai = await doDiaHinh(map);
+    // Đo trước khi thêm nguồn để lần vẽ đầu đã đúng khoảng (đỡ phải sinh lại đồng mức).
+    if (layTrangThai().dongMuc) {
+      const phien = ++phienDoMoiNhat;
+      const dh = await doDiaHinh(map);
+      if (dh && phien === phienDoMoiNhat) diaHinhHienTai = dh;
+    } else canDoLai = true;
     themDongMuc(map);
+    if (!diaHinhHienTai && layTrangThai().dongMuc) henDoLai(map, 0);
     let hen: ReturnType<typeof setTimeout> | undefined;
     map.on('moveend', () => {
       clearTimeout(hen);
-      hen = setTimeout(() => void capNhatDoDoc(map), CHO_DUNG_YEN_MS);
+      hen = setTimeout(() => void capNhatDoDoc(map, 0), CHO_DUNG_YEN_MS);
     });
   });
 }
@@ -53,6 +81,11 @@ export function apDungLop(map: BanDo, moi: TrangThai, cu: TrangThai | null): voi
   if (doi('khoiNha') || doi('cheDo') || doi('phongDai')) hien(map, ['khoi-nha'], hienKhoiNha(moi));
   if (doi('veTinh')) apDungTheoAnh(map, moi.veTinh);
   if (doi('khoangDongMuc') && cu) datNguongDongMuc(map);
+  if (doi('dongMuc') && moi.dongMuc && canDoLai) void capNhatDoDoc(map, 0);
+  // Ở 3D nhãn đồng mức nằm ngang theo màn hình: không bao giờ lộn ngược hay dựng đứng khi nghiêng/xoay.
+  // Ở 2D nhãn chạy dọc theo đường (kiểu bản đồ địa hình quen thuộc; MapLibre tự giữ chiều đọc).
+  if (doi('cheDo') && map.getLayer('dong-muc-nhan'))
+    map.setLayoutProperty('dong-muc-nhan', 'text-rotation-alignment', moi.cheDo === '3d' ? 'viewport' : 'map');
 }
 
 /** Cập nhật URL ô đồng mức theo lựa chọn + độ dốc hiện tại; chỉ tải lại khi ngưỡng thật sự đổi. */
@@ -63,16 +96,36 @@ function datNguongDongMuc(map: BanDo) {
   for (const f of dsNgheDongMuc) f();
 }
 
-async function capNhatDoDoc(map: BanDo) {
-  diaHinhHienTai = await doDiaHinh(map);
+async function capNhatDoDoc(map: BanDo, lanThu: number) {
+  if (!layTrangThai().dongMuc) {
+    canDoLai = true; // tắt đồng mức: không đọc ô DEM để đo
+    return;
+  }
+  canDoLai = false;
+  const phien = ++phienDoMoiNhat;
+  const dh = await doDiaHinh(map);
+  if (phien !== phienDoMoiNhat) return; // đã có lần đo mới hơn (bản đồ đã đi chỗ khác)
+  if (!dh) {
+    henDoLai(map, lanThu); // đo hỏng: giữ khoảng cũ, thử lại sau
+    return;
+  }
+  diaHinhHienTai = giuOnDinh(diaHinhHienTai, dh);
   datNguongDongMuc(map);
+}
+
+function henDoLai(map: BanDo, lanThu: number) {
+  if (lanThu >= SO_LAN_THU_LAI) return;
+  const phien = phienDoMoiNhat;
+  setTimeout(() => {
+    if (phien === phienDoMoiNhat) void capNhatDoDoc(map, lanThu + 1);
+  }, THU_LAI_SAU_MS);
 }
 
 /**
  * Đo độ dốc đặc trưng của vùng đang xem (phần nhìn thẳng từ trên xuống quanh tâm): lưới N × N điểm, mỗi điểm
  * đọc 3 cao độ cách nhau BUOC_DO_DOC_M để có độ dốc; lấy phân vị 80. Đọc từ ô DEM gốc (thường đã có trong bộ đệm).
  */
-async function doDiaHinh(map: BanDo): Promise<DiaHinhKhungNhin> {
+async function doDiaHinh(map: BanDo): Promise<DiaHinhKhungNhin | null> {
   const tam = map.getCenter();
   const { clientWidth: rong, clientHeight: cao } = map.getContainer();
   const metDo = 2 * Math.PI * 6_378_137 * Math.cos((tam.lat * Math.PI) / 180) / 360; // mét / độ kinh
@@ -87,11 +140,12 @@ async function doDiaHinh(map: BanDo): Promise<DiaHinhKhungNhin> {
       viec.push(
         Promise.all([docCaoDo(lng, lat), docCaoDo(lng + dLng, lat), docCaoDo(lng, lat + dLat)]).then(([a, x, y]) =>
           a && x && y ? Math.hypot(x.caoDo - a.caoDo, y.caoDo - a.caoDo) / BUOC_DO_DOC_M : NaN,
-        ),
+        ).catch(() => NaN),
       );
     }
-  const cacDoDoc = await Promise.all(viec);
-  return { doDoc: doDocDacTrung(cacDoDoc), viDo: tam.lat, cachToiThieuPx: docTokenSo('--ban-do-cach-dong-muc-toi-thieu') };
+  const doDoc = ketQuaDoDoc(await Promise.all(viec));
+  if (doDoc === null) return null;
+  return { doDoc, viDo: tam.lat, cachToiThieuPx: docTokenSo('--ban-do-cach-dong-muc-toi-thieu') };
 }
 
 function hien(map: BanDo, ids: IdLop[], bat: boolean) {
@@ -137,6 +191,7 @@ function themDongMuc(map: BanDo) {
   map.addSource(ID_NGUON.dongMuc, taoNguonDongMuc(tt.khoangDongMuc, diaHinhHienTai));
   for (const lop of taoLopDongMuc()) {
     lop.layout = { ...lop.layout, visibility: tt.dongMuc ? 'visible' : 'none' };
+    if (lop.type === 'symbol') lop.layout['text-rotation-alignment'] = tt.cheDo === '3d' ? 'viewport' : 'map';
     map.addLayer(lop, lopNgayTren(map, lop.id as IdLop));
   }
   apDungTheoAnh(map, tt.veTinh);

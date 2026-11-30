@@ -4,7 +4,7 @@
 // Ca A: mọi ô 404 → phải chuyển EOX. Ca B: mọi ô 200 → giữ Esri. Ca C: xen kẽ 404/200 → giữ Esri (lỗi không liên tiếp).
 // Ca D: mọi ô 200 nhưng là JSON lỗi token (498) chứ không phải ảnh → phải chuyển EOX.
 // Ca E: mọi ô 403 → chuyển EOX. Mọi ca: nội dung app/MapLibre in ra console (chữ + đối tượng lỗi) không được chứa
-// khóa (KHOA, phải trùng khóa giả lúc build).
+// khóa (KHOA, phải trùng khóa giả lúc build) hay chuỗi "token=".
 import { GOC, batMayChu, choBanDoXong, moTrinhDuyet } from './chung.mjs';
 
 // Ảnh JPEG 1×1 hợp lệ.
@@ -18,6 +18,7 @@ const CA = [
   { ten: 'C: xen kẽ 404/200', loi: (n) => n % 2 === 0, mongDoi: 'esri' },
   { ten: 'D: mọi ô 200 + JSON lỗi token', loi: () => 'json', mongDoi: 'eox' },
   { ten: 'E: mọi ô 403', loi: () => 403, mongDoi: 'eox' },
+  { ten: 'F: xen kẽ 403/200', loi: (n) => (n % 2 === 0 ? 403 : false), mongDoi: 'esri' },
 ];
 const KHOA = process.env.KHOA ?? 'khoa-gia';
 
@@ -70,7 +71,7 @@ for (const ca of CA) {
   await p.waitForTimeout(1000);
   await choBanDoXong(p);
   const nguon = await p.evaluate(() => window.__tianliyan.layTrangThai().nguonVeTinh);
-  const lo = nhatKy.filter((t) => t.includes(KHOA));
+  const lo = nhatKy.filter((t) => t.includes(KHOA) || t.includes('token='));
   const ok = nguon === ca.mongDoi && lo.length === 0;
   dat &&= ok;
   console.log(

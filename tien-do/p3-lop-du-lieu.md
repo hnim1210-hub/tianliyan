@@ -34,7 +34,24 @@
 Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" và nhắn GM (send_message, session_id "@parent").
 
 ## Trạng thái
-**ĐÃ XONG VÒNG 1 – chờ GM chấm lại** (30/11/2026).
+**ĐÃ XONG VÒNG 2 – chờ GM chấm lại** (30/11/2026).
+
+### Sửa lỗi vòng 2 (GM chấm trên 062ca9e)
+Script chứng minh: `node scripts/thu-dong-muc.mjs` (6/6 ĐẠT trên bản mới; **đối chứng trên bản cũ 062ca9e: 1, 2, 5, 6a, 6b KHÔNG ĐẠT**,
+riêng mục 3 bản cũ cũng đạt vì không tái hiện được) và `scripts/thu-du-phong-esri.mjs` (6/6). Ảnh trước/sau: `docs/anh/vong2-*`.
+
+| # | Lỗi | Nguyên nhân / cách sửa | Chứng minh |
+|---|---|---|---|
+| 1 | Lần đo độ dốc cũ về muộn ghi đè khung nhìn hiện tại | Đánh số phiên đo; kết quả của phiên không còn mới nhất bị bỏ | thu-dong-muc mục 1: ô DEM Fansipan trễ 7 s, Hà Nội → Fansipan → Hà Nội: bản cũ cuối **50 m**, bản mới **10 m** |
+| 2 | Đồng mức đè mặt nước, viền gai bờ biển, nhãn "0 m" | Không vẽ đồng mức ≤ 0 m **và** vùng nước nằm trên đường đồng mức (đổi THU_TU_LOP, đã ghi hợp đồng). Chọn cả hai vì: lọc ≤ 0 m bỏ viền biển/nhãn 0 m; nước che phần > 0 m cắt ngang sông, đầm, hồ (mặt nước phẳng nên đó là nhiễu) | mục 2: Hội An z13 có 0 nét ≤ 0 m, thứ tự đúng (bản cũ: 6 nét ≤ 0 m). Ảnh `vong2-hoi-an-2d-truoc/sau.png` |
+| 3 | Bật vệ tinh thì đồng mức dày (nhãn bội 50/100) | Không tái hiện được trong luồng thường (bật vệ tinh không chạm khoảng đồng mức). Nhãn bội 50/100 khớp bảng **độ dốc = 0** → lần đo bị hỏng (ô DEM chưa về/hết giờ, `docCaoDo` trả null, cũ coi là phẳng) hoặc kết quả cũ ghi đè (lỗi 1). Sửa: đo hỏng > 40 % điểm thì **không tin**, giữ khoảng cũ, thử lại tối đa 3 lần sau 2 s; cộng sửa lỗi 1 | mục 3: Fansipan 3D ×3 bật → tắt vệ tinh: 50 → 50 → 50 m. Test đơn vị `ketQuaDoDoc` |
+| 4 | Câu chữ kỹ thuật | Nút: "Cao đều: tự động → đang vẽ 50 m"; chọn tay bị giãn: "Cao đều: 5 m → đang vẽ 50 m (núi dốc, 5 m sẽ dính thành mảng)" hoặc "(đang nhìn xa, …)". Hàm dùng chung `moTaKhoangDongMuc(map)` cho P2. Ghi chú: "Khối nhà tạm ẩn khi phóng đại chiều cao trên ×1,5 vì nhà sẽ chìm vào sườn núi khi phóng đại." Số 1,5 lấy từ `PHONG_DAI_TOI_DA_KHOI_NHA` | Ảnh nút trong docs/anh |
+| 5 | Nhãn đồng mức lộn ngược ở 3D | Ở 3D nhãn nằm ngang theo màn hình (`text-rotation-alignment: viewport`) → không thể lộn ngược; 2D vẫn chạy dọc đường. Thêm được nhiều nhãn hơn (39 so với ~30) | mục 5 + ảnh `vong2-fansipan-3d-nhan-truoc/sau.png` (hướng 100°, nghiêng 70°) |
+| 6 | Đo khi đồng mức tắt; chớp tắt khi đổi ngưỡng | Tắt đồng mức: không đo (không đọc ô DEM), bật lại thì đo. Ngưỡng trễ: độ dốc đổi ≤ 25 % giữ số cũ → không `setTiles`; chỉ `setTiles` khi URL thật sự đổi; vẫn chờ đứng yên 400 ms | mục 6a: kéo nhẹ 3 lần, đổi 0 lần (bản cũ 2 lần). 6b: tắt đồng mức + đổ bóng, nhảy Đà Lạt: 0 ô DEM (bản cũ 4) |
+| 7 | Tim sông đè giữa sông rộng | Đường sông (waterway) nằm dưới vùng nước: sông rộng có vùng thì tim bị che, suối nhỏ vẫn hiện. Gọn, không cần lọc theo zoom | Ảnh Hội An sau |
+| Esri | Codex: thêm ca 403 xen kẽ 200, kiểm "token=" | Ca F (403/200 xen kẽ → giữ Esri); mọi ca kiểm cả khóa và chuỗi `token=` | 6/6 ĐẠT, 0 dòng lộ |
+
+Kiểm chung: build sạch, test 17/17, kiem-bo-cuc 0 lỗi, grep B13 rỗng, dùng được 10,8 s (3 lần, như cũ), 10 ảnh docs/anh/ chụp lại.
 
 ### Sửa lỗi vòng 1 (GM chấm trên 99d26cc)
 | # | Lỗi | Đã sửa | Kiểm |
@@ -103,6 +120,8 @@ Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ
 - Container không có khóa Esri → ảnh chụp dùng EOX (tối đa z15, mờ ở Hà Nội z16). Bản Pages có khóa sẽ dùng Esri.
 
 ## Bài học
+- Bài thử phải chạy **đối chứng trên bản cũ** để chắc nó bắt được lỗi: lần đầu bài thử race đạt cả trên bản cũ vì tính sai hàng ô (y) cần làm trễ.
+- Phép đo bất đồng bộ phải có số phiên; kết quả "không đo được" không được mặc định thành 0.
 - Bảng khoảng đồng mức chỉ theo zoom không đủ: núi dốc và đồng bằng cần khoảng khác nhau ở cùng zoom → tính theo độ dốc thực.
 - Bài thử "không lộ khóa" phải bắt cả **đối tượng lỗi** trong console (không chỉ chữ), và tách dòng do trình duyệt tự ghi.
 - `text-max-angle` nhỏ (25°) làm nhãn đồng mức gần như biến mất khi nghiêng mạnh ở 3D (góc cong trên màn hình lớn) → đo bằng

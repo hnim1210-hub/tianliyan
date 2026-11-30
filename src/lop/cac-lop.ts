@@ -183,13 +183,6 @@ export function taoLop(): LayerSpecification[] {
     },
     lopDuong('duong', ['!=', ['get', 'brunnel'], 'bridge']),
     {
-      id: 'nuoc-vung',
-      type: 'fill',
-      source: ID_NGUON.osm,
-      'source-layer': 'water',
-      paint: { 'fill-color': MAU_NUOC_VUNG(), 'fill-opacity': docTokenSo('--ban-do-do-mo-nuoc-vung') },
-    },
-    {
       id: 'nuoc-duong',
       type: 'line',
       source: ID_NGUON.osm,
@@ -208,6 +201,13 @@ export function taoLop(): LayerSpecification[] {
           1,
         ],
       },
+    },
+    {
+      id: 'nuoc-vung',
+      type: 'fill',
+      source: ID_NGUON.osm,
+      'source-layer': 'water',
+      paint: { 'fill-color': MAU_NUOC_VUNG(), 'fill-opacity': docTokenSo('--ban-do-do-mo-nuoc-vung') },
     },
     // Cầu nằm trên nước để không bị vùng sông che mất.
     lopDuong('duong-cau', ['==', ['get', 'brunnel'], 'bridge']),
@@ -257,6 +257,8 @@ export function taoLopDongMuc(): [LayerSpecification, LayerSpecification] {
       type: 'line',
       source: ID_NGUON.dongMuc,
       'source-layer': 'dong-muc',
+      // Không vẽ đường ≤ 0 m: ở cửa sông, đầm, bờ biển chúng là nhiễu (mặt nước, triều) chứ không phải địa hình.
+      filter: ['>', ['get', 'ele'], 0],
       layout: { 'line-join': 'round' },
       paint: {
         'line-color': docToken('--ban-do-dong-muc'),
@@ -275,7 +277,7 @@ export function taoLopDongMuc(): [LayerSpecification, LayerSpecification] {
       type: 'symbol',
       source: ID_NGUON.dongMuc,
       'source-layer': 'dong-muc',
-      filter: ['>', ['get', 'level'], 0],
+      filter: ['all', ['>', ['get', 'level'], 0], ['>', ['get', 'ele'], 0]],
       layout: {
         'symbol-placement': 'line',
         'text-field': ['concat', ['number-format', ['get', 'ele'], { locale: 'vi' }], ' m'],

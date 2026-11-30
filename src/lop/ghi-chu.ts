@@ -7,7 +7,7 @@ import { hienKhoiNha, PHONG_DAI_TOI_DA_KHOI_NHA } from './cac-lop.ts';
 
 export const GHI_CHU_CAO_DO = 'Cao độ là mặt trên cùng (gồm nhà, cây), chưa phải mặt đất trần.';
 export const GHI_CHU_NUOC = 'Bản đồ không vẽ suối ≠ không có suối.';
-export const GHI_CHU_KHOI_NHA = `Khối nhà tạm ẩn khi phóng đại chiều cao trên ×${PHONG_DAI_TOI_DA_KHOI_NHA}.`;
+export const GHI_CHU_KHOI_NHA = `Khối nhà tạm ẩn khi phóng đại chiều cao trên ×${PHONG_DAI_TOI_DA_KHOI_NHA.toLocaleString('vi')} vì nhà sẽ chìm vào sườn núi khi phóng đại.`;
 
 type PhanGhiChu = Pick<TrangThai, 'nuoc' | 'khoiNha' | 'cheDo' | 'phongDai'>;
 

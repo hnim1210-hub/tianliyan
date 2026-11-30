@@ -74,3 +74,24 @@ export function doDocDacTrung(cacDoDoc: number[]): number {
   if (!s.length) return 0;
   return s[Math.min(s.length - 1, Math.floor(s.length * 0.8))];
 }
+
+/** Tỉ lệ điểm đo phải hợp lệ thì mới tin kết quả (ô DEM chưa về/hết giờ thì điểm đo trả về NaN). */
+export const TI_LE_HOP_LE_TOI_THIEU = 0.6;
+
+/** Độ dốc đặc trưng, hoặc null khi quá nhiều điểm đo hỏng (không được coi là "phẳng"). */
+export function ketQuaDoDoc(cacDoDoc: number[]): number | null {
+  const hopLe = cacDoDoc.filter((d) => Number.isFinite(d) && d >= 0).length;
+  if (!cacDoDoc.length || hopLe / cacDoDoc.length < TI_LE_HOP_LE_TOI_THIEU) return null;
+  return doDocDacTrung(cacDoDoc);
+}
+
+/** Độ dốc đổi ít hơn tỉ lệ này so với lần trước thì giữ số cũ (ngưỡng trễ: tránh tải lại đồng mức chớp tắt). */
+export const NGUONG_TRE_DO_DOC = 0.25;
+/** Mức sàn khi so độ dốc gần 0 (đồng bằng): dưới mức này coi như không đổi. */
+const DO_DOC_SAN = 0.05;
+
+export function giuOnDinh(cu: DiaHinhKhungNhin | null, moi: DiaHinhKhungNhin): DiaHinhKhungNhin {
+  if (!cu) return moi;
+  const lech = Math.abs(moi.doDoc - cu.doDoc) / Math.max(cu.doDoc, DO_DOC_SAN);
+  return lech <= NGUONG_TRE_DO_DOC ? { ...moi, doDoc: cu.doDoc } : moi;
+}
