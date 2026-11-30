@@ -20,8 +20,17 @@
    (khóa R2 để ở GitHub Secrets, không bao giờ qua chat/log). Nêu rõ khóa/secret nào người dùng cần tạo.
 5. Ghi kết quả vào `docs/mat-dat-tran.md` + sổ này, push, nhắn GM "XONG GIAI ĐOẠN A – chờ duyệt". **Không** tải/xử lý cả nước trước khi GM báo duyệt.
 
-### Giai đoạn B – Làm cả nước (sau khi người dùng duyệt)
-Sẽ giao chi tiết sau, dựa trên đề xuất giai đoạn A.
+### Giai đoạn B – Làm cả nước (GM chuyển duyệt của người dùng, 30/11/2026 15:14)
+- Phạm vi: **Việt Nam + lề 0,1°** (≈ 0,64 GB), **có Hoàng Sa và Trường Sa** (thêm ô FABDEM ở đó).
+- Ô rời z8–z12 trên R2 bucket `tianliyan-dem`, đọc qua r2.dev `https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev`
+  (không bí mật, đặt trong `src/cau-hinh/nguon.ts`).
+- Worker bọc thay `fetch` (giữ nguyên API `nguonDem` / `taoBoDocCaoDo`).
+- Workflow `du-lieu-fabdem.yml` chỉ chạy tay; khóa chỉ lấy từ secrets + `::add-mask::`. Chạy workflow khi GM báo secrets xong.
+- Ghi nguồn FABDEM (CC BY-NC-SA 4.0, dòng "produced using Copernicus WorldDEM-30 © DLR e.V.") hiện khi xem vùng có FABDEM.
+- Xử lý vết nối biên giới và ven biển (FABDEM ghi biển 0 m); vùng không có FABDEM dùng Mapterhorn.
+- **Tiêu chuẩn đầu ra B:** ảnh trước/sau ở Hà Nội, Tam Đảo, một điểm ven biển, một điểm biên giới; đồng mức và cao độ khi chạm
+  lấy theo FABDEM ở Việt Nam; B8 Fansipan vẫn đạt; không hồi quy P1–P4; build/test sạch; không có khóa trong repo/log.
+  Xong báo GM "ĐÃ XONG – chờ GM chấm".
 
 ### Tiêu chuẩn đầu ra giai đoạn A
 - Có ảnh + số đo so sánh trước/sau ở Hà Nội và vùng rừng; nguồn/giấy phép đã xác minh có link; ước lượng dung lượng có cách tính;
@@ -29,6 +38,7 @@ Sẽ giao chi tiết sau, dựa trên đề xuất giai đoạn A.
 - Không xoá file khi chưa báo GM.
 
 ## Trạng thái
+- **30/11/2026 15:20 – BẮT ĐẦU GIAI ĐOẠN B.** Viết pipeline dữ liệu + mã app.
 - **30/11/2026 – XONG GIAI ĐOẠN A, chờ duyệt.** Kết quả: `docs/mat-dat-tran.md` (+ ảnh `docs/anh/fabdem-so-sanh-*.png`,
   số liệu `docs/fabdem-so-sanh.json`, script `scripts/fabdem/`). Chưa sửa mã app, chưa tạo workflow, chưa tải cả nước.
 - Đã xong: xác minh nguồn/giấy phép; làm thử Hà Nội + Tam Đảo + Ba Vì (+ Fansipan, ven biển); ước lượng 0,55–0,64 GB;
