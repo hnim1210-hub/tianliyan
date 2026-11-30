@@ -3,12 +3,19 @@
 //  - Bật lớp nước: "bản đồ không vẽ suối ≠ không có suối" (GOAL B6).
 import type { IControl } from 'maplibre-gl';
 import { layTrangThai, theoDoi, type TrangThai } from '../trang-thai/trang-thai.ts';
+import { hienKhoiNha, PHONG_DAI_TOI_DA_KHOI_NHA } from './cac-lop.ts';
 
 export const GHI_CHU_CAO_DO = 'Cao độ là mặt trên cùng (gồm nhà, cây), chưa phải mặt đất trần.';
 export const GHI_CHU_NUOC = 'Bản đồ không vẽ suối ≠ không có suối.';
+export const GHI_CHU_KHOI_NHA = `Khối nhà tạm ẩn khi phóng đại chiều cao trên ×${PHONG_DAI_TOI_DA_KHOI_NHA}.`;
 
-export function noiDungGhiChu(t: Pick<TrangThai, 'nuoc'>): string[] {
-  return t.nuoc ? [GHI_CHU_CAO_DO, GHI_CHU_NUOC] : [GHI_CHU_CAO_DO];
+type PhanGhiChu = Pick<TrangThai, 'nuoc' | 'khoiNha' | 'cheDo' | 'phongDai'>;
+
+export function noiDungGhiChu(t: PhanGhiChu): string[] {
+  const ds = [GHI_CHU_CAO_DO];
+  if (t.nuoc) ds.push(GHI_CHU_NUOC);
+  if (t.khoiNha && t.cheDo === '3d' && !hienKhoiNha(t)) ds.push(GHI_CHU_KHOI_NHA);
+  return ds;
 }
 
 export class GhiChuDuLieu implements IControl {
@@ -29,7 +36,7 @@ export class GhiChuDuLieu implements IControl {
     };
     ve(layTrangThai());
     this.huy = theoDoi((moi, cu) => {
-      if (moi.nuoc !== cu.nuoc) ve(moi);
+      if (noiDungGhiChu(moi).join() !== noiDungGhiChu(cu).join()) ve(moi);
     });
     return this.khung;
   }

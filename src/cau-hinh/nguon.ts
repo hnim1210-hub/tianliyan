@@ -57,6 +57,7 @@ export const THU_TU_LOP = [
   'duong',
   'nuoc-vung',
   'nuoc-duong',
+  'duong-cau',
   'dong-muc-duong',
   'khoi-nha',
   'duong-ten',

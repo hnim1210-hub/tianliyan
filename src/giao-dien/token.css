@@ -28,7 +28,7 @@
 
   /* Lớp bản đồ do P3 thêm (30/11/2026). Độ rộng nét (px) là giá trị ở zoom 14; mã tự co giãn theo zoom. */
   /* Nước: phân loại sông / suối / kênh / hồ / ao / biển. --ban-do-nuoc-vung = hồ, --ban-do-nuoc-duong = sông. */
-  --ban-do-nuoc-bien: #7aaed6;
+  --ban-do-nuoc-bien: #2f6aa3;
   --ban-do-nuoc-song-vung: #6fa8d8;
   --ban-do-nuoc-ao: #b4d8ef;
   --ban-do-nuoc-suoi: #5aa3dc;
@@ -45,6 +45,11 @@
   --ban-do-net-dong-muc-cai: 1.4px;
   --ban-do-do-mo-dong-muc: 0.75;
   --ban-do-vien-chu: 1.5px;
+  /* Hai đường đồng mức liền kề cách nhau tối thiểu (px); núi dốc thì khoảng cao đều tự giãn để giữ mức này. */
+  --ban-do-cach-dong-muc-toi-thieu: 5px;
+  --ban-do-khoang-nhan-dong-muc: 320px;
+  /* Góc cong tối đa của nhãn chạy theo đường (đồng mức, tên đường). */
+  --ban-do-goc-cong-nhan-toi-da: 45deg;
   --ban-do-do-bong-dam: 0.45;
   /* Khi bật ảnh vệ tinh: làm nhạt đổ bóng, nước; đồng mức đổi màu sáng để không bệt ảnh. */
   --ban-do-do-bong-dam-anh: 0.12;
@@ -56,7 +61,7 @@
   --ban-do-duong-cao-toc: #d9622b;
   --ban-do-duong-quoc-lo: #e8953a;
   --ban-do-duong-tinh-lo: #e3bd4f;
-  --ban-do-duong-nho: #9c9285;
+  --ban-do-duong-nho: #8b8fa0;
   --ban-do-duong-sat: #5b5550;
   --ban-do-duong-chu: #4a4036;
   --ban-do-duong-chu-vien: #ffffff;
@@ -66,6 +71,8 @@
   --ban-do-net-duong-nho: 1.2px;
   --ban-do-net-duong-sat: 1.2px;
   --ban-do-do-mo-duong: 0.9;
+  /* Đoạn đường / sông suối đi ngầm (hầm, cống): mờ hơn phần nổi. */
+  --ban-do-do-mo-ham: 0.35;
   /* Khối nhà 3D */
   --ban-do-nha: #d9cfc1;
   --ban-do-do-mo-nha: 0.85;

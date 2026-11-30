@@ -10,20 +10,30 @@ import type {
 import { DEM, ID_NGUON, OSM, type IdLop } from '../cau-hinh/nguon.ts';
 import { nguonDem } from '../cao-do/nguon-dem.ts';
 import { docToken, docTokenSo } from '../giao-dien/token.ts';
-import type { KhoangDongMuc } from '../trang-thai/trang-thai.ts';
-import { nguongDongMuc } from './nguong-dong-muc.ts';
+import type { KhoangDongMuc, TrangThai } from '../trang-thai/trang-thai.ts';
+import { nguongDongMuc, type DiaHinhKhungNhin } from './nguong-dong-muc.ts';
 
 /** Zoom tối thiểu hiện khối nhà 3D (yêu cầu P3). */
 export const ZOOM_KHOI_NHA = 15;
+/**
+ * Phóng đại lớn hơn mức này thì ẩn khối nhà: fill-extrusion đặt cả khối ở một cao độ, trên sườn dốc bị phóng
+ * đại thì một phần nhà chìm vào sườn (giới hạn của MapLibre). Đề xuất chờ GM duyệt.
+ */
+export const PHONG_DAI_TOI_DA_KHOI_NHA = 1.5;
+
+/** Khối nhà chỉ hiện ở 3D, khi bật lớp và phóng đại ≤ PHONG_DAI_TOI_DA_KHOI_NHA. */
+export function hienKhoiNha(t: Pick<TrangThai, 'khoiNha' | 'cheDo' | 'phongDai'>): boolean {
+  return t.khoiNha && t.cheDo === '3d' && t.phongDai <= PHONG_DAI_TOI_DA_KHOI_NHA;
+}
 /** Nhà thiếu chiều cao trong OSM: OpenMapTiles đã điền sẵn (theo số tầng, hoặc 5 m); đây là lưới an toàn cuối. */
 const CAO_NHA_MAC_DINH_M = 6;
 /** Zoom bắt đầu hiện tên đường. */
 const ZOOM_TEN_DUONG = 14;
 
 /** URL ô đồng mức (sinh trong web worker từ ô DEM dùng chung) theo khoảng cao đều đang chọn. */
-export function urlDongMuc(chon: KhoangDongMuc): string {
+export function urlDongMuc(chon: KhoangDongMuc, dh: DiaHinhKhungNhin | null): string {
   return nguonDem.contourProtocolUrl({
-    thresholds: nguongDongMuc(chon),
+    thresholds: nguongDongMuc(chon, dh),
     contourLayer: 'dong-muc',
     elevationKey: 'ele',
     levelKey: 'level',
@@ -32,8 +42,8 @@ export function urlDongMuc(chon: KhoangDongMuc): string {
 }
 
 /** Nguồn đồng mức: được thêm SAU khi địa hình khung nhìn đầu đã tải (xem ap-dung-lop.ts). */
-export function taoNguonDongMuc(chon: KhoangDongMuc): VectorSourceSpecification {
-  return { type: 'vector', tiles: [urlDongMuc(chon)], maxzoom: 15, attribution: DEM.ghiNguon };
+export function taoNguonDongMuc(chon: KhoangDongMuc, dh: DiaHinhKhungNhin | null): VectorSourceSpecification {
+  return { type: 'vector', tiles: [urlDongMuc(chon, dh)], maxzoom: 15, attribution: DEM.ghiNguon };
 }
 
 /** Nguồn có sẵn lúc mở bản đồ (đồng mức và vệ tinh được thêm sau). */
@@ -128,6 +138,34 @@ const LOC_DUONG: ExpressionSpecification = [
   ['all', ['match', ['get', 'class'], ['service', 'track'], true, false], ['>=', ['zoom'], 14]],
 ];
 
+/** Lớp đường (một phần theo `loc`): đường thường và cầu dùng chung kiểu vẽ; đoạn hầm vẽ mờ. */
+function lopDuong(id: 'duong' | 'duong-cau', loc: ExpressionSpecification): LayerSpecification {
+  return {
+    id,
+    type: 'line',
+    source: ID_NGUON.osm,
+    'source-layer': 'transportation',
+    filter: ['all', ['in', ['get', 'class'], ['literal', LOAI_DUONG]], LOC_DUONG, loc],
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': theoCapDuong(
+        docToken('--ban-do-duong-cao-toc'),
+        docToken('--ban-do-duong-quoc-lo'),
+        docToken('--ban-do-duong-tinh-lo'),
+        docToken('--ban-do-duong-sat'),
+        docToken('--ban-do-duong-nho'),
+      ),
+      'line-width': NET_DUONG(),
+      'line-opacity': [
+        'case',
+        ['==', ['get', 'brunnel'], 'tunnel'],
+        docTokenSo('--ban-do-do-mo-ham'),
+        docTokenSo('--ban-do-do-mo-duong'),
+      ],
+    },
+  };
+}
+
 /** Các lớp có sẵn lúc mở, đúng thứ tự THU_TU_LOP (trừ ve-tinh, dong-muc-* được chèn sau). */
 export function taoLop(): LayerSpecification[] {
   return [
@@ -143,25 +181,7 @@ export function taoLop(): LayerSpecification[] {
         'hillshade-exaggeration': docTokenSo('--ban-do-do-bong-dam'),
       },
     },
-    {
-      id: 'duong',
-      type: 'line',
-      source: ID_NGUON.osm,
-      'source-layer': 'transportation',
-      filter: ['all', ['in', ['get', 'class'], ['literal', LOAI_DUONG]], LOC_DUONG],
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: {
-        'line-color': theoCapDuong(
-          docToken('--ban-do-duong-cao-toc'),
-          docToken('--ban-do-duong-quoc-lo'),
-          docToken('--ban-do-duong-tinh-lo'),
-          docToken('--ban-do-duong-sat'),
-          docToken('--ban-do-duong-nho'),
-        ),
-        'line-width': NET_DUONG(),
-        'line-opacity': docTokenSo('--ban-do-do-mo-duong'),
-      },
-    },
+    lopDuong('duong', ['!=', ['get', 'brunnel'], 'bridge']),
     {
       id: 'nuoc-vung',
       type: 'fill',
@@ -178,10 +198,19 @@ export function taoLop(): LayerSpecification[] {
       paint: {
         'line-color': MAU_NUOC_DUONG(),
         'line-width': NET_NUOC_DUONG(),
-        // Nước theo mùa (intermittent): mờ hơn.
-        'line-opacity': ['case', ['==', ['get', 'intermittent'], 1], docTokenSo('--ban-do-do-mo-nuoc-theo-mua'), 1],
+        // Đoạn chảy ngầm (cống, hầm) và nước theo mùa (intermittent): mờ hơn phần nổi.
+        'line-opacity': [
+          'case',
+          ['==', ['get', 'brunnel'], 'tunnel'],
+          docTokenSo('--ban-do-do-mo-ham'),
+          ['==', ['get', 'intermittent'], 1],
+          docTokenSo('--ban-do-do-mo-nuoc-theo-mua'),
+          1,
+        ],
       },
     },
+    // Cầu nằm trên nước để không bị vùng sông che mất.
+    lopDuong('duong-cau', ['==', ['get', 'brunnel'], 'bridge']),
     {
       id: 'khoi-nha',
       type: 'fill-extrusion',
@@ -209,7 +238,7 @@ export function taoLop(): LayerSpecification[] {
         'text-font': [OSM.font],
         'text-size': docTokenSo('--co-chu-nhan-duong'),
         'text-pitch-alignment': 'viewport',
-        'text-max-angle': 30,
+        'text-max-angle': docTokenSo('--ban-do-goc-cong-nhan-toi-da'),
       },
       paint: {
         'text-color': docToken('--ban-do-duong-chu'),
@@ -255,8 +284,9 @@ export function taoLopDongMuc(): [LayerSpecification, LayerSpecification] {
         // Ở 3D: chữ quay mặt về người xem (không bị ép dẹt theo mặt đất nghiêng), luôn xuôi chiều đọc.
         'text-pitch-alignment': 'viewport',
         'text-keep-upright': true,
-        'text-max-angle': 45, // đo ở Fansipan nghiêng 70°, ×3: 25° chỉ đặt được 2 nhãn, 45° đặt được 26
-        'symbol-spacing': 320,
+        // Đo ở Fansipan nghiêng 70°, ×3: góc cong tối đa 25° chỉ đặt được 2 nhãn, 45° đặt được 26.
+        'text-max-angle': docTokenSo('--ban-do-goc-cong-nhan-toi-da'),
+        'symbol-spacing': docTokenSo('--ban-do-khoang-nhan-dong-muc'),
       },
       paint: {
         'text-color': docToken('--ban-do-dong-muc'),

@@ -70,12 +70,14 @@ lấy ô từ bộ đệm này.
 | 4 | `duong` | `osm` / `transportation` | `duong` (P3) |
 | 5 | `nuoc-vung` | `osm` / `water` | `nuoc` |
 | 6 | `nuoc-duong` | `osm` / `waterway` | `nuoc` |
-| 7 | `dong-muc-duong` | `dong-muc` | `dongMuc` (lớp được thêm sau khi địa hình đầu tải) |
-| 8 | `khoi-nha` | `osm` / `building` (fill-extrusion, zoom ≥ 15) | `khoiNha` **và** `cheDo = '3d'` (P3) |
-| 9 | `duong-ten` | `osm` / `transportation_name` (zoom ≥ 14) | `duong` (P3) |
-| 10 | `dong-muc-nhan` | `dong-muc` | `dongMuc` |
+| 7 | `duong-cau` | `osm` / `transportation`, chỉ `brunnel = bridge` | `duong` (P3) |
+| 8 | `dong-muc-duong` | `dong-muc` | `dongMuc` (lớp được thêm sau khi địa hình đầu tải) |
+| 9 | `khoi-nha` | `osm` / `building` (fill-extrusion, zoom ≥ 15) | `khoiNha` **và** `cheDo = '3d'` **và** `phongDai ≤ 1,5` (P3) |
+| 10 | `duong-ten` | `osm` / `transportation_name` (zoom ≥ 14) | `duong` (P3) |
+| 11 | `dong-muc-nhan` | `dong-muc` | `dongMuc` |
 
-Đường nằm **dưới** nước và đồng mức để không che hai lớp này. Lớp của P3 (`duong`, `duong-ten`, `khoi-nha`,
+Đường nằm **dưới** nước và đồng mức để không che hai lớp này; riêng **cầu** (`duong-cau`) nằm trên nước. Đoạn đường và
+sông suối đi ngầm (`brunnel = tunnel`) vẽ mờ. Lớp của P3 (`duong`, `duong-ten`, `khoi-nha`,
 `dong-muc-*`, làm nhạt khi bật vệ tinh, đổi khoảng đồng mức) được áp trong `src/lop/ap-dung-lop.ts`
 (`khoiTaoLop` lúc `load`, `apDungLop` mỗi khi trạng thái đổi), gọi từ `tao-ban-do.ts`.
 
@@ -149,9 +151,10 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
   `ban-do/tao-ban-do.ts` nghe trạng thái và áp lên bản đồ.
 - Thêm trường mới (ví dụ khoảng cao đều đồng mức của P3, điểm đang chọn của P4): báo GM, thêm vào `TrangThai`
   kèm giá trị mặc định trong `TRANG_THAI_DAU`.
-- Cho P2 gắn nút chính thức (P3, 30/11/2026): `khoangHieuLuc(chon, zoom)` trong `src/lop/nguong-dong-muc.ts` trả khoảng
-  đường con **đang hiện** ở zoom đó (khoảng chọn tay chỉ áp dụng khi không dày hơn 2 lần mức tự động; thu nhỏ quá thì dùng mức
-  tự động) → nên hiện cho người dùng, ví dụ "Cao đều 5 m (đang 20 m)". Nút tạm của P3 ở `src/lop/nut-tam.ts` (gọi trong
+- Cho P2 gắn nút chính thức (P3, 30/11/2026): `khoangDangVe(map)` trong `src/lop/ap-dung-lop.ts` trả khoảng đường con
+  **đang vẽ ở tâm bản đồ**; `theoDoiDongMuc(f)` báo khi khoảng có thể đã đổi. Khoảng thật = lớn nhất của (lựa chọn, mức tự
+  động theo zoom nếu chọn tay dày hơn 2 lần mức này, mức theo **độ dốc** khung nhìn để hai đường cách nhau ≥
+  `--ban-do-cach-dong-muc-toi-thieu`). Nên hiện cho người dùng, ví dụ "Cao đều 5 m (tâm: 20 m)". Nút tạm của P3 ở `src/lop/nut-tam.ts` (gọi trong
   `main.ts`): P2 thay thì bỏ dòng gọi và file đó.
 - Ghi chú dữ liệu (P3, `src/lop/ghi-chu.ts`): một control MapLibre ở góc phải dưới, ngay trên ghi nguồn: "Cao độ là mặt trên
   cùng (gồm nhà, cây)…" luôn hiện; "Bản đồ không vẽ suối ≠ không có suối." hiện khi bật lớp nước. P2 được chuyển chỗ/đổi kiểu.

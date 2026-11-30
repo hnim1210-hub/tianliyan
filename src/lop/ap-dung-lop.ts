@@ -3,28 +3,95 @@
 // tao-ban-do.ts gọi khoiTaoLop() một lần lúc `load` và apDungLop() mỗi khi trạng thái đổi.
 import type { Map as BanDo, MapSourceDataEvent, VectorTileSource } from 'maplibre-gl';
 import { ID_NGUON, THU_TU_LOP, type IdLop } from '../cau-hinh/nguon.ts';
+import { docCaoDo } from '../cao-do/nguon-dem.ts';
+import { docTokenSo } from '../giao-dien/token.ts';
 import { layTrangThai, type TrangThai } from '../trang-thai/trang-thai.ts';
-import { paintTheoAnh, taoLopDongMuc, taoNguonDongMuc, urlDongMuc } from './cac-lop.ts';
+import { hienKhoiNha, paintTheoAnh, taoLopDongMuc, taoNguonDongMuc, urlDongMuc } from './cac-lop.ts';
 import { GhiChuDuLieu } from './ghi-chu.ts';
+import { doDocDacTrung, khoangHieuLuc, type DiaHinhKhungNhin } from './nguong-dong-muc.ts';
 import './lop.css';
 
-/** Chờ địa hình tối đa chừng này rồi vẫn bật đồng mức (mạng chậm/không có ô DEM). */
-const CHO_DIA_HINH_TOI_DA_MS = 15_000;
+/** Lưới điểm đo độ dốc trên khung nhìn (N × N điểm). */
+const SO_DIEM_DO_DOC = 7;
+/** Bước đo độ dốc tại mỗi điểm (m): ~3 điểm ảnh DEM z12, đủ thấy sườn dốc thật mà không bị nhiễu. */
+const BUOC_DO_DOC_M = 60;
+/** Chờ bản đồ đứng yên chừng này rồi mới đo lại độ dốc (tránh đo liên tục khi đang kéo). */
+const CHO_DUNG_YEN_MS = 400;
+
+/** Địa hình khung nhìn đang dùng để tính khoảng đồng mức (null = chưa đo). */
+let diaHinhHienTai: DiaHinhKhungNhin | null = null;
+const dsNgheDongMuc = new Set<() => void>();
+
+/** Khoảng đường con (m) đang vẽ ở tâm bản đồ, đã tính cả độ dốc (cho nút/nhãn giao diện). */
+export function khoangDangVe(map: BanDo): number | null {
+  return khoangHieuLuc(layTrangThai().khoangDongMuc, map.getZoom(), diaHinhHienTai);
+}
+
+/** Nghe khi khoảng đồng mức có thể đã đổi (đo lại độ dốc, đổi lựa chọn); trả hàm huỷ. */
+export function theoDoiDongMuc(f: () => void): () => void {
+  dsNgheDongMuc.add(f);
+  return () => dsNgheDongMuc.delete(f);
+}
 
 export function khoiTaoLop(map: BanDo): void {
   map.addControl(new GhiChuDuLieu(), 'bottom-right');
-  khiDiaHinhDaTai(map, () => themDongMuc(map));
+  khiDiaHinhDaTai(map, async () => {
+    diaHinhHienTai = await doDiaHinh(map);
+    themDongMuc(map);
+    let hen: ReturnType<typeof setTimeout> | undefined;
+    map.on('moveend', () => {
+      clearTimeout(hen);
+      hen = setTimeout(() => void capNhatDoDoc(map), CHO_DUNG_YEN_MS);
+    });
+  });
 }
 
 export function apDungLop(map: BanDo, moi: TrangThai, cu: TrangThai | null): void {
   const doi = (k: keyof TrangThai) => !cu || cu[k] !== moi[k];
   if (doi('duong')) hien(map, ['duong', 'duong-ten'], moi.duong);
-  if (doi('khoiNha') || doi('cheDo')) hien(map, ['khoi-nha'], moi.khoiNha && moi.cheDo === '3d');
+  if (doi('duong')) hien(map, ['duong-cau'], moi.duong);
+  if (doi('khoiNha') || doi('cheDo') || doi('phongDai')) hien(map, ['khoi-nha'], hienKhoiNha(moi));
   if (doi('veTinh')) apDungTheoAnh(map, moi.veTinh);
-  if (doi('khoangDongMuc') && cu) {
-    const nguon = map.getSource<VectorTileSource>(ID_NGUON.dongMuc);
-    nguon?.setTiles([urlDongMuc(moi.khoangDongMuc)]);
-  }
+  if (doi('khoangDongMuc') && cu) datNguongDongMuc(map);
+}
+
+/** Cập nhật URL ô đồng mức theo lựa chọn + độ dốc hiện tại; chỉ tải lại khi ngưỡng thật sự đổi. */
+function datNguongDongMuc(map: BanDo) {
+  const nguon = map.getSource<VectorTileSource>(ID_NGUON.dongMuc);
+  const url = urlDongMuc(layTrangThai().khoangDongMuc, diaHinhHienTai);
+  if (nguon && nguon.tiles?.[0] !== url) nguon.setTiles([url]);
+  for (const f of dsNgheDongMuc) f();
+}
+
+async function capNhatDoDoc(map: BanDo) {
+  diaHinhHienTai = await doDiaHinh(map);
+  datNguongDongMuc(map);
+}
+
+/**
+ * Đo độ dốc đặc trưng của vùng đang xem (phần nhìn thẳng từ trên xuống quanh tâm): lưới N × N điểm, mỗi điểm
+ * đọc 3 cao độ cách nhau BUOC_DO_DOC_M để có độ dốc; lấy phân vị 80. Đọc từ ô DEM gốc (thường đã có trong bộ đệm).
+ */
+async function doDiaHinh(map: BanDo): Promise<DiaHinhKhungNhin> {
+  const tam = map.getCenter();
+  const { clientWidth: rong, clientHeight: cao } = map.getContainer();
+  const metDo = 2 * Math.PI * 6_378_137 * Math.cos((tam.lat * Math.PI) / 180) / 360; // mét / độ kinh
+  const mpp = (40_075_016.686 * Math.cos((tam.lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
+  const dLng = BUOC_DO_DOC_M / metDo;
+  const dLat = BUOC_DO_DOC_M / 110_574;
+  const viec: Promise<number>[] = [];
+  for (let i = 0; i < SO_DIEM_DO_DOC; i++)
+    for (let j = 0; j < SO_DIEM_DO_DOC; j++) {
+      const lng = tam.lng + (((i + 0.5) / SO_DIEM_DO_DOC - 0.5) * rong * mpp) / metDo;
+      const lat = tam.lat + (((j + 0.5) / SO_DIEM_DO_DOC - 0.5) * cao * mpp) / 110_574;
+      viec.push(
+        Promise.all([docCaoDo(lng, lat), docCaoDo(lng + dLng, lat), docCaoDo(lng, lat + dLat)]).then(([a, x, y]) =>
+          a && x && y ? Math.hypot(x.caoDo - a.caoDo, y.caoDo - a.caoDo) / BUOC_DO_DOC_M : NaN,
+        ),
+      );
+    }
+  const cacDoDoc = await Promise.all(viec);
+  return { doDoc: doDocDacTrung(cacDoDoc), viDo: tam.lat, cachToiThieuPx: docTokenSo('--ban-do-cach-dong-muc-toi-thieu') };
 }
 
 function hien(map: BanDo, ids: IdLop[], bat: boolean) {
@@ -49,7 +116,6 @@ function khiDiaHinhDaTai(map: BanDo, f: () => void) {
     xong = true;
     map.off('sourcedata', kiem);
     map.off('idle', chay);
-    clearTimeout(hen);
     f();
   };
   const kiem = (e: MapSourceDataEvent) => {
@@ -60,19 +126,21 @@ function khiDiaHinhDaTai(map: BanDo, f: () => void) {
     if (can.length && can.every((id) => coO.has(id) && map.isSourceLoaded(id))) chay();
   };
   map.on('sourcedata', kiem);
-  map.on('idle', chay); // 2D tắt đổ bóng: không có ô DEM nào để chờ
-  const hen = setTimeout(chay, CHO_DIA_HINH_TOI_DA_MS);
+  // 2D tắt đổ bóng: không có ô DEM nào để chờ → đợi bản đồ đứng yên. Không đặt hẹn giờ cứng: hẹn giờ có thể
+  // bật đồng mức khi ô DEM còn đang tải trên mạng chậm, đúng lúc cần tránh tranh CPU nhất.
+  map.on('idle', chay);
 }
 
 function themDongMuc(map: BanDo) {
   if (map.getSource(ID_NGUON.dongMuc)) return;
   const tt = layTrangThai();
-  map.addSource(ID_NGUON.dongMuc, taoNguonDongMuc(tt.khoangDongMuc));
+  map.addSource(ID_NGUON.dongMuc, taoNguonDongMuc(tt.khoangDongMuc, diaHinhHienTai));
   for (const lop of taoLopDongMuc()) {
     lop.layout = { ...lop.layout, visibility: tt.dongMuc ? 'visible' : 'none' };
     map.addLayer(lop, lopNgayTren(map, lop.id as IdLop));
   }
   apDungTheoAnh(map, tt.veTinh);
+  for (const f of dsNgheDongMuc) f();
 }
 
 /** Id lớp đang có trên bản đồ nằm ngay trên `id` theo THU_TU_LOP (để addLayer chèn trước nó). */

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { khoangHieuLuc, nguongDongMuc } from './nguong-dong-muc.ts';
+import { doDocDacTrung, khoangHieuLuc, metMoiDiemAnh, nguongDongMuc } from './nguong-dong-muc.ts';
 
 test('tự động: giữ bảng gốc, đường cái = 5 × đường con', () => {
   assert.deepEqual(nguongDongMuc('tu-dong'), {
@@ -33,4 +33,30 @@ test('khoảng đang hiện theo zoom bản đồ', () => {
   assert.equal(khoangHieuLuc(5, 12.5), 20);
   assert.equal(khoangHieuLuc(5, 13), 5);
   assert.equal(khoangHieuLuc(50, 9), 50);
+});
+
+test('núi dốc: khoảng tự giãn để hai đường cách nhau ≥ 5 px', () => {
+  const nui = { doDoc: 0.84, viDo: 22.3, cachToiThieuPx: 5 }; // sườn ~40° ở Fansipan
+  assert.deepEqual(nguongDongMuc('tu-dong', nui), {
+    9: [500, 2500],
+    11: [200, 1000],
+    12: [100, 500],
+    13: [50, 250],
+    14: [20, 100],
+  });
+  assert.equal(khoangHieuLuc('tu-dong', 13.5, nui), 50);
+  // Chọn tay 5 m ở núi dốc: phóng to tới zoom 14 vẫn tạm 20 m.
+  assert.equal(khoangHieuLuc(5, 14.2, nui), 20);
+});
+
+test('đồng bằng: độ dốc nhỏ không đổi bảng theo zoom', () => {
+  const phang = { doDoc: 0.01, viDo: 10, cachToiThieuPx: 5 };
+  assert.deepEqual(nguongDongMuc('tu-dong', phang), nguongDongMuc('tu-dong'));
+  assert.deepEqual(nguongDongMuc(10, phang), nguongDongMuc(10));
+});
+
+test('độ dốc đặc trưng = phân vị 80, bỏ giá trị lỗi', () => {
+  assert.equal(doDocDacTrung([]), 0);
+  assert.equal(doDocDacTrung([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, NaN, -1]), 0.9);
+  assert.ok(Math.abs(metMoiDiemAnh(0, 0) - 78271.5) < 1);
 });

@@ -117,3 +117,7 @@ cùng máy, chạy liền nhau: "trước" = bản `main` (fafd4d5), "sau" = nh�
 
 Từng lần (dùng được): trước 16,7 · 16,2 · 16,0 · 15,7 · 15,0 · 18,2 s; sau 11,2 · 10,0 · 12,1 · 10,5 · 10,4 · 10,5 s.
 Đánh đổi: đường đồng mức hiện muộn hơn địa hình vài giây (trên máy thật có GPU khoảng cách này ngắn hơn).
+
+Vòng 1 sửa lỗi (bỏ hẹn giờ 15 s, đo độ dốc khung nhìn trước khi thêm đồng mức), đo lại `SO_LAN=3`: dùng được trung vị
+**10,2 s** (không hồi quy). Lưu ý: mốc "xong" (sự kiện `idle` đầu tiên) nay bắn **trước** khi nguồn đồng mức được thêm,
+nên con số "xong" của nhánh P3 không còn tính phần đồng mức; không so trực tiếp với cột "xong" của bản cũ.

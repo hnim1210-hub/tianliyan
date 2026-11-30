@@ -34,7 +34,20 @@
 Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" và nhắn GM (send_message, session_id "@parent").
 
 ## Trạng thái
-**ĐÃ XONG – chờ GM chấm** (30/11/2026).
+**ĐÃ XONG VÒNG 1 – chờ GM chấm lại** (30/11/2026).
+
+### Sửa lỗi vòng 1 (GM chấm trên 99d26cc)
+| # | Lỗi | Đã sửa | Kiểm |
+|---|---|---|---|
+| 1 | Khóa Esri có thể lộ ở console qua `AJAXError(r.url)` | Lỗi ô dùng URL đã bỏ `token` (`boKhoa`), không kèm nội dung phản hồi | `thu-du-phong-esri.mjs` thêm ca E (403) + bắt console (chữ và đối tượng lỗi): 5/5 ĐẠT, 0 dòng lộ khóa. Ghi chú: dòng "Failed to load resource" do **trình duyệt** tự ghi URL tài nguyên lỗi, mã trang không chặn được (khóa vốn nằm trong JS build, an toàn nhờ giới hạn tên miền + quyền) nên không tính. Trên Chromium không giao diện, bản cũ không tái hiện được dòng lỗi MapLibre in khóa |
+| 2 | Cầu bị lớp nước che; hầm vẽ như phần nổi | Tách lớp `duong-cau` (brunnel=bridge) nằm trên nước; đoạn hầm/cống của đường và sông suối vẽ mờ (`--ban-do-do-mo-ham` 0,35) | Ảnh Long Biên – Chương Dương: cầu hiện trên sông |
+| 3 | Biển và sông vùng gần cùng màu | `--ban-do-nuoc-bien` #7aaed6 → #2f6aa3 (xanh đậm) | Ảnh Hội An: biển tách rõ khỏi sông, đầm |
+| 4 | Đồng mức quá dày ở núi dốc; nút báo khác tiền cảnh; hẹn giờ 15 s | Khoảng tự giãn theo **độ dốc** khung nhìn (lưới 7×7 điểm, mỗi điểm đo dốc qua 60 m, lấy phân vị 80) để 2 đường liền kề cách ≥ 5 px ở mỗi zoom ô (áp cho cả tiền cảnh); đo lại sau khi bản đồ đứng yên 400 ms, chỉ tải lại ô khi ngưỡng đổi. Nút ghi "(tâm: … m)". **Bỏ hẹn giờ 15 s** (Codex đúng: có thể bật đồng mức khi ô DEM còn chờ); chỉ còn điều kiện ô DEM tải xong hoặc `idle` | Test mới (15/15). Fansipan z13,5: tự động → 50 m, đọc được; ĐBSCL vẫn 5–10 m. Dùng được 10,2 s (không hồi quy) |
+| 5 | Đường nhỏ cùng tông nâu với đồng mức | `--ban-do-duong-nho` #9c9285 → #8b8fa0 (xám xanh) | Ảnh Đà Lạt 2D tách bạch |
+| 6 | Khối nhà nửa chìm ở sườn dốc khi ×3 | **Đề xuất (chờ GM duyệt):** ẩn khối nhà khi phóng đại > ×1,5 (`PHONG_DAI_TOI_DA_KHOI_NHA`), ghi chú dữ liệu báo "Khối nhà tạm ẩn khi phóng đại chiều cao trên ×1.5." | Ảnh Fansipan ×3 có dòng ghi chú; Hà Nội ×1,5 vẫn có nhà |
+| 7 | Số viết thẳng | Token mới: `--ban-do-khoang-nhan-dong-muc` 320px, `--ban-do-goc-cong-nhan-toi-da` 45deg (dùng cho nhãn đồng mức và tên đường), `--ban-do-cach-dong-muc-toi-thieu` 5px, `--ban-do-do-mo-ham` | Grep B13 rỗng |
+
+Ảnh docs/anh/ chụp lại bằng bản này. kiem-bo-cuc 0 lỗi.
 
 ### Việc thêm từ GM (30/11/2026, đã xong)
 - Thông báo vệ tinh bỏ chữ kỹ thuật: "Đang dùng ảnh vệ tinh dự phòng (độ nét thấp hơn)." (thiếu khóa);
@@ -90,6 +103,8 @@ Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ
 - Container không có khóa Esri → ảnh chụp dùng EOX (tối đa z15, mờ ở Hà Nội z16). Bản Pages có khóa sẽ dùng Esri.
 
 ## Bài học
+- Bảng khoảng đồng mức chỉ theo zoom không đủ: núi dốc và đồng bằng cần khoảng khác nhau ở cùng zoom → tính theo độ dốc thực.
+- Bài thử "không lộ khóa" phải bắt cả **đối tượng lỗi** trong console (không chỉ chữ), và tách dòng do trình duyệt tự ghi.
 - `text-max-angle` nhỏ (25°) làm nhãn đồng mức gần như biến mất khi nghiêng mạnh ở 3D (góc cong trên màn hình lớn) → đo bằng
   `queryRenderedFeatures` đếm nhãn trước khi chọn giá trị.
 - Lớp ẩn (`visibility: none`) không làm nguồn tải ô (MapLibre chỉ tải nguồn có lớp đang hiện) → khối nhà ở 2D không tốn mạng.

@@ -147,10 +147,22 @@ async function taiOEsri(thamSo: { url: string }, huy: AbortController) {
   // thành công khi đúng là ảnh (content-type image/*).
   const laAnh = r.ok && /^image\//i.test(r.headers.get('content-type') ?? '');
   ghiKetQuaEsri(laAnh);
-  if (!r.ok) throw new maplibregl.AJAXError(r.status, r.statusText, r.url, await r.blob());
+  // Không đưa URL thật vào lỗi: URL có ?token=… và MapLibre in lỗi ô ra console.
+  if (!r.ok) throw new maplibregl.AJAXError(r.status, r.statusText, boKhoa(r.url), new Blob());
   if (!laAnh) throw new Error(`Ô ảnh Esri không phải ảnh (${r.headers.get('content-type') ?? 'không rõ loại'})`);
   // Giữ thông tin bộ đệm HTTP của ô để MapLibre biết khi nào ô hết hạn.
   return { data: await r.arrayBuffer(), cacheControl: r.headers.get('cache-control'), expires: r.headers.get('expires') };
+}
+
+/** Bỏ tham số token khỏi URL (để ghi lỗi/nhật ký không lộ khóa). */
+function boKhoa(url: string): string {
+  try {
+    const u = new URL(url);
+    u.searchParams.delete('token');
+    return u.toString();
+  } catch {
+    return '(url ô Esri)';
+  }
 }
 
 /** Chèn (hoặc thay) nguồn + lớp ảnh vệ tinh, đúng vị trí trong THU_TU_LOP. */
