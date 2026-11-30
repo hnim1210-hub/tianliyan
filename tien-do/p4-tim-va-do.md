@@ -75,6 +75,16 @@ Lưu ý cho GM:
 - `map.transform` không có ở bản MapLibre 6.18 chạy thật; thuật toán chọn điểm dùng `map.getBearing()` thay vì vị trí camera.
 - Ảnh mới: `docs/anh/o-cao-do-nut-dong.png`.
 
+## Việc 7: nút định vị "vị trí của tôi" (GM giao thêm 30/11/2026)
+Trạng thái: **ĐÃ XONG VÒNG 1 + ĐỊNH VỊ – chờ GM chấm vòng 2**. `npm test` 46/46; `node scripts/kiem-dinh-vi.mjs`: 15 kiểm, **0 lỗi** (Playwright `geolocation` + `permissions`).
+- `src/tim-kiem/dinh-vi.ts`: dùng `GeolocateControl` của MapLibre (nút 44 px, chấm vị trí, vòng sai số, bay về vị trí, zoom tối đa 16), đặt `top-right` ngay dưới nhóm nút zoom/la bàn; định vị một lần mỗi lần bấm (`trackUserLocation: false`, không giữ GPS chạy nền → tiết kiệm pin). Hạn giờ 15 s.
+- `src/tim-kiem/dinh-vi-chu.ts` (+test): câu lỗi tiếng Việt theo mã (1 từ chối quyền · 2 không có vị trí/GPS · 3 hết giờ) và dòng sai số (luôn hiện "±N m"; > 100 m thì cảnh báo "có thể chỉ định vị bằng WiFi/mạng di động, không có GPS, chỉ mang tính tham khảo").
+- Có vị trí → ô cao độ tự hiện cao độ + tọa độ + sai số (nhãn "Cao độ tại vị trí của tôi"). Chạm vào chấm vị trí → hiện lại đúng cao độ của vị trí đó (không đọc điểm lệch theo ngón tay), không đặt dấu điểm thứ hai.
+- Quyền đã bị chặn sẵn: MapLibre mặc định **khoá nút** với nhãn tiếng Anh "Location not available" (bấm không thấy gì). P4 dịch nhãn sang tiếng Việt, mở khoá nút, và khi bấm thì báo "Bạn đã từ chối quyền vị trí…" kèm cách bật lại (theo dõi trạng thái quyền, tự cập nhật khi người dùng đổi).
+- Kiểm bố cục 375/768/1280 px: nút không chồng lấn nút/ô khác, không tràn, nằm trong màn.
+- Chấm vị trí dùng màu mặc định của MapLibre (xanh), chưa có token màu riêng cho "vị trí của tôi" trong `token.css` (P2 sở hữu); nếu muốn đồng bộ bộ thiết kế, nhờ P2 thêm token.
+- Cũng đã ghi vào `docs/hop-dong-tich-hop.md` mục 5: P4 bọc `taoBoDocCaoDo` + `nguonDem` (điều kiện P5 phải giữ khi đổi nguồn DEM sang FABDEM).
+
 ## Quyết định đã chốt
 - Tọa độ không chữ hướng: luôn vĩ trước kinh sau; dấu phẩy thập phân chỉ hiểu khi phân tách bằng `;` hoặc khoảng trắng/", ".
 - Giới hạn vĩ độ lấy `VI_DO_TOI_DA` (85,05°) của hàm cao độ chung, không phải 90°, vì bản đồ và DEM không phủ cực.

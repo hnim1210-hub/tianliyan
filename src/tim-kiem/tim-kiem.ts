@@ -3,6 +3,8 @@ import * as maplibregl from 'maplibre-gl';
 import type { Map as BanDo } from 'maplibre-gl';
 import { docTokenSo } from '../giao-dien/token.ts';
 import { khoiTaoCaoDoDiem } from './cao-do-diem.ts';
+import { khoiTaoDinhVi } from './dinh-vi.ts';
+import { chuSaiSo, NHAN_DINH_VI, TEN_NUT_DINH_VI } from './dinh-vi-chu.ts';
 import { LoiTimKiem, timTheoTen, type DiaDiem } from './nominatim.ts';
 import { dinhDangToaDo, phanTichToaDo } from './toa-do.ts';
 import './tim-kiem.css';
@@ -53,9 +55,23 @@ export function khoiTaoTimKiem(map: BanDo): void {
 
   // Một dấu duy nhất đánh dấu điểm đang chọn (kết quả tìm kiếm hoặc điểm vừa chạm).
   const dau = new maplibregl.Marker({ element: tao('div', 'tk-dau'), anchor: 'center' });
+  const dinhVi = khoiTaoDinhVi(map, {
+    khiCoViTri: (v) => {
+      dau.remove(); // chấm vị trí đã là dấu; bỏ dấu điểm cũ để không có hai dấu
+      caoDo.chon(v.lng, v.lat, { nhan: NHAN_DINH_VI, ghiChu: chuSaiSo(v.saiSoM), khongDatDau: true });
+    },
+    khiLoi: (chu) => caoDo.baoTin(TEN_NUT_DINH_VI, chu, true),
+  });
   const caoDo = khoiTaoCaoDoDiem(map, oCaoDo, {
     khiChon: (lng, lat) => dau.setLngLat([lng, lat]).addTo(map),
     khiDong: () => dau.remove(),
+    // Chạm vào chấm vị trí của tôi: hiện cao độ của chính vị trí đó (kèm sai số), không phải điểm chạm lệch vài điểm ảnh.
+    chanChon: (e) => {
+      const v = dinhVi.viTri();
+      if (!v || !dinhVi.chamVaoChamViTri(e)) return false;
+      caoDo.chon(v.lng, v.lat, { nhan: NHAN_DINH_VI, ghiChu: chuSaiSo(v.saiSoM), khongDatDau: true });
+      return true;
+    },
   });
 
   function hienTin(chu: string | null, loi = false) {

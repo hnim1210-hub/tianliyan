@@ -51,11 +51,28 @@ export interface TuyChonCaoDo {
   khiChon?: (lng: number, lat: number) => void;
   /** Gọi khi người dùng đóng ô cao độ (nơi khác bỏ dấu điểm). */
   khiDong?: () => void;
+  /**
+   * Cho nơi khác xử lý một cú chạm/nhấp trước (ví dụ chạm vào chấm "vị trí của tôi"): trả true nếu đã xử lý
+   * thì ô cao độ không chọn điểm theo cú chạm đó nữa.
+   */
+  chanChon?: (e: MapMouseEvent) => boolean;
+}
+
+/** Tuỳ chỉnh một lần chọn điểm. */
+export interface TuyChonChon {
+  /** Nhãn ô cao độ (mặc định "Cao độ tại điểm đã chọn"). */
+  nhan?: string;
+  /** Dòng ghi chú phụ dưới số (ví dụ độ chính xác định vị). */
+  ghiChu?: string;
+  /** Không đặt dấu điểm (chấm vị trí đã tự là dấu). */
+  khongDatDau?: boolean;
 }
 
 export interface DieuKhienCaoDo {
   /** Chọn một điểm (ví dụ kết quả tìm kiếm): hiện "đang đọc…", đọc cao độ, đặt dấu. */
-  chon(lng: number, lat: number): void;
+  chon(lng: number, lat: number, tuyChon?: TuyChonChon): void;
+  /** Hiện một thông báo trong ô (ví dụ lỗi định vị) thay cho số cao độ; `loi` = chữ báo lỗi. */
+  baoTin(nhan: string, chu: string, loi?: boolean): void;
   /** Ẩn ô cao độ và bỏ điểm đã chọn (khi bắt đầu tìm kiếm mới). */
   xoa(): void;
 }
@@ -87,9 +104,10 @@ export function khoiTaoCaoDoDiem(map: BanDo, o: HTMLElement, tuyChon: TuyChonCao
 
   let daDong = false; // người dùng đã đóng: rê chuột không tự mở lại, chỉ chọn điểm mới mới mở
 
-  const hien = (kq: KetQuaDoc, lng: number, lat: number, nguon: NguonDoc, canhBao?: string) => {
+  const hien = (kq: KetQuaDoc, lng: number, lat: number, nguon: NguonDoc, meta?: TuyChonChon) => {
     if (daDong && nguon === 'con-tro') return;
-    nhan.textContent = nguon === 'con-tro' ? 'Cao độ tại con trỏ' : 'Cao độ tại điểm đã chọn';
+    const canhBao = meta?.ghiChu;
+    nhan.textContent = nguon === 'con-tro' ? 'Cao độ tại con trỏ' : (meta?.nhan ?? 'Cao độ tại điểm đã chọn');
     than.replaceChildren();
     if (kq.kieu === 'ok') {
       const so = tao('strong', undefined, dinhDangSoCaoDo(kq.kq.caoDo));
@@ -108,30 +126,38 @@ export function khoiTaoCaoDoDiem(map: BanDo, o: HTMLElement, tuyChon: TuyChonCao
     o.hidden = false;
   };
 
-  const canhBaoMoHo = new Map<string, string>(); // khoá "lng,lat" → cảnh báo cho lần đọc điểm chọn
+  const metaChon = new Map<string, TuyChonChon>(); // khoá "lng,lat" → nhãn/ghi chú cho lần đọc điểm chọn
   const doc = tuyChon.doc ?? docChiTiet;
   const doMoiNhat = taoBoDocMoiNhat(doc, (kq, lng, lat, nguon) => {
     const k = `${lng},${lat}`;
-    hien(kq, lng, lat, nguon, canhBaoMoHo.get(k));
-    canhBaoMoHo.delete(k);
+    hien(kq, lng, lat, nguon, metaChon.get(k));
+    if (nguon === 'diem-chon') metaChon.delete(k);
   });
 
-  function chon(lng: number, lat: number, canhBao?: string) {
+  function chon(lng: number, lat: number, tc: TuyChonChon = {}) {
     daDong = false;
-    nhan.textContent = 'Cao độ tại điểm đã chọn';
+    nhan.textContent = tc.nhan ?? 'Cao độ tại điểm đã chọn';
     than.textContent = 'Đang đọc cao độ…';
     delete o.dataset.lng;
     o.hidden = false;
-    canhBaoMoHo.clear();
-    if (canhBao) canhBaoMoHo.set(`${lng},${lat}`, canhBao);
-    tuyChon.khiChon?.(lng, lat);
+    metaChon.clear();
+    metaChon.set(`${lng},${lat}`, tc);
+    if (!tc.khongDatDau) tuyChon.khiChon?.(lng, lat);
     void doMoiNhat(lng, lat, 'diem-chon');
+  }
+
+  function baoTin(nhanMoi: string, chu: string, loi = false) {
+    daDong = false;
+    nhan.textContent = nhanMoi;
+    than.replaceChildren(tao('span', loi ? 'chu-loi' : undefined, chu));
+    delete o.dataset.lng;
+    o.hidden = false;
   }
 
   function xoa() {
     o.hidden = true;
     delete o.dataset.lng;
-    canhBaoMoHo.clear();
+    metaChon.clear();
     tuyChon.khiDong?.();
   }
 
@@ -148,17 +174,16 @@ export function khoiTaoCaoDoDiem(map: BanDo, o: HTMLElement, tuyChon: TuyChonCao
   });
 
   map.on('click', (e: MapMouseEvent) => {
+    if (tuyChon.chanChon?.(e)) return;
     const { diem, moHo } = chonDiemChamTrenBanDo(map, e);
-    chon(
-      diem.lng,
-      diem.lat,
-      moHo
+    chon(diem.lng, diem.lat, {
+      ghiChu: moHo
         ? 'Chạm sát đường chân núi (3D) nên đã lấy điểm gần hơn. Chuyển sang 2D hoặc giảm độ nghiêng để chọn chính xác.'
         : undefined,
-    );
+    });
   });
 
-  return { chon: (lng, lat) => chon(lng, lat), xoa };
+  return { chon, baoTin, xoa };
 }
 
 /** Dò vòng điểm quanh chỗ chạm bằng cách "bắn tia" qua bản đồ (có tính địa hình 3D) rồi chọn điểm hợp lý. */
