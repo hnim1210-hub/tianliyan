@@ -1,6 +1,6 @@
 // Kiểm bố cục (B9, P2). Ma trận: 8 khung nhìn (375–1280 px, dọc + ngang) × sáng/tối × 2D/3D × ghi nguồn đóng/mở.
 // Mỗi ô ma trận phải: 0 chồng lấn giữa các khối giao diện, 0 khối ra ngoài màn, 0 tràn ngang,
-// 0 phần tử bấm được nhỏ hơn 44 × 44 px; và đổi 2D ↔ 3D không làm nút trên thanh công cụ xê dịch.
+// 0 phần tử bấm được nhỏ hơn 44 × 44 px, chữ tương phản ≥ 4,5; nút "Công cụ" chỉ ở màn nhỏ; và đổi 2D ↔ 3D không làm nút trên thanh công cụ xê dịch.
 // Khe P4 (#khe-tim-kiem, #khe-cao-do) đang rỗng thì được lấp nội dung giả cỡ tối đa để kiểm trường hợp xấu nhất;
 // thông báo (#thong-bao) được bật với câu dài.
 // Chạy: npm run build && node scripts/kiem-bo-cuc.mjs
@@ -22,6 +22,11 @@ for (const [w, h] of KHUNG) {
   await p.waitForTimeout(1500);
   // Màn nhỏ có nút "Công cụ": kiểm cả lúc thu gọn và lúc mở.
   const coNutGon = await p.isVisible('[data-id=cong-cu]');
+  // Nút "Công cụ" chỉ được có ở màn nhỏ (rộng ≤ 640 hoặc cao ≤ 500 px).
+  if (coNutGon !== (w <= 640 || h <= 500)) {
+    loiTong++;
+    console.log(`${w}x${h}: LỖI nút "Công cụ" ${coNutGon ? 'hiện ở màn lớn' : 'không hiện ở màn nhỏ'}`);
+  }
   await p.evaluate(() => {
     const kt = document.getElementById('khe-tim-kiem');
     if (!kt.children.length)
@@ -87,15 +92,36 @@ for (const [w, h] of KHUNG) {
             .map((e) => [e, e.getBoundingClientRect()])
             .filter(([, v]) => v.width > 0 && (v.width < 43.5 || v.height < 43.5))
             .map(([e, v]) => `${e.dataset.id || e.className || e.textContent.trim().slice(0, 12)} ${Math.round(v.width)}x${Math.round(v.height)}`);
+          // Độ tương phản chữ/nền ≥ 4,5 (WCAG AA) cho chữ giao diện và chữ ghi nguồn.
+          const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+          const nenThat = (e) => {
+            for (let x = e; x; x = x.parentElement) {
+              const c = rgb(getComputedStyle(x).backgroundColor);
+              if (c.length === 3 || c[3] > 0.9) return c;
+            }
+            return [255, 255, 255];
+          };
+          const sang = ([r, g, b]) => {
+            const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+            return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+          };
+          const tuongPhan = [...document.querySelectorAll('.nut, .thanh-truot span, .thanh-truot output, #thong-bao, #phien-ban, .maplibregl-ctrl-scale, .maplibregl-ctrl-attrib-inner, .maplibregl-ctrl-attrib-inner a')]
+            .filter((e) => e.offsetParent !== null && e.textContent.trim() && !e.closest('.bi-khoa'))
+            .map((e) => {
+              const a = sang(rgb(getComputedStyle(e).color)), c = sang(nenThat(e));
+              return [e, (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05)];
+            })
+            .filter(([, t]) => t < 4.5)
+            .map(([e, t]) => `${e.dataset.id || e.id || e.className} ${t.toFixed(1)}`);
           const tran = document.documentElement.scrollWidth > innerWidth || document.body.scrollWidth > innerWidth;
-          return { cham, ngoai, nho, tran, thongBao: !!r['thong-bao'] };
+          return { cham, ngoai, nho, tran, tuongPhan, thongBao: !!r['thong-bao'] };
         });
-        const loi = kq.cham.length + kq.ngoai.length + kq.nho.length + (kq.tran ? 1 : 0);
+        const loi = kq.cham.length + kq.ngoai.length + kq.nho.length + kq.tuongPhan.length + (kq.tran ? 1 : 0);
         loiTong += loi;
         soO++;
         console.log(
           `${w}x${h} công cụ ${congCuThat} ${mau} ${cheDo} ghi nguồn ${ghiNguon}: ${loi ? 'LỖI' : 'ok'}` +
-            (loi ? ` chồng=[${kq.cham}] ngoài=[${kq.ngoai}] nhỏ=[${kq.nho}] tràn=${kq.tran}` : '') +
+            (loi ? ` chồng=[${kq.cham}] ngoài=[${kq.ngoai}] nhỏ=[${kq.nho}] tương phản<4,5=[${kq.tuongPhan}] tràn=${kq.tran}` : '') +
             ` thông báo hiện=${kq.thongBao}`,
         );
       }

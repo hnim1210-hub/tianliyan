@@ -13,7 +13,7 @@
 | Thư viện | `maplibre-gl` 6.18.0, `maplibre-contour` 0.2.0 (khóa cứng, không dùng `^`) |
 | Công cụ | Vite 8.3.8, TypeScript 7.0.2, Node 22; test bằng `node --test` (không cần thư viện test) |
 | Lệnh | `npm run dev` (5173) · `npm run build` (kiểm kiểu + dựng) · `npm run preview` (4173) · `npm test` |
-| Đo/chụp/kiểm | `npm run do-hieu-nang` · `node scripts/chup-anh.mjs` · `node scripts/kiem-bo-cuc.mjs` · `node scripts/thu-du-phong-esri.mjs` (cần `npm run build` trước) |
+| Đo/chụp/kiểm | `npm run do-hieu-nang` · `node scripts/chup-anh.mjs` · `node scripts/chup-giao-dien.mjs` · `node scripts/kiem-bo-cuc.mjs` · `node scripts/kiem-nho-trang-thai.mjs` · `node scripts/thu-du-phong-esri.mjs` (cần `npm run build` trước) |
 | Triển khai | `.github/workflows/trien-khai.yml`: mọi lần push → test + build + kiểm tra khóa Esri (chỉ cảnh báo); `main` đổi → GitHub Pages |
 | Đường dẫn gốc | `base: '/tianliyan/'` → `https://hnim1210-hub.github.io/tianliyan/` |
 | Mã commit | Hằng `__MA_COMMIT__` (7 ký tự) gắn lúc build, hiện ở góc trái dưới |
@@ -31,14 +31,17 @@ src/
   cao-do/                 nguồn DEM dùng chung + hàm đọc cao độ          — P1 (P4 chỉ dùng)
   ban-do/tao-ban-do.ts    tạo bản đồ, nối trạng thái → bản đồ            — P1
   lop/                    nguồn + lớp: đổ bóng, đồng mức, nước, vệ tinh  — P3
-  giao-dien/              token.css, token.ts, giao-dien.css, thanh công cụ — P2
+  giao-dien/              token.css, token.ts, giao-dien.css, thanh-cong-cu.ts, chi-bac.ts,
+                          chu-de.ts (sáng/tối), nho-trang-thai.ts (nhớ trạng thái) — P2
+public/                   manifest.webmanifest, sw.js, biểu tượng (PWA, P2)
   tim-kiem/               (chưa có) tìm địa điểm, hiện cao độ tại điểm   — P4
 scripts/                  đo hiệu năng, chụp ảnh, kiểm tra khóa Esri
 docs/                     tài liệu, ảnh chụp (docs/anh/)
 ```
 
-`src/giao-dien/thanh-cong-cu.ts` là **thanh công cụ tạm** của P1 để thử chức năng; P2 được thay toàn bộ,
-miễn là chỉ đổi trạng thái qua `datTrangThai()`.
+`src/giao-dien/thanh-cong-cu.ts` là thanh công cụ chính thức (P2, thay thanh tạm của P1); chỉ đổi trạng thái qua
+`datTrangThai()`. Thứ tự khởi động trong `main.ts`: `khoiPhucTrangThai()` → `apDungGiaoDien()` → `taoBanDo()` →
+`batDauNho()` → thêm `ChiBac` → `taoThanhCongCu()` (trạng thái đã nhớ phải nạp **trước** khi tạo bản đồ).
 
 ## 3. Nguồn dữ liệu (`src/cau-hinh/nguon.ts`)
 
@@ -127,6 +130,7 @@ interface TrangThai {
   veTinh: boolean;          // mặc định false
   nguonVeTinh: 'esri' | 'eox'; // nguồn ảnh đang dùng thật (do lop/ve-tinh đặt)
   thongBao: string | null;  // thông báo ngắn cho người dùng
+  cheDoMau: 'tu-dong' | 'sang' | 'toi'; // giao diện sáng/tối, mặc định 'tu-dong' (P2 thêm)
 }
 layTrangThai(): Readonly<TrangThai>
 datTrangThai(thayDoi: Partial<TrangThai>): void   // chỉ báo người nghe khi có giá trị thực sự đổi
@@ -138,22 +142,38 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
 - Thêm trường mới (ví dụ khoảng cao đều đồng mức của P3, điểm đang chọn của P4): báo GM, thêm vào `TrangThai`
   kèm giá trị mặc định trong `TRANG_THAI_DAU`.
 - 2D: `setTerrain(null)`, `maxPitch = 0` (khóa nghiêng). 3D: terrain + `maxPitch = 85`, nghiêng/xoay bằng hai
-  ngón (mặc định của MapLibre), nút la bàn góc phải hiện độ nghiêng.
+  ngón (mặc định của MapLibre). Góc phải: nút zoom (la bàn sẵn của MapLibre đã tắt) + **mũi tên chỉ Bắc** của P2
+  (`chi-bac.ts`, chữ "B", xoay theo góc xoay bản đồ, bấm để xoay về Bắc và giữ nguyên góc nghiêng).
 - Vị trí bản đồ nằm trên URL (`#zoom/lat/lng/bearing/pitch`, `hash: true`).
+- **Nhớ trạng thái (N2, `nho-trang-thai.ts`):** localStorage khóa `tianliyan:trang-thai:v1` lưu `cheDo, phongDai, doBong,
+  dongMuc, nuoc, veTinh, cheDoMau` + vị trí (đủ 5 phần, luôn có góc nghiêng). Không lưu `nguonVeTinh`, `thongBao`.
+  Link có hash thì vị trí theo link; không hash thì về vị trí đã nhớ. Ở 3D mà link thiếu góc nghiêng → nghiêng 45°.
+  Trường mới của P3/P4 muốn được nhớ: thêm tên vào `TRUONG_NHO` (báo P2/GM).
 
 ## 8. Token thiết kế (`src/giao-dien/token.css`)
 
 - **Nơi duy nhất** được viết mã màu, cỡ chữ, khoảng cách (B13). CSS dùng `var(--ten)`; mã TS (style MapLibre)
   đọc bằng `docToken('--ten')` / `docTokenSo('--ten')` trong `src/giao-dien/token.ts` – thiếu token thì báo lỗi ngay.
 - Nhóm tên: `--mau-*` (màu giao diện), `--ban-do-*` (màu lớp bản đồ), `--phong-chu`, `--dong-chu`, `--co-chu-*`,
-  `--khoang-*`, `--nut-toi-thieu` (44 px), `--bo-goc`, `--vien-mong`, `--bong-noi`, `--rong-thanh-truot`, và hai
-  kích thước bố cục: `--le-phai-khu-tren` (chừa cột nút zoom/la bàn), `--rong-cot-trai` (chừa cột thước tỉ lệ + mã commit,
-  ghi nguồn không lấn vào).
-- P2 tiếp nhận: được đổi giá trị, thêm token, thêm chế độ tối (ghi đè biến trong `@media (prefers-color-scheme: dark)`
-  hoặc `[data-theme]`). Đổi màu `--ban-do-*` khi đang chạy thì phải dựng lại style lớp (chưa làm ở P1).
+  `--dam-chu-nut`, `--khoang-1..4`, `--nut-toi-thieu` (44 px), `--bo-goc(-lon)`, `--vien-*`, `--bong-noi`, `--vong-focus`,
+  `--mo-tat`, `--thoi-gian-chuyen`, `--co-bieu-tuong(-nho)`, `--dong-ghi-nguon`, `--bo-loc-bieu-tuong`, và kích thước
+  bố cục: `--le-phai-khu-tren` (chừa cột nút zoom/chỉ Bắc), `--rong-cot-trai` (chừa cột thước tỉ lệ + mã commit, ghi nguồn
+  không lấn vào), `--cao-khu-duoi` (màn nhỏ: khu trên không lấn xuống hàng dưới), `--rong-o-tim-kiem`, `--cao-ds-ket-qua` (P4).
+- **Sáng/tối (N1):** `chu-de.ts` đặt `html[data-giao-dien="sang"|"toi"]` theo `cheDoMau` (tự động = theo máy).
+  Khối `:root[data-giao-dien='toi']` chỉ ghi đè nhóm `--mau-*`. **Màu `--ban-do-*` không đổi theo giao diện** (bản đồ là dữ
+  liệu; đổi màu sẽ làm đọc sai thế đất, và đổi khi đang chạy phải dựng lại style lớp).
+- **Ngoại lệ B13 có chủ đích:** `public/bieu-tuong.svg` và `public/manifest.webmanifest` (tệp tĩnh, trình duyệt không đọc được
+  biến CSS) ghi thẳng mã màu, lấy đúng giá trị token. `index.html` có `<meta name="theme-color">` rỗng, JS điền từ token.
+- Điểm ngắt màn nhỏ (CSS không dùng được biến trong `@media`): `(max-width: 40em), (max-height: 31.25em)` = 640 / 500 px.
 - Kiểm B13: `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgba?\(|[0-9]+px" src --include=*.ts --include=*.css | grep -v token.css` phải rỗng.
-- Bố cục khung tạm: khu trên (thanh công cụ + thông báo ngay dưới) · cột phải trên (nút MapLibre) · cột trái dưới (thước
-  tỉ lệ, mã commit) · góc phải dưới (ghi nguồn, màn < 1024 px thì đóng về nút "i"). Kiểm: `scripts/kiem-bo-cuc.mjs`.
+- Bố cục: khu trên (tìm kiếm P4 · thanh công cụ · cao độ P4 · thông báo, xem mục 10) · cột phải trên (zoom + chỉ Bắc) ·
+  cột trái dưới (thước tỉ lệ, mã commit) · góc phải dưới (ghi nguồn, màn < 1024 px thì đóng về nút "i").
+- Màn nhỏ (≤ 640 px rộng hoặc ≤ 500 px cao): thanh công cụ thu về [Công cụ ▾] [2D|3D]; khu trên có trần chiều cao và
+  tự cuộn; "Công cụ" và ghi nguồn chỉ mở một cái một lúc.
+- Kiểm: `scripts/kiem-bo-cuc.mjs` (8 khung nhìn × sáng/tối × 2D/3D × ghi nguồn đóng/mở × công cụ gọn/mở: 0 chồng lấn,
+  0 ra ngoài màn, 0 tràn ngang, 0 phần tử bấm được < 44 px, tương phản chữ ≥ 4,5, không nhảy bố cục khi đổi 2D/3D).
+- **PWA (N3):** `public/sw.js` chỉ lưu tệp cùng tên miền (trang, JS, CSS, biểu tượng), kiểu "mạng trước"; ô bản đồ không lưu.
+  Chỉ đăng ký ở bản build.
 
 ## 9. Cửa kiểm thử
 

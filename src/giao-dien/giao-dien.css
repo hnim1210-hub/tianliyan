@@ -56,11 +56,11 @@ body {
   gap: var(--khoang-2);
 }
 /* Nút "Công cụ" chỉ có ở màn nhỏ (điện thoại dọc < 40em = 640 px, hoặc thấp < 31.25em = 500 px). */
-.nhom-thu-gon {
+.nhom.nhom-thu-gon {
   display: none;
 }
 @media (max-width: 40em), (max-height: 31.25em) {
-  .nhom-thu-gon {
+  .nhom.nhom-thu-gon {
     display: flex;
   }
   /* Màn nhỏ: khu trên không lấn xuống hàng dưới cùng (thước, mã commit, ghi nguồn); dài quá thì cuộn trong khu.
@@ -183,9 +183,9 @@ body {
 .nut:focus-visible,
 .o-nhap:focus-visible,
 .thanh-truot input:focus-visible,
-.maplibregl-ctrl button:focus-visible,
-.maplibregl-ctrl-attrib-button:focus-visible,
-.maplibregl-ctrl-attrib a:focus-visible {
+.maplibregl-ctrl.maplibregl-ctrl-group button:focus-visible,
+.maplibregl-ctrl.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button:focus-visible,
+.maplibregl-ctrl.maplibregl-ctrl-attrib a:focus-visible {
   outline: none;
   box-shadow: var(--vong-focus);
   position: relative;
@@ -334,7 +334,7 @@ body {
 .maplibregl-ctrl-attrib.maplibregl-compact::after {
   display: none;
 }
-.maplibregl-ctrl-attrib a {
+.maplibregl-ctrl.maplibregl-ctrl-attrib a {
   color: var(--mau-chu);
   text-decoration: underline;
   text-decoration-color: var(--mau-chu-phu);

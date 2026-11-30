@@ -1,3 +1,5 @@
+// CSS MapLibre nạp TRƯỚC để CSS giao diện (token) ghi đè được màu, bo góc, focus của nút sẵn.
+import 'maplibre-gl/dist/maplibre-gl.css';
 import './giao-dien/token.css';
 import './giao-dien/giao-dien.css';
 import { taoBanDo } from './ban-do/tao-ban-do.ts';
@@ -19,6 +21,10 @@ batDauNho(map, hashLucMo);
 map.addControl(new ChiBac(), 'top-right');
 taoThanhCongCu($('thanh-cong-cu'), $('thong-bao'));
 $('phien-ban').textContent = `Bản ${__MA_COMMIT__}`;
+
+// PWA (N3): chỉ đăng ký ở bản build (bản dev không cần, tránh lưu nhầm tệp đang sửa).
+if (import.meta.env.PROD && 'serviceWorker' in navigator)
+  addEventListener('load', () => void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`));
 
 // Theo dõi mất ngữ cảnh WebGL (G0.3).
 let soLanMatNguCanh = 0;
