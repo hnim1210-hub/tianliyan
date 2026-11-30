@@ -50,6 +50,28 @@
   đề xuất R2 (ô rời + r2.dev), danh sách secret người dùng cần tạo.
 - Tiếp theo (khi GM báo duyệt): giai đoạn B – workflow `du-lieu-fabdem.yml`, ghép nguồn trong app, ghi nguồn, đo lại B8.
 
+## Sửa lỗi vòng 1 (GM chấm bc6741d: 2 fresher + Codex)
+1. [Cao] Chạy thử (chi_o) ghi đè vung-phu.json → **sửa:** chạy thử tải lên `thu/<phiên bản>/`, app không đọc. Kiểm: trước lần
+   thử, `fabdem-v1-2-r2/vung-phu.json` = 404; sau lần thử vẫn 404, chỉ `thu/…` có.
+2. [TB] Thiếu đảo ven bờ → **sửa:** thêm 3 khung nhóm (Quảng Ninh–Hải Phòng, Kiên Giang, Côn Đảo) + 9 đảo lẻ (Bạch Long Vĩ,
+   Hòn Mê, Cồn Cỏ, Cù Lao Chàm, Lý Sơn, Cù Lao Xanh, Phú Quý, Hòn Khoai, Hải Tặc); `tao_vung.py` tự dừng nếu khung chạm đất
+   nước láng giềng. Pipeline in số ô z12 mỗi khung. Bạch Long Vĩ, Thổ Chu, Nam Du, Lý Sơn, Cồn Cỏ, Cô Tô, Phú Quý, Côn Đảo,
+   Cát Bà, Sinh Tồn, Trường Sa Lớn đều có ô z8, z10, z12. Sinh Tồn vốn đã có z12 (12/3348/1934). Đá Tây: FABDEM gốc toàn 0 m
+   (không có đất) → ô bỏ → app dùng Mapterhorn (có đá cao 2 m) – đúng thiết kế. Ô z12 chỉ bị bỏ khi **toàn bộ** là 0.
+3. [TB] Phản hồi không phải WebP → **sửa:** kiểm content-type `image/webp` + chữ ký RIFF…WEBP, sai thì Mapterhorn;
+   vung-phu.json có hạn chờ 5 s và nghỉ 30 s sau lỗi rồi mới thử lại. Ảnh WebP hỏng bên trong (chữ ký đúng) không bắt được
+   ở tầng fetch (giải mã nằm trong thư viện) – ghi nhận, rủi ro thấp (R2 trả đúng file đã tải lên).
+4. [TB] Chỗ thiếu thành 0 m → **sửa:** điểm FABDEM thiếu dữ liệu (ngoài vùng tải, ô 1° biển) lấy từ Mapterhorn cùng z/x/y; điểm
+   FABDEM = 0 m mà Mapterhorn > 0 cũng lấy Mapterhorn (đảo nhỏ FABDEM xoá). Không còn chỗ thiếu bị đặt 0. Còn lại: viền 1–2 điểm
+   ảnh quanh đảo đá vôi Hạ Long nơi FABDEM nội suy < 0,25 m (làm tròn 0) còn Mapterhorn ≥ 2 m – 73% sát đất FABDEM, cụm rời lớn
+   nhất 45 điểm ảnh (~1,4 ha); chấp nhận (thay bằng Mapterhorn sẽ đưa lại cây/nhà).
+5. [Thấp] Thiếu ô z8 vùng biên → **sửa nhờ mục 4** (z8: 25 → 51 ô; 8/202/110, 8/201/111, 8/205/116, 8/201/120 đều có). Bước kiểm
+   sau tải lên giờ **bắt buộc** 200 + content-type + `Access-Control-Allow-Origin` (vung-phu.json, LICENSE.txt, ô z8/z10/z12).
+6. [Thấp] CORS chỉ 3 nguồn → **sửa:** ghi rõ trong docs/mat-dat-tran.md mục 8.4 (người chấm dùng `npm run preview`, cổng 4173);
+   console in cảnh báo `[Tianliyan] Không tải được …/vung-phu.json …` khi bị chặn.
+- Thư mục phiên bản mới **`fabdem-v1-2-r2`** (ô cũ có Cache-Control 30 ngày). `fabdem-v1-2/` cũ vẫn trên R2 – xoá hay giữ: chờ GM hỏi người dùng.
+- Workflow đổi → GM cần cập nhật bản trên main cho giống nhánh.
+
 ## Quyết định đã chốt
 - Định dạng ô giống hệt Mapterhorn: terrarium, WebP lossless, 512 px, z12 làm tròn 0,5 m, z ≤ 11 làm tròn 1 m.
 - Rút từng ô 1° bằng HTTP Range từ zip data.bris (zip "stored") → tải 1,16 GB thay vì 5,1 GB.
