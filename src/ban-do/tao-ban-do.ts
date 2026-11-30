@@ -4,6 +4,7 @@ import type { Map as BanDo } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ID_NGUON, OSM, THU_TU_LOP, type IdLop } from '../cau-hinh/nguon.ts';
+import { ganGhiNguonFabdem } from '../cao-do/ghi-nguon-fabdem.ts';
 import { nguonDem } from '../cao-do/nguon-dem.ts';
 import { docToken } from '../giao-dien/token.ts';
 import { taoLop, taoNguon } from '../lop/cac-lop.ts';
@@ -57,6 +58,7 @@ export function taoBanDo(khung: HTMLElement): BanDo {
     // Ghi nguồn bản thu gọn: MapLibre mở sẵn lúc đầu, màn hẹp thì đóng lại để khỏi che nội dung.
     if (khung.clientWidth < BE_RONG_THU_GON_GHI_NGUON)
       khung.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+    ganGhiNguonFabdem(map);
     apDung(map, layTrangThai(), null);
     theoDoi((moi, cu) => apDung(map, moi, cu));
   });

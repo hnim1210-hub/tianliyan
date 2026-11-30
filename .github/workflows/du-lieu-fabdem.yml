@@ -1,0 +1,83 @@
+# Dựng ô mặt đất trần FABDEM cho Việt Nam và tải lên Cloudflare R2 (docs/mat-dat-tran.md).
+# CHỈ CHẠY TAY (Actions → Du lieu FABDEM → Run workflow). Không chạy theo push.
+# Khóa R2 chỉ lấy từ **Secrets** (GitHub tự che; thêm ::add-mask:: cho chắc), không in ra log:
+#   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY  (token R2 quyền Object Read & Write, chỉ bucket tianliyan-dem)
+name: Du lieu FABDEM
+on:
+  workflow_dispatch:
+    inputs:
+      chi_o:
+        description: 'Chạy thử vài ô 1° (cách nhau dấu cách, vd "N21E105 N20E105"); để trống = cả vùng'
+        required: false
+        default: ''
+      tai_len:
+        description: 'Tải lên R2 (bỏ chọn = chỉ dựng ô để kiểm)'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: du-lieu-fabdem
+  cancel-in-progress: false
+env:
+  BUCKET: tianliyan-dem
+  THU_MUC: fabdem-v1-2
+jobs:
+  dung:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: scripts/fabdem/requirements.txt
+      - name: Che khoa R2 trong log
+        env:
+          K1: ${{ secrets.R2_ACCOUNT_ID }}
+          K2: ${{ secrets.R2_ACCESS_KEY_ID }}
+          K3: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          for k in "$K1" "$K2" "$K3"; do [ -n "$k" ] && echo "::add-mask::$k"; done
+          if [ "${{ inputs.tai_len }}" = "true" ] && { [ -z "$K1" ] || [ -z "$K2" ] || [ -z "$K3" ]; }; then
+            echo "::error::Thieu secret R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY"; exit 1
+          fi
+      - run: pip install -r scripts/fabdem/requirements.txt
+      - name: Dung o (tai FABDEM tu data.bris bang HTTP Range, cat o z8-z12)
+        env:
+          CHI_O: ${{ inputs.chi_o }}
+        run: |
+          python3 scripts/fabdem/xay_ca_nuoc.py --lam-viec "$RUNNER_TEMP/fabdem" --ra "$RUNNER_TEMP/ra" \
+            --luong-tai 6 ${CHI_O:+--chi-o $CHI_O}
+          du -sh "$RUNNER_TEMP/ra/$THU_MUC"
+          rm -rf "$RUNNER_TEMP/fabdem/tif"
+      - name: Tai len R2
+        if: inputs.tai_len
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_DEFAULT_REGION: auto
+          # aws CLI mới gửi checksum mà R2 chưa hỗ trợ hết → chỉ dùng khi bắt buộc (khuyến nghị của Cloudflare).
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          DIEM="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          NGUON="$RUNNER_TEMP/ra/$THU_MUC"
+          # Ô trước, vung-phu.json sau cùng: app chỉ hỏi ô FABDEM khi danh mục đã có (không lộ ô chưa lên).
+          aws s3 sync "$NGUON" "s3://$BUCKET/$THU_MUC" --endpoint-url "$DIEM" --only-show-errors --no-progress \
+            --exclude '*' --include '*.webp' --content-type image/webp --cache-control 'public, max-age=2592000'
+          aws s3 cp "$NGUON/LICENSE.txt" "s3://$BUCKET/$THU_MUC/LICENSE.txt" --endpoint-url "$DIEM" --only-show-errors \
+            --content-type 'text/plain; charset=utf-8' --cache-control 'public, max-age=86400'
+          aws s3 cp "$NGUON/vung-phu.json" "s3://$BUCKET/$THU_MUC/vung-phu.json" --endpoint-url "$DIEM" --only-show-errors \
+            --content-type application/json --cache-control 'public, max-age=3600'
+          echo "Da tai len: $(find "$NGUON" -name '*.webp' | wc -l) o"
+      - name: Kiem tra doc cong khai qua r2.dev
+        if: inputs.tai_len
+        run: |
+          GOC="https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev/$THU_MUC"
+          curl -sSf -o /dev/null -w "vung-phu.json %{http_code} %{size_download}B\n" "$GOC/vung-phu.json"
+          O=$(cd "$RUNNER_TEMP/ra/$THU_MUC" && find 12 -name '*.webp' | head -1)
+          curl -sSf -o /dev/null -w "$O %{http_code} %{content_type}\n" -H 'Origin: https://hnim1210-hub.github.io' -D - "$GOC/$O" \
+            | grep -iE '^(HTTP|access-control-allow-origin)|webp'

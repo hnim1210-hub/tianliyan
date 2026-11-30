@@ -40,8 +40,10 @@ def giai_ma_terrarium(rgb: np.ndarray) -> np.ndarray:
     return rgb[..., 0] * 256 + rgb[..., 1] + rgb[..., 2] / 256 - 32768
 
 
-def doc_o(nguon: list, t: mercantile.Tile, resampling) -> np.ndarray | None:
-    """Chiếu các GeoTIFF nguồn vào ô t; trả mảng 512×512 (m) hoặc None nếu thiếu dữ liệu."""
+def doc_o(nguon: list, t: mercantile.Tile, resampling, bo_qua_thieu: bool = True) -> np.ndarray | None:
+    """Chiếu các GeoTIFF nguồn vào ô t; trả mảng 512×512 (m).
+
+    Thiếu dữ liệu: bo_qua_thieu=True → None; False → trả mảng có NaN ở chỗ thiếu."""
     b = mercantile.xy_bounds(t)
     dst_tf = from_bounds(b.left, b.bottom, b.right, b.top, KICH_THUOC, KICH_THUOC)
     out = np.full((KICH_THUOC, KICH_THUOC), np.nan, dtype=np.float32)
@@ -53,7 +55,7 @@ def doc_o(nguon: list, t: mercantile.Tile, resampling) -> np.ndarray | None:
             src_nodata=ds.nodata, resampling=resampling,
         )
         out = np.where(np.isnan(out), tam, out)
-    if np.isnan(out).any():
+    if bo_qua_thieu and np.isnan(out).any():
         return None
     return out
 
