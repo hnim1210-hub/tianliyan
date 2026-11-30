@@ -43,7 +43,7 @@ Giai đoạn 2–3 lập kế hoạch sau khi Giai đoạn 1 nghiệm thu.
 | P2 Giao diện (Opus) | session_017MdMeiAvfVEdK8WoqD4Yqd | claude/p2-giao-dien | Đang làm (tạo 30/11 14:07 UTC) | 0 |
 | P4 Tìm & đo (Sonnet) | session_017MdMef29UbMp3u9jQdeQ9s | claude/p4-tim-va-do | Vòng 1 chấm xong: lõi đạt; gửi 6 nhóm lỗi (ghi nguồn Nominatim, parser lỏng, chạm đỉnh 3D nghiêng đọc sai, timeout/huỷ, ô cao độ, đệm 375) → đang sửa | 1 |
 | P3 Lớp dữ liệu (Opus) | session_017MdMegj4dYqLjgjur4KRVx | claude/p3-lop-du-lieu | Đang làm (tạo 30/11 14:56 UTC) | 0 |
-| P5 Mặt đất trần (Opus) | session_017MdMei8t8gseSJGhg5pjqS | claude/p5-mat-dat-tran | Giai đoạn A (tạo 30/11 14:56 UTC) | 0 |
+| P5 Mặt đất trần (Opus) | session_017MdMei8t8gseSJGhg5pjqS | claude/p5-mat-dat-tran | Xong giai đoạn A (6ef0e3d): rừng thấp 7,6–9,8 m, nội đô 3,3 m; cả nước ~0,55–0,64 GB, 5.944 ô z8–z12; đề xuất ô rời trên R2 + r2.dev → chờ người dùng duyệt + tạo bucket/token/3 secrets | 0 |
 
 ## Tồn đọng chuyển sang phiên sau (từ chấm P1 vòng 3)
 - **P3:** ô Esri trả 200 nhưng không phải ảnh (lỗi token 498 dạng JSON) bị tính là thành công → bản đồ trống khi khóa hết hạn/thu hồi (Medium, `tao-ban-do.ts:139`: chỉ tính OK khi content-type image/*). Đổ bóng + đồng mức làm bệt ảnh vệ tinh. Nhãn đồng mức méo ở 3D. Độ rộng nét lớp bản đồ còn số cứng (`cac-lop.ts:76,87,105`) → token. Đồng mức góp ~6 s thời gian tải → cân nhắc bật sau khi địa hình xong. Giữ mã HTTP/cache của ô Esri (Low).
