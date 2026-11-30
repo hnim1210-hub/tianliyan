@@ -39,7 +39,7 @@ Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ
 |---|---|---|
 | Khe cắm P4 | `#khe-tim-kiem`, `#khe-cao-do` + lớp `.nut/.o-nhap/.the/.chu-phu/.chu-loi` + token cho P4 | `docs/hop-dong-tich-hop.md` mục 10 (push sớm, đã báo GM) |
 | B13 token | Mọi màu/cỡ chữ/khoảng cách/bo góc/bóng/nét trong `token.css`; nút MapLibre (zoom, ghi nguồn, thước, focus) theo token | `grep -rnE "#[0-9a-fA-F]{3,8}\b\|rgba?\(\|[0-9]+px" src --include=*.ts --include=*.css \| grep -v token.css` → rỗng |
-| N1 sáng/tối | Nút "◐ Tự động / Sáng / Tối"; tự động theo máy; màu bản đồ giữ nguyên | ảnh `docs/anh/giao-dien-*-sang/toi.png`; test `tinhGiaoDien` |
+| N1 sáng/tối | Nút giao diện (biểu tượng nửa tròn) xoay vòng Tự động → Sáng → Tối; tự động theo máy; màu bản đồ giữ nguyên | ảnh `docs/anh/giao-dien-*-sang/toi.png`; test `tinhGiaoDien` |
 | Thanh công cụ | [2D\|3D] hai nút (nút đang chọn tô màu nhấn) · Lớp: Đổ bóng/Đồng mức/Nước/Vệ tinh · Phóng đại ×1–3 (2D: khóa + mờ, vẫn chiếm chỗ) · Giao diện | kiểm bố cục: vị trí nút 2D = 3D |
 | B9 tablet | 0 chồng lấn, 0 ra ngoài màn, 0 tràn, 0 phần tử < 44 px, tương phản ≥ 4,5 | `node scripts/kiem-bo-cuc.mjs` → 80 ô, 0 lỗi (375×700, 667×375, 641×800, 800×1280, 920×1280, 1024×768, 1100×800, 1280×800 × sáng/tối × 2D/3D × ghi nguồn × công cụ gọn/mở) |
 | N2 nhớ | Vị trí, 2D/3D, góc xoay/nghiêng, phóng đại, lớp, sáng/tối; link 3D thiếu góc nghiêng → 45° | `node scripts/kiem-nho-trang-thai.mjs` → 5/5 đạt; `npm test` (11 test) |
