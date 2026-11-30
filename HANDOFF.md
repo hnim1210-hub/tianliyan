@@ -19,6 +19,7 @@ _Cập nhật: 30/11/2026_
 - Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
 
 ## Đã chốt thêm
+- GM quyết: link có pitch 0 ghi rõ → mở 2D. Nhãn đồng mức cùng định dạng số với ô cao độ ("2 600 m").
 - 30/11: R2 sẵn sàng: bucket tianliyan-dem, r2.dev https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev, CORS, 3 GitHub Secrets (người dùng báo). P5 chạy workflow dữ liệu.
 - GM quyết định dạng số: tọa độ 4 số lẻ kiểu quốc tế (22.3031°N); cao độ số mét nguyên, ngăn nghìn bằng khoảng trắng hẹp (3 104 m); thông báo dùng dấu chấm thập phân.
 - GM chấp nhận cho P2: nút đôi [2D|3D], thanh trượt khoá ở 2D, ghi nguồn thu gọn < 1024 px, showCompass:false, bản đồ nền không đổi ở chế độ tối, mã màu trong file tĩnh PWA.
@@ -45,7 +46,7 @@ Giai đoạn 2–3 lập kế hoạch sau khi Giai đoạn 1 nghiệm thu.
 | Phiên | ID | Nhánh | Trạng thái | Vòng chấm |
 |---|---|---|---|---|
 | P1 Nền tảng (Opus) | session_017MdMehkGbH3zsWVMZGUwse | claude/p1-nen-tang | **Vòng 3: GM nghiệm thu có điều kiện** – mọi tiêu chí kỹ thuật/bố cục P1 đạt (fresher 6,7 + Codex). Chờ: người dùng đồng ý merge main + bật Pages (G0.1), thử MatePad (G0.3/G0.4), quyết B8. Phiên P1 chờ, chưa archive | 3 |
-| P2 Giao diện (Opus) | session_017MdMeiAvfVEdK8WoqD4Yqd | claude/p2-giao-dien | Vòng 1 chấm xong (cc09647): lõi đạt; gửi 6 nhóm lỗi (N2 hash/2D, dữ liệu lưu hỏng, SW xoá cache chung, token SVG, link ghi nguồn chồng, nhãn UX) → đang sửa | 1 |
+| P2 Giao diện (Opus) | session_017MdMeiAvfVEdK8WoqD4Yqd | claude/p2-giao-dien | Vòng 2 chấm xong (a3638aa): 4/6 đạt, UX đạt; gửi vòng cuối: hash trong trang ở 2D mất vị trí, link pitch 0 → 2D (GM quyết), SW (HTML/bundle lệch phiên bản, điều hướng ghi đè trang chính, hạn chờ body), phạm vi viTri, UX nhẹ | 2 |
 | P4 Tìm & đo (Sonnet) | session_017MdMef29UbMp3u9jQdeQ9s | claude/p4-tim-va-do | **Hết 3 vòng** (232ca75): 8/9 đạt; còn mục 4 – cảnh báo 'viền núi' báo sai ở ×3 + nghiêng 60–80° (số đo vẫn đúng ~3 108 m, hoặc lệch ~100 m ở 1 hướng), và pitch 85 sát chân trời vẫn hiện số vô nghĩa kèm cảnh báo → DỪNG, trình người dùng quyết | 3 |
 | P3 Lớp dữ liệu (Opus) | session_017MdMegj4dYqLjgjur4KRVx | claude/p3-lop-du-lieu | Vòng 2 chấm xong (062ca9e): 7/7 lỗi vòng 1 đã sửa; gửi 7 mục vòng cuối (race đo dốc, đồng mức đè nước, vệ tinh làm dày đồng mức, nhãn nút, nhãn lộn ngược, đo dốc khi tắt, tim sông) | 2 |
 | P5 Mặt đất trần (Opus) | session_017MdMei8t8gseSJGhg5pjqS | claude/p5-mat-dat-tran | GĐ B xong (bc6741d, 6.618 ô, 664 MB); chấm vòng 1: lõi đạt; gửi 6 mục (chạy thử ghi đè vung-phu, thiếu đảo ven bờ, 200 không phải webp, hố giả 0 m, ô z8 biên, CORS cổng) | 1 |
