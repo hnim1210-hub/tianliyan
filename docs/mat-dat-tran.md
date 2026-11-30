@@ -275,9 +275,17 @@ Lào Cai: góc trên bên trái (phía Trung Quốc, ngoài lề 0,1°) là Mapt
 
 ### 8.4 Chạy lại / cập nhật dữ liệu
 
-Actions → **Du lieu FABDEM** → Run workflow (chọn nhánh chứa script). Ô "chạy thử vài ô 1°" để thử nhanh (vd `N21E105`);
-bỏ chọn "tải lên R2" để chỉ dựng. Tải ô trước, `vung-phu.json` sau cùng. Đổi dữ liệu khác hẳn → đổi `THU_MUC` trong workflow và
-`FABDEM.goc` trong `src/cau-hinh/nguon.ts` cùng lúc (thư mục phiên bản mới, không lẫn bộ đệm cũ).
+Actions → **Du lieu FABDEM** → Run workflow (chọn nhánh chứa script).
+- Ô "chạy thử vài ô 1°" (vd `N21E105`): tải lên **thư mục riêng `thu/<phiên bản>/`** trên R2 – app không đọc thư mục này,
+  `vung-phu.json` của app không bị ghi đè (sửa lỗi vòng 1). Bỏ chọn "tải lên R2" để chỉ dựng.
+- Để trống = cả vùng, tải lên `<phiên bản>/`: ô trước, `vung-phu.json` sau cùng; bước cuối **bắt buộc** đọc được qua r2.dev
+  với `Access-Control-Allow-Origin` đúng (vung-phu.json, LICENSE.txt, một ô mỗi z8/z10/z12), sai thì workflow báo lỗi.
+- Đổi dữ liệu → đổi `THU_MUC_PHIEN_BAN` trong `scripts/fabdem/xay_ca_nuoc.py` **và** `FABDEM.goc` trong `src/cau-hinh/nguon.ts`
+  (test `chon-nguon.test.ts` bắt lệch). Workflow tự đọc tên thư mục từ script. Hiện tại: `fabdem-v1-2-r2` (lần dựng 2).
+
+**Chạy app trên máy:** R2 chỉ cho phép (CORS) `https://hnim1210-hub.github.io`, `http://localhost:5173` (`npm run dev`) và
+`http://localhost:4173` (`npm run preview`). Chạy ở cổng/tên miền khác thì trình duyệt chặn → app dùng Mapterhorn khắp nơi
+và in cảnh báo `[Tianliyan] Không tải được …/vung-phu.json …` trong console. **Người chấm dùng `npm run preview` (cổng 4173).**
 
 ### 8.5 Đã kiểm (30/11/2026, với R2 thật)
 

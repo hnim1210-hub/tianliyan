@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       chi_o:
-        description: 'Chạy thử vài ô 1° (cách nhau dấu cách, vd "N21E105 N20E105"); để trống = cả vùng'
+        description: 'Chạy thử vài ô 1° (vd "N21E105 N20E105") – tải lên thư mục riêng thu/ trên R2, KHÔNG đụng dữ liệu app; để trống = cả vùng'
         required: false
         default: ''
       tai_len:
@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 env:
   BUCKET: tianliyan-dem
-  THU_MUC: fabdem-v1-2
+  GOC_R2_DEV: https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev
 jobs:
   dung:
     runs-on: ubuntu-latest
@@ -44,6 +44,17 @@ jobs:
             echo "::error::Thieu secret R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY"; exit 1
           fi
       - run: pip install -r scripts/fabdem/requirements.txt
+      - name: Chon thu muc dich
+        env:
+          CHI_O: ${{ inputs.chi_o }}
+        run: |
+          # Thư mục phiên bản lấy từ script (cùng giá trị với FABDEM.goc trong app – có test kiểm khớp).
+          THU_MUC=$(sed -n 's/^THU_MUC_PHIEN_BAN = "\(.*\)"$/\1/p' scripts/fabdem/xay_ca_nuoc.py)
+          [ -n "$THU_MUC" ] || { echo "::error::Khong doc duoc THU_MUC_PHIEN_BAN"; exit 1; }
+          # Chạy thử (có chi_o) → ghi vào thu/<THU_MUC>: app không đọc thư mục này, vung-phu.json thật không bị ghi đè.
+          if [ -n "$CHI_O" ]; then DICH="thu/$THU_MUC"; else DICH="$THU_MUC"; fi
+          echo "THU_MUC=$THU_MUC" >> "$GITHUB_ENV"; echo "DICH=$DICH" >> "$GITHUB_ENV"
+          echo "Thu muc dich tren R2: $DICH"
       - name: Dung o (tai FABDEM tu data.bris bang HTTP Range, cat o z8-z12)
         env:
           CHI_O: ${{ inputs.chi_o }}
@@ -66,18 +77,29 @@ jobs:
           DIEM="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
           NGUON="$RUNNER_TEMP/ra/$THU_MUC"
           # Ô trước, vung-phu.json sau cùng: app chỉ hỏi ô FABDEM khi danh mục đã có (không lộ ô chưa lên).
-          aws s3 sync "$NGUON" "s3://$BUCKET/$THU_MUC" --endpoint-url "$DIEM" --only-show-errors --no-progress \
+          aws s3 sync "$NGUON" "s3://$BUCKET/$DICH" --endpoint-url "$DIEM" --only-show-errors --no-progress \
             --exclude '*' --include '*.webp' --content-type image/webp --cache-control 'public, max-age=2592000'
-          aws s3 cp "$NGUON/LICENSE.txt" "s3://$BUCKET/$THU_MUC/LICENSE.txt" --endpoint-url "$DIEM" --only-show-errors \
+          aws s3 cp "$NGUON/LICENSE.txt" "s3://$BUCKET/$DICH/LICENSE.txt" --endpoint-url "$DIEM" --only-show-errors \
             --content-type 'text/plain; charset=utf-8' --cache-control 'public, max-age=86400'
-          aws s3 cp "$NGUON/vung-phu.json" "s3://$BUCKET/$THU_MUC/vung-phu.json" --endpoint-url "$DIEM" --only-show-errors \
+          aws s3 cp "$NGUON/vung-phu.json" "s3://$BUCKET/$DICH/vung-phu.json" --endpoint-url "$DIEM" --only-show-errors \
             --content-type application/json --cache-control 'public, max-age=3600'
           echo "Da tai len: $(find "$NGUON" -name '*.webp' | wc -l) o"
-      - name: Kiem tra doc cong khai qua r2.dev
+      - name: Kiem tra doc cong khai qua r2.dev (bat buoc co CORS)
         if: inputs.tai_len
         run: |
-          GOC="https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev/$THU_MUC"
-          curl -sSf -o /dev/null -w "vung-phu.json %{http_code} %{size_download}B\n" "$GOC/vung-phu.json"
-          O=$(cd "$RUNNER_TEMP/ra/$THU_MUC" && find 12 -name '*.webp' | head -1)
-          curl -sSf -o /dev/null -w "$O %{http_code} %{content_type}\n" -H 'Origin: https://hnim1210-hub.github.io' -D - "$GOC/$O" \
-            | grep -iE '^(HTTP|access-control-allow-origin)|webp'
+          GOC="$GOC_R2_DEV/$DICH"; NGUOC="https://hnim1210-hub.github.io"; LOI=0
+          kiem() {  # $1 = đường dẫn, $2 = content-type mong đợi
+            H=$(curl -sS -o /dev/null -D - -H "Origin: $NGUOC" "$GOC/$1" | tr -d '\r')
+            MA=$(echo "$H" | awk 'toupper($1) ~ /^HTTP/ {m=$2} END {print m}')
+            KIEU=$(echo "$H" | awk -F': ' 'tolower($1)=="content-type" {print $2}')
+            CORS=$(echo "$H" | awk -F': ' 'tolower($1)=="access-control-allow-origin" {print $2}')
+            echo "$1 -> $MA | $KIEU | ACAO=$CORS"
+            if [ "$MA" != 200 ] || [[ "$KIEU" != "$2"* ]] || { [ "$CORS" != "$NGUOC" ] && [ "$CORS" != "*" ]; }; then LOI=1; fi
+          }
+          kiem vung-phu.json application/json
+          kiem LICENSE.txt text/plain
+          for z in 8 10 12; do
+            O=$(cd "$RUNNER_TEMP/ra/$THU_MUC" && find "$z" -name '*.webp' 2>/dev/null | sort | head -1 || true)
+            [ -n "$O" ] && kiem "$O" image/webp
+          done
+          [ "$LOI" = 0 ] || { echo "::error::Doc cong khai hoac CORS khong dung (xem tren)"; exit 1; }

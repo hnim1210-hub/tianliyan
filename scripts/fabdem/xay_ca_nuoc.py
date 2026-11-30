@@ -27,7 +27,10 @@ from shapely.prepared import prep  # noqa: E402
 from tao_o import doc_o, ma_hoa_terrarium  # noqa: E402
 
 GOC_DATA_BRIS = "https://data.bris.ac.uk/datasets/s5hqmjcdj8yo2ibzi9b4ew3sn"
-THU_MUC_PHIEN_BAN = "fabdem-v1-2"
+# Đổi tên thư mục mỗi lần dựng lại có thay đổi dữ liệu (ô cũ được trình duyệt giữ 30 ngày). Workflow và
+# FABDEM.goc (src/cau-hinh/nguon.ts) đọc cùng giá trị này (có test kiểm khớp).
+THU_MUC_PHIEN_BAN = "fabdem-v1-2-r2"
+MAPTERHORN = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"
 ZMIN, ZMAX = 8, 12
 VUNG_MAC_DINH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vung-viet-nam.geojson")
 
@@ -39,6 +42,8 @@ Dữ liệu gốc: FABDEM V1-2, University of Bristol / Fathom
   Hawker, L., Uhe, P., Paulo, L., Sosa, J., Savage, J., Sampson, C., & Neal, J. (2022).
   A 30 m global map of elevation with forests and buildings removed. Environmental Research Letters, 17(2), 024016.
 Thay đổi: chiếu sang Web Mercator, cắt ô z8–z12, làm tròn 0,5 m (z12) / 1 m (z<=11), mã hoá terrarium.
+Điểm ảnh FABDEM không có dữ liệu (ngoài vùng đã tải, ô 1° toàn biển) và điểm FABDEM = 0 m (biển) mà Mapterhorn có đất
+được lấy từ Mapterhorn (https://mapterhorn.com/attribution, nền Copernicus GLO-30 © DLR e.V. / Airbus, ESA).
 
 FABDEM is produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH
 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
@@ -119,37 +124,62 @@ def tao_vrt(tifs: list[str], dich: str):
 _G = {}
 
 
-def _khoi_tao(vrt, o_da_co, o_bien, ra):
+def _khoi_tao(vrt, ra, bo_dem_mt):
     import rasterio
-    _G.update(ds=rasterio.open(vrt), co=set(map(tuple, o_da_co)), bien=set(map(tuple, o_bien)), ra=ra)
+    _G.update(ds=rasterio.open(vrt), ra=ra, bo_dem_mt=bo_dem_mt)
 
 
-def _o_1do_cua(t) -> set:
-    b = mercantile.bounds(t)
-    eps = 1e-9
-    return {(la, lo) for la in range(math.floor(b.south), math.ceil(b.north - eps))
-            for lo in range(math.floor(b.west), math.ceil(b.east - eps))}
+def o_mapterhorn(z, x, y) -> np.ndarray:
+    """Ô Mapterhorn cùng z/x/y (lưu đệm trên đĩa). Lỗi mạng thử lại; vẫn lỗi thì ném lỗi."""
+    import urllib.request
+    p = os.path.join(_G["bo_dem_mt"], str(z), str(x), f"{y}.webp")
+    if not os.path.exists(p):
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        req = urllib.request.Request(MAPTERHORN.format(z=z, x=x, y=y), headers={"User-Agent": "tianliyan-fabdem-build"})
+        for lan in range(4):
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    du_lieu = r.read()
+                break
+            except OSError:
+                if lan == 3:
+                    raise
+                time.sleep(2 ** lan)
+        with open(p + ".tam", "wb") as f:
+            f.write(du_lieu)
+        os.replace(p + ".tam", p)
+    rgb = np.asarray(Image.open(p).convert("RGB")).astype(np.float64)
+    return rgb[..., 0] * 256 + rgb[..., 1] + rgb[..., 2] / 256 - 32768
 
 
 def cat_mot(t):
-    """Trả (z, x, y, byte) nếu tạo ô, (z, x, y, lý do) nếu bỏ."""
+    """Trả (z, x, y, byte, có_lấy_mapterhorn) nếu tạo ô, (z, x, y, lý do, False) nếu bỏ."""
     from rasterio.warp import Resampling
     z, x, y = t
     tile = mercantile.Tile(x, y, z)
     cao = doc_o([_G["ds"]], tile, Resampling.bilinear if z >= 12 else Resampling.average, bo_qua_thieu=False)
     thieu = np.isnan(cao)
-    if thieu.any():
-        # Chỗ thiếu chỉ được lấp 0 m khi mọi ô 1° nó chạm đều đã tải hoặc là biển (FABDEM không có file = không có đất).
-        if not _o_1do_cua(tile) <= (_G["co"] | _G["bien"]):
-            return (z, x, y, "thiếu dữ liệu")
-        cao = np.where(thieu, 0.0, cao)
-    if not np.any(cao != 0):
-        return (z, x, y, "toàn biển")
+    if thieu.all():
+        return (z, x, y, "không có FABDEM", False)
+    co_fabdem = ~thieu
+    if not np.any(cao[co_fabdem] != 0):
+        return (z, x, y, "toàn biển", False)  # FABDEM không có đất → app dùng Mapterhorn cho cả ô
+    bien = co_fabdem & (cao == 0)
+    lay_mt = False
+    if thieu.any() or bien.any():
+        # Không bao giờ đặt 0 m cho chỗ thiếu (tạo hố giả): lấy Mapterhorn. FABDEM ghi 0 (biển) mà Mapterhorn có
+        # đất (đảo nhỏ, bãi đá FABDEM xoá mất) cũng lấy Mapterhorn.
+        try:
+            mt = o_mapterhorn(z, x, y)
+        except OSError:
+            return (z, x, y, "lỗi tải Mapterhorn", False)
+        cao = np.where(thieu | (bien & (mt > 0)), mt, cao)
+        lay_mt = True
     dich = os.path.join(_G["ra"], str(z), str(x), f"{y}.webp")
     os.makedirs(os.path.dirname(dich), exist_ok=True)
     Image.fromarray(ma_hoa_terrarium(cao, 0.5 if z >= 12 else 1.0), "RGB").save(
         dich, "WEBP", lossless=True, quality=100, method=4)
-    return (z, x, y, os.path.getsize(dich))
+    return (z, x, y, os.path.getsize(dich), lay_mt)
 
 
 def nen_vung_phu(o_da_tao: list[tuple[int, int, int]]) -> dict:
@@ -216,10 +246,12 @@ def main():
 
     ra = os.path.join(a.ra, THU_MUC_PHIEN_BAN)
     da_tao, bo, tong_byte = [], {}, 0
-    with Pool(a.song_song, _khoi_tao, (vrt, o_co, o_bien, ra)) as pool:
-        for i, (z, x, y, kq) in enumerate(pool.imap_unordered(cat_mot, o_can, chunksize=8), 1):
+    so_lay_mt = 0
+    bo_dem_mt = os.path.join(a.lam_viec, "mapterhorn")
+    with Pool(a.song_song, _khoi_tao, (vrt, ra, bo_dem_mt)) as pool:
+        for i, (z, x, y, kq, lay_mt) in enumerate(pool.imap_unordered(cat_mot, o_can, chunksize=8), 1):
             if isinstance(kq, int):
-                da_tao.append((z, x, y)); tong_byte += kq
+                da_tao.append((z, x, y)); tong_byte += kq; so_lay_mt += lay_mt
             else:
                 bo[kq] = bo.get(kq, 0) + 1
             if i % 500 == 0:
@@ -230,6 +262,14 @@ def main():
           "khung": [round(v, 4) for v in vung.bounds], "so_o": len(da_tao), "o": nen_vung_phu(da_tao)}
     json.dump(vp, open(os.path.join(ra, "vung-phu.json"), "w"), separators=(",", ":"), ensure_ascii=False)
     open(os.path.join(ra, "LICENSE.txt"), "w").write(GIAY_PHEP)
+    # Kiểm đảo: mỗi khung đảo phải có ô z12 (in để người chấm đối chiếu)
+    tap12 = {(x, y) for z, x, y in da_tao if z == ZMAX}
+    for ten, (w, s_, e, n) in json.load(open(a.vung))["properties"].get("khung_dao", {}).items():
+        o12 = [t for t in mercantile.tiles(w, s_, e, n, [ZMAX]) if (t.x, t.y) in tap12]
+        print(f"[5] đảo {ten}: {len(o12)} ô z12", flush=True)
+    if bo.get("lỗi tải Mapterhorn"):
+        print(f"::warning::{bo['lỗi tải Mapterhorn']} ô bỏ vì không tải được Mapterhorn", flush=True)
+    print(f"[4] {so_lay_mt} ô có lấp chỗ thiếu/biển bằng Mapterhorn", flush=True)
     print(f"[4] tạo {len(da_tao)} ô {theo_z}, bỏ {bo}, {tong_byte / 1e6:.0f} MB, "
           f"vung-phu.json {os.path.getsize(os.path.join(ra, 'vung-phu.json')) / 1e3:.0f} KB, "
           f"tổng {time.time() - t_bat_dau:.0f}s", flush=True)

@@ -21,7 +21,14 @@ export interface CauHinhChuyen {
   mauMapterhorn: string;
   /** Gốc ô FABDEM, không có `/` cuối: ô ở `${gocFabdem}/{z}/{x}/{y}.webp`. */
   gocFabdem: string;
+  /** Hạn chờ tải vung-phu.json (ms); quá hạn thì tạm dùng Mapterhorn. */
+  hanChoVungPhuMs: number;
+  /** Nghỉ bao lâu (ms) sau khi tải vung-phu.json lỗi rồi mới thử lại. */
+  nghiThuLaiMs: number;
 }
+
+/** Cấu hình mặc định (app dùng). */
+export const THOI_GIAN_CHUYEN = { hanChoVungPhuMs: 5000, nghiThuLaiMs: 30_000 };
 
 /** Ô z/x/y có trong vùng phủ không. Tự chứa (chạy cả trong worker). */
 export function coO(vp: VungPhu | null, z: number, x: number, y: number): boolean {
@@ -37,8 +44,10 @@ type HamFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Respon
 /**
  * Thay `g.fetch` bằng bộ chuyển nguồn. Tự chứa (chạy trong worker); `kiemO` là `coO` truyền vào.
  * - URL không khớp mẫu Mapterhorn → đi thẳng (không đụng tới).
- * - Ô có trong vùng phủ → tải FABDEM; lỗi HTTP/mạng → tải lại Mapterhorn. Đã huỷ (kéo bản đồ) → báo huỷ luôn.
- * - Chưa tải được vung-phu.json (mạng lỗi, chưa có dữ liệu) → mọi ô dùng Mapterhorn; lần sau thử tải lại.
+ * - Ô có trong vùng phủ → tải FABDEM. Lỗi HTTP/mạng, hoặc phản hồi không phải ảnh WebP (content-type sai,
+ *   không có chữ ký RIFF…WEBP, ví dụ trang lỗi HTML trả 200) → tải lại Mapterhorn. Đã huỷ (kéo bản đồ) → báo huỷ luôn.
+ * - Chưa tải được vung-phu.json (lỗi, bị chặn CORS, quá hạn chờ) → mọi ô dùng Mapterhorn; nghỉ `nghiThuLaiMs` rồi mới
+ *   thử lại (không dồn yêu cầu). Ô giải mã lỗi về sau (ảnh WebP hỏng bên trong) do thư viện báo, không bắt ở đây.
  */
 export function caiBoChuyen(
   g: { fetch: HamFetch },
@@ -56,17 +65,34 @@ export function caiBoChuyen(
       '$',
   );
   let vungPhu: Promise<VungPhu | null> | null = null;
-  const layVungPhu = () => {
+  let thuLaiSau = 0;
+  const layVungPhu = (): Promise<VungPhu | null> => {
     if (!vungPhu) {
-      vungPhu = fetchGoc(ch.gocFabdem + '/vung-phu.json')
+      if (Date.now() < thuLaiSau) return Promise.resolve(null);
+      const huy = new AbortController();
+      const hen = setTimeout(() => huy.abort(), ch.hanChoVungPhuMs);
+      vungPhu = fetchGoc(ch.gocFabdem + '/vung-phu.json', { signal: huy.signal })
         .then((r) => (r.ok ? (r.json() as Promise<VungPhu>) : null))
-        .catch(() => null);
-      // Lỗi thì quên kết quả để lần sau thử lại (không khóa chết vào Mapterhorn).
+        .catch(() => null)
+        .finally(() => clearTimeout(hen));
+      // Lỗi thì quên kết quả và nghỉ một lúc rồi mới thử lại (không khóa chết vào Mapterhorn, không dồn yêu cầu).
       void vungPhu.then((vp) => {
-        if (!vp) vungPhu = null;
+        if (!vp) {
+          vungPhu = null;
+          thuLaiSau = Date.now() + ch.nghiThuLaiMs;
+        }
       });
     }
     return vungPhu;
+  };
+  /** Phản hồi là ảnh WebP thật: content-type image/webp và 12 byte đầu là RIFF????WEBP. */
+  const laWebp = async (r: Response): Promise<Response | null> => {
+    if (!(r.headers.get('content-type') ?? '').startsWith('image/webp')) return null;
+    const du = await r.arrayBuffer();
+    const b = new Uint8Array(du, 0, Math.min(12, du.byteLength));
+    const chu = (i: number, n: number) => String.fromCharCode(...b.subarray(i, i + n));
+    if (b.length < 12 || chu(0, 4) !== 'RIFF' || chu(8, 4) !== 'WEBP') return null;
+    return new Response(du, { status: r.status, statusText: r.statusText, headers: r.headers });
   };
 
   g.fetch = async (input, init) => {
@@ -77,7 +103,8 @@ export function caiBoChuyen(
     if (kiemO(await layVungPhu(), z, x, y)) {
       try {
         const r = await fetchGoc(`${ch.gocFabdem}/${z}/${x}/${y}.webp`, init);
-        if (r.ok) return r;
+        const hop = r.ok ? await laWebp(r) : null;
+        if (hop) return hop;
       } catch (e) {
         if (init?.signal?.aborted) throw e;
       }

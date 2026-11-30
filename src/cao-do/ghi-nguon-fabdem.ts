@@ -3,7 +3,7 @@
 // đang bật, nên bật/tắt lớp này theo khung nhìn là đủ.
 import type { Map as BanDo } from 'maplibre-gl';
 import { FABDEM, ID_NGUON, type IdLop } from '../cau-hinh/nguon.ts';
-import { coO, type VungPhu } from './chon-nguon.ts';
+import { coO, THOI_GIAN_CHUYEN, type VungPhu } from './chon-nguon.ts';
 
 const ID_LOP: IdLop = 'ghi-nguon-fabdem';
 /** Tối đa số ô xét mỗi lần (khung nhìn 3D nghiêng có thể rất rộng). */
@@ -50,11 +50,21 @@ export function ganGhiNguonFabdem(map: BanDo): void {
       map.setLayoutProperty(ID_LOP, 'visibility', bat ? 'visible' : 'none');
   };
   map.on('moveend', capNhat);
-  fetch(`${FABDEM.goc}/vung-phu.json`)
-    .then((r) => (r.ok ? (r.json() as Promise<VungPhu>) : null))
+  fetch(`${FABDEM.goc}/vung-phu.json`, { signal: AbortSignal.timeout(THOI_GIAN_CHUYEN.hanChoVungPhuMs) })
+    .then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json() as Promise<VungPhu>;
+    })
     .then((v) => {
       vp = v;
       capNhat();
     })
-    .catch(() => {}); // chưa có dữ liệu FABDEM → app dùng Mapterhorn, không cần ghi nguồn FABDEM
+    .catch((e: unknown) => {
+      // Không có danh mục → app dùng Mapterhorn khắp nơi, không ghi nguồn FABDEM. Thường do CORS: R2 chỉ cho
+      // https://hnim1210-hub.github.io, localhost:5173 (npm run dev), localhost:4173 (npm run preview).
+      console.warn(
+        `[Tianliyan] Không tải được ${FABDEM.goc}/vung-phu.json (${String(e)}) → đang dùng Mapterhorn (bề mặt) ở Việt Nam. ` +
+          'Nếu chạy ở cổng/tên miền khác 5173, 4173, github.io thì R2 chặn CORS.',
+      );
+    });
 }

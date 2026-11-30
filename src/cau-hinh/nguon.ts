@@ -19,10 +19,10 @@ export const DEM = {
  * Ô nào có FABDEM thì app dùng FABDEM, còn lại dùng Mapterhorn (src/cao-do/chon-nguon.ts). Chi tiết: docs/mat-dat-tran.md
  */
 export const FABDEM = {
-  /** Thư mục phiên bản trên R2 (đổi khi dựng lại dữ liệu khác hẳn, để bộ đệm trình duyệt không lẫn cũ/mới). */
-  goc: 'https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev/fabdem-v1-2',
+  /** Thư mục phiên bản trên R2 = THU_MUC_PHIEN_BAN trong scripts/fabdem/xay_ca_nuoc.py (test kiểm khớp). */
+  goc: 'https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev/fabdem-v1-2-r2',
   ghiNguon:
-    '<a href="https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev/fabdem-v1-2/LICENSE.txt" target="_blank" rel="noopener">FABDEM V1-2</a> (Univ. Bristol/Fathom, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>) · produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA',
+    '<a href="https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev/fabdem-v1-2-r2/LICENSE.txt" target="_blank" rel="noopener">FABDEM V1-2</a> (Univ. Bristol/Fathom, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>) · produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA',
 };
 
 /** Vector tile OpenStreetMap qua OpenFreeMap (lớp water, waterway). */
