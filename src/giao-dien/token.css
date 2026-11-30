@@ -26,7 +26,9 @@
   --ban-do-bau-troi: #bcd8ee;
   --ban-do-chan-troi: #f2efe8;
 
-  /* Cỡ chữ */
+  /* Chữ */
+  --phong-chu: system-ui, sans-serif;
+  --dong-chu: 1.4;
   --co-chu-nho: 12px;
   --co-chu: 14px;
   --co-chu-nhan-dong-muc: 11px;
@@ -37,4 +39,11 @@
   --khoang-3: 12px;
   --nut-toi-thieu: 44px;
   --bo-goc: 8px;
+  --vien-mong: 1px;
+  --bong-noi: 0 1px 3px var(--mau-bong);
+  --rong-thanh-truot: 96px;
+  /* Chừa bên phải cho cột nút zoom/la bàn của MapLibre (44 px + lề 10 px hai bên). */
+  --le-phai-khu-tren: 64px;
+  /* Chừa bên trái cho cột thước tỉ lệ + mã commit; ghi nguồn không được lấn vào đây. */
+  --rong-cot-trai: 128px;
 }

@@ -1,6 +1,6 @@
 // Tạo bản đồ và nối trạng thái dùng chung → bản đồ (2D/3D, phóng đại, bật/tắt lớp, ảnh vệ tinh).
 import * as maplibregl from 'maplibre-gl';
-import type { ErrorEvent, Map as BanDo, MapSourceDataEvent } from 'maplibre-gl';
+import type { Map as BanDo } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ID_NGUON, OSM, THU_TU_LOP, type IdLop } from '../cau-hinh/nguon.ts';
@@ -15,10 +15,19 @@ const NGHIENG_3D = 45;
 const NGHIENG_TOI_DA = 85;
 /** Số ô Esri lỗi liên tiếp trước khi tự chuyển sang EOX (B11). */
 const SO_LOI_CHUYEN_EOX = 3;
+/** Màn hẹp hơn mức này: ghi nguồn đóng về nút "i" lúc mở (bấm để xem). */
+const BE_RONG_THU_GON_GHI_NGUON = 1024;
+/**
+ * Giao thức tải ô ảnh Esri: MapLibre coi ô trả 404 là "ô trống" và KHÔNG phát sự kiện `error`
+ * (đã kiểm: 403 và ảnh hỏng thì có phát). Tự tải để mọi mã lỗi HTTP, kể cả 404, đều thành lỗi
+ * → bộ đếm lỗi liên tiếp thấy được và chuyển EOX.
+ */
+const GIAO_THUC_ESRI = 'tly-esri';
 
 export function taoBanDo(khung: HTMLElement): BanDo {
   maplibregl.setWorkerUrl(workerUrl);
   nguonDem.setupMaplibre(maplibregl);
+  maplibregl.addProtocol(GIAO_THUC_ESRI, taiOEsri);
 
   const tt = layTrangThai();
   const map = new maplibregl.Map({
@@ -46,7 +55,7 @@ export function taoBanDo(khung: HTMLElement): BanDo {
 
   map.once('load', () => {
     // Ghi nguồn bản thu gọn: MapLibre mở sẵn lúc đầu, màn hẹp thì đóng lại để khỏi che nội dung.
-    if (khung.clientWidth < 640)
+    if (khung.clientWidth < BE_RONG_THU_GON_GHI_NGUON)
       khung.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
     apDung(map, layTrangThai(), null);
     theoDoi((moi, cu) => apDung(map, moi, cu));
@@ -103,18 +112,51 @@ async function napVeTinh(map: BanDo) {
   }
 }
 
-/** Gỡ lắng nghe lỗi ô Esri của lần gắn trước (null = không có). */
-let goTheoDoiLoi: (() => void) | null = null;
+/**
+ * Đếm ô Esri lỗi LIÊN TIẾP theo thứ tự phản hồi mạng (trong giao thức GIAO_THUC_ESRI):
+ * ô tải được → về 0; lỗi HTTP (kể cả 404) hoặc lỗi mạng → +1; đủ SO_LOI_CHUYEN_EOX → gọi khiEsriHong.
+ * Không đếm theo sự kiện của MapLibre: ô lỗi về nhanh còn ô tốt phải giải mã ảnh nên về sau,
+ * làm 3 lỗi luôn "đứng liền nhau" dù xen kẽ với ô tốt (đã kiểm bằng Playwright).
+ */
+let soLoiEsri = 0;
+let khiEsriHong: (() => void) | null = null;
+
+function ghiKetQuaEsri(thanhCong: boolean) {
+  if (thanhCong) {
+    soLoiEsri = 0;
+    return;
+  }
+  if (++soLoiEsri < SO_LOI_CHUYEN_EOX) return;
+  const f = khiEsriHong;
+  khiEsriHong = null; // chỉ chuyển một lần
+  f?.();
+}
+
+async function taiOEsri(thamSo: { url: string }, huy: AbortController) {
+  let r: Response;
+  try {
+    r = await fetch(thamSo.url.slice(GIAO_THUC_ESRI.length + 3), { signal: huy.signal });
+  } catch (e) {
+    if (!huy.signal.aborted) ghiKetQuaEsri(false); // lỗi mạng/CORS; ô bị huỷ do kéo bản đồ thì bỏ qua
+    throw e;
+  }
+  ghiKetQuaEsri(r.ok);
+  if (!r.ok) throw new Error(`Ô ảnh Esri lỗi ${r.status}`);
+  return { data: await r.arrayBuffer() };
+}
 
 /** Chèn (hoặc thay) nguồn + lớp ảnh vệ tinh, đúng vị trí trong THU_TU_LOP. */
 function ganVeTinh(map: BanDo, ch: CauHinhVeTinh) {
-  goTheoDoiLoi?.();
-  goTheoDoiLoi = null;
+  soLoiEsri = 0;
+  khiEsriHong =
+    ch.nguon === 'esri'
+      ? () => ganVeTinh(map, cauHinhEox('Ảnh Esri lỗi hoặc hết hạn mức – đã tự chuyển sang ảnh EOX.'))
+      : null;
   if (map.getLayer('ve-tinh')) map.removeLayer('ve-tinh');
   if (map.getSource(ID_NGUON.veTinh)) map.removeSource(ID_NGUON.veTinh);
   map.addSource(ID_NGUON.veTinh, {
     type: 'raster',
-    tiles: ch.tiles,
+    tiles: ch.nguon === 'esri' ? ch.tiles.map((t) => `${GIAO_THUC_ESRI}://${t}`) : ch.tiles,
     tileSize: ch.tileSize,
     maxzoom: ch.maxzoom,
     attribution: ch.ghiNguon,
@@ -124,25 +166,6 @@ function ganVeTinh(map: BanDo, ch: CauHinhVeTinh) {
     lopNgayTren(map, 've-tinh'),
   );
   datTrangThai({ nguonVeTinh: ch.nguon, thongBao: ch.lyDoDuPhong });
-
-  if (ch.nguon === 'esri') {
-    // Đếm lỗi LIÊN TIẾP: một ô Esri tải thành công thì đếm lại từ 0.
-    let soLoi = 0;
-    const loi = (e: ErrorEvent) => {
-      if ((e as ErrorEvent & { sourceId?: string }).sourceId !== ID_NGUON.veTinh) return;
-      if (++soLoi >= SO_LOI_CHUYEN_EOX)
-        ganVeTinh(map, cauHinhEox('Ảnh Esri lỗi hoặc hết hạn mức – đã tự chuyển sang ảnh EOX.'));
-    };
-    const taiDuoc = (e: MapSourceDataEvent) => {
-      if (e.sourceId === ID_NGUON.veTinh && e.tile) soLoi = 0;
-    };
-    map.on('error', loi);
-    map.on('sourcedata', taiDuoc);
-    goTheoDoiLoi = () => {
-      map.off('error', loi);
-      map.off('sourcedata', taiDuoc);
-    };
-  }
 }
 
 /** Id lớp đang có trên bản đồ nằm ngay trên `id` theo THU_TU_LOP (để addLayer chèn trước nó). */

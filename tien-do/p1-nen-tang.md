@@ -34,7 +34,18 @@ Cập nhật mục dưới thường xuyên, commit + push lên nhánh. Xong th�
 Bị chặn (mạng, quyền, dữ liệu) thì ghi rõ ở mục Vướng mắc, làm tiếp phần khác.
 
 ## Trạng thái
-**ĐÃ XONG VÒNG 1 – chờ GM chấm lại** (30/11/2026)
+**ĐÃ XONG VÒNG 2 – chờ GM chấm lại** (30/11/2026)
+
+### Sửa lỗi vòng 2 (GM gửi 30/11/2026)
+| # | Lỗi | Đã làm | Bằng chứng / kiểm |
+|---|---|---|---|
+| 1 | [Cao] Mốc "dùng được" báo sớm giả (`isSourceLoaded` true khi chưa có ô) | Chờ mỗi nguồn DEM có ≥ 1 ô tải về (`sourcedata` có `tile`) rồi mới tin `isSourceLoaded`. Đo lại 10 lần: **17,0 s** (15,5–18,6 s), ổn định, hết "hai cụm". Viết lại phần giải thích: dòng thời gian xin ô; đối chứng đúng mốc: tắt đồng mức 10,6 s (đồng mức góp ~6 s), DEM tải thẳng 16,5 s (không phải nguyên nhân), CPU 1× 14,2 s | `scripts/do-hieu-nang.mjs`, `docs/hieu-nang.md`, `docs/hieu-nang-ket-qua.json` |
+| 2 | [TB] Ghi nguồn che thước/mã commit ở 641–1100 px; link 15 px; 375 px thông báo chạm mã commit | Thông báo dời lên ngay dưới thanh công cụ (`#khu-tren`); ghi nguồn `max-width: calc(100% - var(--rong-cot-trai))` nên không lấn cột trái ở mọi bề rộng; màn < 1024 px thì đóng về "i"; link ghi nguồn cao 44 px | `node scripts/kiem-bo-cuc.mjs`: 7 bề rộng (375, 641, 800, 920, 1024, 1100, 1280) × ghi nguồn đóng/mở → 0 chồng lấn, 0 tràn, mọi link ≥ 44 px |
+| 3 | [TB, B13] Số cứng trong CSS | Thêm token `--vien-mong`, `--bong-noi`, `--rong-thanh-truot`, `--le-phai-khu-tren`, `--rong-cot-trai`, `--phong-chu`, `--dong-chu` | `grep -rnE "#[0-9a-fA-F]{3,8}\b\|rgba?\(\|[0-9]+px" src … \| grep -v token.css` → rỗng |
+| 4 | [TB] 404 không phát `error` → không chuyển EOX | **Đã kiểm: Codex đúng** (404 không phát; 403 và ảnh hỏng có phát). Ô Esri tải qua giao thức riêng `tly-esri://`, mọi lỗi HTTP/mạng tính là lỗi. Phát hiện thêm: đếm theo sự kiện MapLibre sai vì ô lỗi về trước ô tốt (ô tốt phải giải mã) → chuyển sang đếm theo thứ tự phản hồi mạng; bỏ lắng nghe `error`/`sourcedata` | `VITE_ESRI_API_KEY=khoa-gia npm run build && node scripts/thu-du-phong-esri.mjs`: A 404 hết → EOX ✓; B 200 hết → Esri ✓; C xen kẽ → Esri ✓ |
+| 5 | [Thấp] `BO_KEO=1` thoát trước khi tắt vite preview | Đóng trình duyệt + `tat()` trước `process.exit` | Sau khi chạy: `pgrep "vite preview"` rỗng |
+
+Ảnh `docs/anh/` chụp lại bằng bản build cuối.
 
 ### Sửa lỗi vòng 1 (GM gửi 30/11/2026)
 | # | Lỗi | Đã làm | Bằng chứng |
@@ -100,4 +111,8 @@ phóng đại 1×–3×, ở 375 px không tràn ngang, nút nhỏ nhất 44 px,
 - **Đừng chờ sự kiện `render` để kiểm điều kiện**: bản đồ đứng yên thì không vẽ, điều kiện đã đúng mà không ai kiểm → số đo phồng to. Hỏi định kỳ.
 - **Khóa trong `vars` bị in nguyên văn trong log** (dòng `env:` của mỗi bước). Khóa nào cũng để ở `secrets`.
 - CSS của MapLibre nạp sau CSS app → muốn đè phải dùng selector mạnh hơn (`.maplibregl-ctrl.maplibregl-ctrl-group button`).
+- `isSourceLoaded()` trả true khi nguồn **chưa có ô nào** → mốc đo phải chờ có ít nhất một ô trước (fresher vòng 2 bắt được). Bài học chung: điều kiện "xong" phải kèm điều kiện "đã bắt đầu".
+- MapLibre coi ô 404 là ô trống, không phát `error`. Muốn bắt mọi lỗi ô thì tự tải qua `addProtocol`.
+- Đếm "lỗi liên tiếp" theo sự kiện MapLibre sai vì ô lỗi về nhanh hơn ô tốt (ô tốt còn giải mã) → đếm ở tầng mạng.
+- Thí nghiệm đối chứng chạy với thước đo sai thì kết luận cũng sai: sửa thước đo xong phải chạy lại mọi đối chứng.
 - Repo có nhánh mặc định không phải `main` → `workflow_dispatch` chỉ thấy workflow trên nhánh mặc định.

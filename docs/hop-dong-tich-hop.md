@@ -13,7 +13,7 @@
 | Thư viện | `maplibre-gl` 6.18.0, `maplibre-contour` 0.2.0 (khóa cứng, không dùng `^`) |
 | Công cụ | Vite 8.3.8, TypeScript 7.0.2, Node 22; test bằng `node --test` (không cần thư viện test) |
 | Lệnh | `npm run dev` (5173) · `npm run build` (kiểm kiểu + dựng) · `npm run preview` (4173) · `npm test` |
-| Đo/chụp | `npm run do-hieu-nang` · `node scripts/chup-anh.mjs` (cần `npm run build` trước) |
+| Đo/chụp/kiểm | `npm run do-hieu-nang` · `node scripts/chup-anh.mjs` · `node scripts/kiem-bo-cuc.mjs` · `node scripts/thu-du-phong-esri.mjs` (cần `npm run build` trước) |
 | Triển khai | `.github/workflows/trien-khai.yml`: mọi lần push → test + build + kiểm tra khóa Esri (chỉ cảnh báo); `main` đổi → GitHub Pages |
 | Đường dẫn gốc | `base: '/tianliyan/'` → `https://hnim1210-hub.github.io/tianliyan/` |
 | Mã commit | Hằng `__MA_COMMIT__` (7 ký tự) gắn lúc build, hiện ở góc trái dưới |
@@ -103,7 +103,14 @@ const kq = await docCaoDo(lng, lat);
 2. Lần đầu bật vệ tinh: tải style JSON `…/styles/v2/styles/arcgis/imagery?token=…`, lấy nguồn `raster` không phải
    nhãn → URL ô ảnh (hiện là `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`), gắn `token`.
 3. Dự phòng EOX khi: thiếu khóa · style lỗi (401/403/429…) · **3 ô ảnh Esri lỗi liên tiếp** trong lúc dùng (hết hạn
-   mức, khóa hết hạn; một ô tải được thì đếm lại từ 0). Khi chuyển, `trangThai.nguonVeTinh = 'eox'` và `trangThai.thongBao` có câu giải thích.
+   mức, khóa hết hạn; một ô tải được thì đếm lại từ 0).
+   - Ô Esri tải qua giao thức riêng `tly-esri://<url>` (`src/ban-do/tao-ban-do.ts`). Lý do: MapLibre coi ô **404** là
+     "ô trống", **không** phát sự kiện `error` (đã kiểm; 403 và ảnh hỏng thì có phát). Giao thức tự `fetch`, mọi mã
+     lỗi HTTP (kể cả 404) và lỗi mạng đều tính là lỗi.
+   - Đếm theo **thứ tự phản hồi mạng** trong giao thức, không theo sự kiện của MapLibre: ô lỗi về nhanh, ô tốt phải giải
+     mã ảnh nên về sau → nếu đếm theo sự kiện, 3 lỗi luôn đứng liền nhau dù xen kẽ với ô tốt.
+   - Kiểm: `VITE_ESRI_API_KEY=khoa-gia npm run build && node scripts/thu-du-phong-esri.mjs` (máy chủ Esri giả: 404 hết
+     → EOX; 200 hết → giữ Esri; xen kẽ → giữ Esri). Khi chuyển, `trangThai.nguonVeTinh = 'eox'` và `trangThai.thongBao` có câu giải thích.
 4. CI chạy `scripts/kiem-tra-esri.ts` (dùng đúng hàm của app) mỗi lần push. Bước này `continue-on-error`: khóa lỗi
    chỉ hiện **cảnh báo** (vàng), **không chặn** triển khai – app tự dùng EOX.
 5. Thông báo chuyển nguồn (`thongBao`) hiện 6 giây rồi tự ẩn; tắt vệ tinh thì ẩn ngay.
@@ -138,11 +145,15 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
 
 - **Nơi duy nhất** được viết mã màu, cỡ chữ, khoảng cách (B13). CSS dùng `var(--ten)`; mã TS (style MapLibre)
   đọc bằng `docToken('--ten')` / `docTokenSo('--ten')` trong `src/giao-dien/token.ts` – thiếu token thì báo lỗi ngay.
-- Nhóm tên: `--mau-*` (màu giao diện), `--ban-do-*` (màu lớp bản đồ), `--co-chu-*`, `--khoang-*`,
-  `--nut-toi-thieu` (44 px), `--bo-goc`.
+- Nhóm tên: `--mau-*` (màu giao diện), `--ban-do-*` (màu lớp bản đồ), `--phong-chu`, `--dong-chu`, `--co-chu-*`,
+  `--khoang-*`, `--nut-toi-thieu` (44 px), `--bo-goc`, `--vien-mong`, `--bong-noi`, `--rong-thanh-truot`, và hai
+  kích thước bố cục: `--le-phai-khu-tren` (chừa cột nút zoom/la bàn), `--rong-cot-trai` (chừa cột thước tỉ lệ + mã commit,
+  ghi nguồn không lấn vào).
 - P2 tiếp nhận: được đổi giá trị, thêm token, thêm chế độ tối (ghi đè biến trong `@media (prefers-color-scheme: dark)`
   hoặc `[data-theme]`). Đổi màu `--ban-do-*` khi đang chạy thì phải dựng lại style lớp (chưa làm ở P1).
-- Kiểm B13: `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgba?\(" src --include=*.ts --include=*.css | grep -v token.css` phải rỗng.
+- Kiểm B13: `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgba?\(|[0-9]+px" src --include=*.ts --include=*.css | grep -v token.css` phải rỗng.
+- Bố cục khung tạm: khu trên (thanh công cụ + thông báo ngay dưới) · cột phải trên (nút MapLibre) · cột trái dưới (thước
+  tỉ lệ, mã commit) · góc phải dưới (ghi nguồn, màn < 1024 px thì đóng về nút "i"). Kiểm: `scripts/kiem-bo-cuc.mjs`.
 
 ## 9. Cửa kiểm thử
 

@@ -13,6 +13,7 @@ const SO_LAN = Number(process.env.SO_LAN ?? 10);
 const GIAY_KEO = Number(process.env.GIAY_KEO ?? 30);
 const BO_KEO = process.env.BO_KEO === '1';
 const CPU = Number(process.env.CPU ?? 4);
+const [RONG, CAO] = (process.env.KHUNG ?? '1280x800').split('x').map(Number);
 const VI_TRI = process.env.VI_TRI ?? '#12.5/22.3031/103.7753/0/45'; // Fansipan, 3D, góc mở mặc định
 
 const trungVi = (a) => {
@@ -25,7 +26,7 @@ const phanVi = (a, p) => {
 };
 
 async function trangMoi(b) {
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx = await b.newContext({ viewport: { width: RONG, height: CAO } });
   const p = await ctx.newPage();
   const cdp = await ctx.newCDPSession(p);
   await cdp.send('Network.enable');
@@ -44,9 +45,16 @@ async function trangMoi(b) {
       else map.once('load', () => ghi('load'));
       map.once('idle', () => ghi('xong'));
       // "Dùng được": đã bật địa hình 3D VÀ mọi ô DEM của khung nhìn đầu tiên (địa hình + đổ bóng)
-      // đã tải xong. Hỏi mỗi 20 ms (không dựa vào sự kiện render: bản đồ có thể ngừng vẽ khi đứng yên).
+      // đã tải xong. Lưu ý: ngay sau setTerrain, isSourceLoaded() trả true khi nguồn CHƯA có ô nào
+      // (chưa xin ô) → phải chờ mỗi nguồn có ít nhất một ô tải về (sourcedata có tile) rồi mới tin
+      // isSourceLoaded. Hỏi mỗi 20 ms (không dựa vào sự kiện render: bản đồ đứng yên thì không vẽ).
+      const coO = {};
+      map.on('sourcedata', (e) => {
+        if (e.tile) coO[e.sourceId] = true;
+      });
+      const NGUON = ['dem-dia-hinh', 'dem-do-bong'];
       const kiem = setInterval(() => {
-        if (map.getTerrain() && map.isSourceLoaded('dem-dia-hinh') && map.isSourceLoaded('dem-do-bong')) {
+        if (map.getTerrain() && NGUON.every((id) => coO[id] && map.isSourceLoaded(id))) {
           ghi('dungDuoc');
           clearInterval(kiem);
         }
@@ -91,6 +99,8 @@ for (let i = 0; i < SO_LAN; i++) {
 // 2) Kéo/xoay 30 giây ở 3D, mọi lớp
 if (BO_KEO) {
   console.log(JSON.stringify({ khoiDong: trungVi(khoiDong), dungDuoc: trungVi(dungDuoc), load: trungVi(load), xong: trungVi(xong) }));
+  await b.close();
+  tat(); // tắt vite preview do script bật (nếu có) trước khi thoát
   process.exit(0);
 }
 const { ctx, p } = await trangMoi(b);
