@@ -39,31 +39,53 @@ export function locTrangThai(tho: unknown): Partial<Pick<TrangThai, TruongNho>> 
   return kq as Partial<Pick<TrangThai, TruongNho>>;
 }
 
-/** Hash vị trí hợp lệ: 3–5 số, zoom/lat/lng (hàm thuần, có test). */
-export function viTriHopLe(hash: string): boolean {
-  const p = hash.replace(/^#/, '').split('/');
-  if (p.length < 3 || p.length > 5 || p.some((x) => x === '' || !Number.isFinite(Number(x)))) return false;
-  const [, lat, lng] = p.map(Number);
-  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
-}
+/** Giới hạn từng phần của hash (khớp kiểm tra của MapLibre: zoom ≤ maxZoom 22, hướng ±180, nghiêng ≤ 85). */
+const GIOI_HAN = { zoom: [0, 22], lat: [-90, 90], lng: [-180, 180], bearing: [-180, 180], pitch: [0, 85] } as const;
 
-/** Hash vị trí hợp lệ nhưng không ghi góc nghiêng (MapLibre bỏ phần này khi nghiêng = 0). */
-export function thieuGocNghieng(hash: string): boolean {
-  return viTriHopLe(hash) && hash.replace(/^#/, '').split('/').length < 5;
+export interface ViTriHash {
+  zoom: number;
+  lat: number;
+  lng: number;
+  bearing: number;
+  pitch: number;
+  /** Hash có ghi góc nghiêng (đủ 5 phần) hay không. */
+  coNghieng: boolean;
 }
 
 /**
- * Quy tắc ưu tiên khi mở link (hoặc khi hash đổi ngay trong trang) – hàm thuần, có test:
- * - Hash có góc nghiêng > 0 → mở 3D đúng góc đó (link mô tả cảnh 3D; ở 2D góc nghiêng bị khóa về 0 nên sẽ mất cảnh).
- * - Hash thiếu góc nghiêng, đang/được nhớ ở 3D → 3D, nghiêng NGHIENG_MO_3D (không để ra bản đồ phẳng).
- * - Còn lại (hash ghi rõ nghiêng 0, hoặc không có hash hợp lệ) → giữ chế độ đang có/đã nhớ.
- * `nghieng` (nếu có) là góc cần đặt lại sau khi MapLibre đọc hash.
+ * Đọc hash vị trí "zoom/lat/lng[/bearing[/pitch]]" (hàm thuần, có test). Sai định dạng, thiếu phần ("#12//103"),
+ * ngoài phạm vi → null. Ví dụ đời thường: đọc địa chỉ trên phong bì – thiếu số nhà hay sai tên phố thì trả lại, không đoán.
+ */
+export function docHash(hash: string): ViTriHash | null {
+  const p = hash.replace(/^#/, '').split('/');
+  if (p.length < 3 || p.length > 5 || p.some((x) => x.trim() === '' || !Number.isFinite(Number(x)))) return null;
+  const [zoom, lat, lng, bearing = 0, pitch = 0] = p.map(Number);
+  const v = { zoom, lat, lng, bearing, pitch };
+  for (const [k, [nho, lon]] of Object.entries(GIOI_HAN)) {
+    const x = v[k as keyof typeof v];
+    if (x < nho || x > lon) return null;
+  }
+  return { ...v, coNghieng: p.length === 5 };
+}
+
+export const viTriHopLe = (hash: string): boolean => docHash(hash) !== null;
+
+/** Hash vị trí hợp lệ nhưng không ghi góc nghiêng (MapLibre bỏ phần này khi nghiêng = 0). */
+export const thieuGocNghieng = (hash: string): boolean => docHash(hash)?.coNghieng === false;
+
+/**
+ * Quy tắc chế độ khi mở LINK (hoặc khi hash đổi ngay trong trang) – hàm thuần, có test:
+ * - Hash ghi góc nghiêng > 0 → 3D đúng góc đó (kể cả máy đang nhớ 2D).
+ * - Hash ghi rõ góc nghiêng 0 ("…/0/0") → 2D (không để "3D phẳng").
+ * - Hash thiếu góc nghiêng: đang/được nhớ 3D → 3D nghiêng NGHIENG_MO_3D; đang 2D → giữ 2D.
+ * - Hash hỏng/không có → giữ chế độ.
+ * `nghieng` là góc cần đặt khi chế độ là 3D.
  */
 export function quyetDinhMo(hash: string, cheDoHienTai: CheDo): { cheDo: CheDo; nghieng?: number } {
-  if (!viTriHopLe(hash)) return { cheDo: cheDoHienTai };
-  const nghieng = Number(hash.replace(/^#/, '').split('/')[4] ?? 0);
-  if (nghieng > 0) return { cheDo: '3d', nghieng };
-  if (cheDoHienTai === '3d' && thieuGocNghieng(hash)) return { cheDo: '3d', nghieng: NGHIENG_MO_3D };
+  const v = docHash(hash);
+  if (!v) return { cheDo: cheDoHienTai };
+  if (v.coNghieng) return v.pitch > 0 ? { cheDo: '3d', nghieng: v.pitch } : { cheDo: '2d' };
+  if (cheDoHienTai === '3d') return { cheDo: '3d', nghieng: NGHIENG_MO_3D };
   return { cheDo: cheDoHienTai };
 }
 
@@ -107,12 +129,20 @@ function ghiMay(d: DuLieuLuu): void {
   }
 }
 
+/** Bỏ phần #hash khỏi URL (không tải lại trang, không thêm vào lịch sử). */
+function boHash(): void {
+  history.replaceState(history.state, '', location.pathname + location.search);
+}
+
 /**
- * Gọi TRƯỚC khi tạo bản đồ (bản đồ đọc chế độ 2D/3D lúc tạo). Thứ tự ưu tiên:
- * 1. Vị trí: hash hợp lệ trên URL > vị trí đã nhớ > mặc định. 2. Chế độ: theo quyetDinhMo().
- * Dữ liệu nhớ hỏng thì bỏ đi và mở như lần đầu. Trả về góc nghiêng cần đặt lại (nếu có) cho batDauNho().
+ * Gọi TRƯỚC khi tạo bản đồ (bản đồ đọc chế độ 2D/3D lúc tạo). Thứ tự ưu tiên (bảng trong hợp đồng, mục 7):
+ * - Có link hợp lệ (#hash): vị trí theo link, chế độ theo quyetDinhMo().
+ * - Không có link, hoặc link hỏng: bỏ link hỏng, về vị trí + chế độ + góc nghiêng đã nhớ (không có thì mặc định).
+ * Dữ liệu nhớ hỏng thì bỏ đi (hoặc ghi lại bản sạch) và mở như lần đầu.
+ * Trả về góc nghiêng cần đặt sau khi tạo bản đồ (nếu có) cho batDauNho().
  */
 export function khoiPhucTrangThai(): number | undefined {
+  let d: DuLieuLuu | null = null;
   try {
     let chuoi: string | null = null;
     try {
@@ -120,18 +150,23 @@ export function khoiPhucTrangThai(): number | undefined {
     } catch {
       /* bị chặn: coi như chưa nhớ gì */
     }
-    const d = docDuLieuLuu(chuoi);
-    if (chuoi && !d) xoaMay();
+    d = docDuLieuLuu(chuoi);
+    if (chuoi !== null && !d) xoaMay();
     // Có trường sai (đã bị lọc bỏ) → ghi lại bản sạch ngay, không để bản hỏng nằm lại trên máy.
     else if (d && JSON.stringify(d) !== chuoi) ghiMay(d);
     if (d) datTrangThai(d.trangThai);
-    if (!viTriHopLe(location.hash) && d?.viTri) history.replaceState(history.state, '', `#${d.viTri}`);
   } catch {
     xoaMay();
   }
-  const qd = quyetDinhMo(location.hash, layTrangThai().cheDo);
-  datTrangThai({ cheDo: qd.cheDo });
-  return qd.nghieng;
+  if (viTriHopLe(location.hash)) {
+    const qd = quyetDinhMo(location.hash, layTrangThai().cheDo);
+    datTrangThai({ cheDo: qd.cheDo });
+    return qd.nghieng;
+  }
+  // Không có link hợp lệ: vị trí đã nhớ là trạng thái của chính người dùng → giữ nguyên cả góc nghiêng đã nhớ.
+  if (d?.viTri) history.replaceState(history.state, '', `#${d.viTri}`);
+  else if (location.hash) boHash();
+  return undefined;
 }
 
 /**
@@ -140,11 +175,30 @@ export function khoiPhucTrangThai(): number | undefined {
  */
 export function batDauNho(map: BanDo, nghiengLucMo: number | undefined): void {
   if (nghiengLucMo !== undefined && layTrangThai().cheDo === '3d') map.jumpTo({ pitch: nghiengLucMo });
-  // MapLibre nghe hashchange trước (đăng ký lúc tạo bản đồ) và đã nhảy tới vị trí; ở đây chỉ sửa chế độ + góc nghiêng.
-  addEventListener('hashchange', () => {
-    const qd = quyetDinhMo(location.hash, layTrangThai().cheDo);
+
+  // Đổi hash ngay trong trang (dán link vào thanh địa chỉ, bấm link nội bộ). MapLibre nghe trước nhưng BỎ QUA hash có
+  // góc nghiêng lớn hơn maxPitch (ở 2D = 0) và lại CHẤP NHẬN hash thiếu phần ("#12//103" → vĩ độ 0). Nên ở đây tự
+  // nhảy tới đủ tâm/zoom/hướng/nghiêng đọc từ hash; hash hỏng thì quay về vị trí trước đó.
+  let viTriCuoi = viTriTuBanDo(map);
+  // Cập nhật trễ một nhịp: khi hash hỏng, MapLibre nhảy (và phát moveend) NGAY trong lượt hashchange, trước khi hàm
+  // dưới chạy → nếu cập nhật ngay, viTriCuoi đã bị ghi đè bằng vị trí hỏng.
+  map.on('moveend', () => setTimeout(() => (viTriCuoi = viTriTuBanDo(map))));
+  // Đọc hash GỐC từ e.newURL: MapLibre nhảy trước rồi ghi lại location.hash ngay (bỏ phần "/0/0", sửa "#12//103"
+  // thành "#12/0/103"), nên location.hash lúc này không còn là link người dùng đưa vào.
+  addEventListener('hashchange', (e: HashChangeEvent) => {
+    const hashGoc = new URL(e.newURL).hash;
+    const v = docHash(hashGoc);
+    const dich = v ?? docHash(viTriCuoi);
+    if (!dich) return;
+    const qd = v ? quyetDinhMo(hashGoc, layTrangThai().cheDo) : { cheDo: layTrangThai().cheDo, nghieng: dich.pitch };
     datTrangThai({ cheDo: qd.cheDo });
-    if (qd.nghieng !== undefined) map.jumpTo({ pitch: qd.nghieng }); // jumpTo dừng hiệu ứng chuyển 3D đang chạy
+    // jumpTo dừng hiệu ứng chuyển 2D/3D đang chạy (do datTrangThai gây ra) và đặt đúng cảnh của link.
+    map.jumpTo({
+      center: [dich.lng, dich.lat],
+      zoom: dich.zoom,
+      bearing: dich.bearing,
+      pitch: qd.cheDo === '3d' ? (qd.nghieng ?? dich.pitch) : 0,
+    });
   });
 
   const ghiNgay = () => {

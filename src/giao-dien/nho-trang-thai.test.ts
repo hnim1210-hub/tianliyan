@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { docDuLieuLuu, locTrangThai, quyetDinhMo, thieuGocNghieng, viTriHopLe } from './nho-trang-thai.ts';
+import { docHash, docDuLieuLuu, locTrangThai, quyetDinhMo, thieuGocNghieng, viTriHopLe } from './nho-trang-thai.ts';
 import { tinhGiaoDien } from './chu-de.ts';
 
 test('locTrangThai: giữ trường hợp lệ, bỏ trường lạ/sai kiểu/ngoài phạm vi', () => {
@@ -43,8 +43,9 @@ test('quyetDinhMo: thứ tự ưu tiên giữa hash và chế độ đã nhớ',
   assert.deepEqual(quyetDinhMo('#12/22.3/103.77', '3d'), { cheDo: '3d', nghieng: 45 });
   assert.deepEqual(quyetDinhMo('#12/22.3/103.77/30', '3d'), { cheDo: '3d', nghieng: 45 });
   assert.deepEqual(quyetDinhMo('#12/22.3/103.77', '2d'), { cheDo: '2d' });
-  // Link ghi rõ nghiêng 0 (vị trí đã nhớ luôn đủ 5 phần) → giữ chế độ, không ép nghiêng.
-  assert.deepEqual(quyetDinhMo('#12/22.3/103.77/0/0', '3d'), { cheDo: '3d' });
+  // Link ghi rõ nghiêng 0 → 2D (GM quyết vòng 2: không để "3D phẳng").
+  assert.deepEqual(quyetDinhMo('#12/22.3/103.77/0/0', '3d'), { cheDo: '2d' });
+  assert.deepEqual(quyetDinhMo('#12/22.3/103.77/0/0', '2d'), { cheDo: '2d' });
   // Không có hash hợp lệ → giữ chế độ.
   assert.deepEqual(quyetDinhMo('', '2d'), { cheDo: '2d' });
   assert.deepEqual(quyetDinhMo('#rac', '3d'), { cheDo: '3d' });
@@ -62,4 +63,18 @@ test('docDuLieuLuu: dữ liệu hỏng/sai kiểu → null hoặc bỏ trường
     trangThai: { cheDo: '2d' },
     viTri: '11/11.9/108.4/0/0',
   });
+});
+
+test('docHash: đủ phạm vi như MapLibre, hash thiếu phần là hỏng', () => {
+  assert.deepEqual(docHash('#9/21.5/105.1/30/60'), { zoom: 9, lat: 21.5, lng: 105.1, bearing: 30, pitch: 60, coNghieng: true });
+  assert.deepEqual(docHash('9/21.5/105.1'), { zoom: 9, lat: 21.5, lng: 105.1, bearing: 0, pitch: 0, coNghieng: false });
+  for (const hong of ['#12//103', '#12/ /103', '#99/21/105', '#-1/21/105', '#12/21/105/200', '#12/21/105/-181',
+    '#12/21/105/0/200', '#12/21/105/0/-5', '#12/91/105', '#12/21/181', '#12/21', '#a/b/c', '#1e400/1/1'])
+    assert.equal(docHash(hong), null, hong);
+  assert.notEqual(docHash('#22/85/180/180/85'), null);
+  assert.notEqual(docHash('#0/-90/-180/-180/0'), null);
+});
+
+test('docDuLieuLuu: chuỗi rỗng là dữ liệu hỏng', () => {
+  assert.equal(docDuLieuLuu(''), null);
 });

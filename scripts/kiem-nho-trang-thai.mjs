@@ -36,39 +36,57 @@ await p.goto('about:blank'); await p.goto(GOC); await choMo(); await p.waitForTi
 const s2 = await doc();
 kiem(`mở lại sau khi chọn 2D: cheDo=${s2.cheDo} pitch=${s2.pitch}`, s2.cheDo === '2d' && s2.pitch === 0);
 
-// 3. Ở 3D, mở link thiếu góc nghiêng (link 2D người khác gửi) → không được phẳng.
-await p.click('[data-id="3d"]'); await p.waitForTimeout(1500);
-await p.goto('about:blank'); await p.goto(GOC + '#12.5/22.3031/103.7753'); await choMo(); await p.waitForTimeout(500);
-const s3 = await doc();
-kiem(`3D + link thiếu góc nghiêng: pitch=${s3.pitch} (phải > 0), đúng vị trí link`, s3.cheDo === '3d' && s3.pitch > 0 && s3.lat === 22.3031);
+// So khớp ĐỦ cảnh: chế độ, zoom, tâm, hướng, góc nghiêng (không chỉ chế độ + góc nghiêng).
+const dungCanh = (s, mong) => Object.entries(mong).every(([k, v]) => s[k] === v);
+const moi = async (url) => { await p.goto('about:blank'); await p.goto(url); await choMo(); await p.waitForTimeout(500); };
+const doiHash = async (h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(1500); };
+const datCheDo = async (c) => { await p.click(`[data-id="${c}"]`); await p.waitForTimeout(1500); };
+const canh = (ten, s, mong) => kiem(`${ten}: ${JSON.stringify({ cheDo: s.cheDo, zoom: s.zoom, lat: s.lat, lng: s.lng, bearing: s.bearing, pitch: s.pitch })}`, dungCanh(s, mong));
+
+// 3. Ở 3D, mở link thiếu góc nghiêng (link 2D người khác gửi) → 3D nghiêng 45, đúng vị trí link.
+await datCheDo('3d');
+await moi(GOC + '#12.5/22.3031/103.7753');
+canh('3D + mở link thiếu nghiêng', await doc(), { cheDo: '3d', zoom: 12.5, lat: 22.3031, lng: 103.7753, bearing: 0, pitch: 45 });
 
 // 4. Link có đủ góc nghiêng thì giữ nguyên.
-await p.goto('about:blank'); await p.goto(GOC + '#12.5/22.3031/103.7753/0/70'); await choMo(); await p.waitForTimeout(500);
-kiem('3D + link có góc nghiêng 70: giữ 70', (await doc()).pitch === 70);
+await moi(GOC + '#12.5/22.3031/103.7753/15/70');
+canh('3D + mở link nghiêng 70', await doc(), { cheDo: '3d', zoom: 12.5, lat: 22.3031, lng: 103.7753, bearing: 15, pitch: 70 });
 
-// 5. Máy nhớ 2D, mở link có góc nghiêng (người khác gửi cảnh 3D) → mở 3D, đúng vị trí + góc nghiêng của link.
-await p.click('[data-id="2d"]'); await p.waitForTimeout(1500);
-await p.goto('about:blank'); await p.goto(GOC + '#12/22.3/103.77/20/60'); await choMo(); await p.waitForTimeout(500);
-const s5 = await doc();
-kiem(`nhớ 2D + link có nghiêng 60: cheDo=${s5.cheDo} pitch=${s5.pitch} lat=${s5.lat} bearing=${s5.bearing}`,
-  s5.cheDo === '3d' && s5.pitch === 60 && s5.lat === 22.3 && s5.bearing === 20);
+// 5. Máy nhớ 2D, mở link có góc nghiêng (cảnh 3D người khác gửi) → 3D, đúng cảnh của link.
+await datCheDo('2d');
+await moi(GOC + '#12/22.3/103.77/20/60');
+canh('nhớ 2D + mở link nghiêng 60', await doc(), { cheDo: '3d', zoom: 12, lat: 22.3, lng: 103.77, bearing: 20, pitch: 60 });
 
-// 6. Đang 3D, đổi hash ngay trong trang sang link thiếu góc nghiêng → vẫn 3D, không phẳng.
-await p.evaluate(() => { location.hash = '#11/11.9404/108.4583'; });
-await p.waitForTimeout(1500);
-const s6 = await doc();
-kiem(`đang 3D, đổi hash thiếu nghiêng trong trang: cheDo=${s6.cheDo} pitch=${s6.pitch} lat=${s6.lat}`, s6.cheDo === '3d' && s6.pitch > 0 && s6.lat === 11.9404);
+// 6. Link ghi rõ nghiêng 0 ("…/0/0") khi đang 3D → 2D (GM quyết vòng 2).
+await moi(GOC + '#10/16.0544/108.2022/0/0');
+canh('3D + mở link …/0/0', await doc(), { cheDo: '2d', zoom: 10, lat: 16.0544, lng: 108.2022, bearing: 0, pitch: 0 });
 
-// 7. Đang 2D, đổi hash trong trang sang link có góc nghiêng → chuyển 3D đúng góc.
-await p.click('[data-id="2d"]'); await p.waitForTimeout(1500);
-await p.evaluate(() => { location.hash = '#12/22.3/103.77/10/50'; });
-await p.waitForTimeout(1500);
-const s7 = await doc();
-kiem(`đang 2D, đổi hash có nghiêng 50 trong trang: cheDo=${s7.cheDo} pitch=${s7.pitch}`, s7.cheDo === '3d' && s7.pitch === 50);
+// 7. Đổi hash NGAY TRONG TRANG (đủ 4 hướng chuyển).
+await datCheDo('2d');
+await doiHash('#9/21.5/105.1/30/60');
+canh('đang 2D, đổi hash nghiêng 60 trong trang', await doc(), { cheDo: '3d', zoom: 9, lat: 21.5, lng: 105.1, bearing: 30, pitch: 60 });
+await doiHash('#11/11.9404/108.4583');
+canh('đang 3D, đổi hash thiếu nghiêng trong trang', await doc(), { cheDo: '3d', zoom: 11, lat: 11.9404, lng: 108.4583, bearing: 0, pitch: 45 });
+await doiHash('#10/10.0452/105.7469/0/0');
+canh('đang 3D, đổi hash …/0/0 trong trang', await doc(), { cheDo: '2d', zoom: 10, lat: 10.0452, lng: 105.7469, bearing: 0, pitch: 0 });
+await doiHash('#12/21.0278/105.8342/45');
+canh('đang 2D, đổi hash thiếu nghiêng (có hướng) trong trang', await doc(), { cheDo: '2d', zoom: 12, lat: 21.0278, lng: 105.8342, bearing: 45, pitch: 0 });
 
-// 8. Dữ liệu lưu hỏng → app vẫn mở với mặc định, dữ liệu hỏng bị thay. Ghi dữ liệu hỏng bằng initScript TRƯỚC khi app chạy
+// 8. Hash hỏng: trong trang → giữ nguyên vị trí cũ; lúc mở → bỏ link hỏng, về vị trí đã nhớ.
+const truocHong = await doc();
+for (const h of ['#12//103', '#99/21/105', '#12/21/105/0/200']) {
+  await doiHash(h);
+  const s8 = await doc();
+  canh(`đổi hash hỏng ${h} trong trang → giữ vị trí cũ`, s8, { cheDo: truocHong.cheDo, zoom: truocHong.zoom, lat: truocHong.lat, lng: truocHong.lng, bearing: truocHong.bearing, pitch: truocHong.pitch });
+}
+await p.waitForTimeout(800); // chờ lưu
+await moi(GOC + '#12//103');
+const s8b = await doc();
+canh('mở link hỏng #12//103 → về vị trí đã nhớ', s8b, { cheDo: truocHong.cheDo, zoom: truocHong.zoom, lat: truocHong.lat, lng: truocHong.lng, bearing: truocHong.bearing });
+
+// 9. Dữ liệu lưu hỏng → app vẫn mở với mặc định, dữ liệu hỏng bị thay. Ghi dữ liệu hỏng bằng initScript TRƯỚC khi app chạy
 //    (nếu ghi rồi tải lại, sự kiện pagehide của trang cũ sẽ ghi đè dữ liệu hỏng → không kiểm được gì).
-for (const hong of ['{hong', '{"trangThai":5,"viTri":123}', '{"viTri":{"a":1}}', 'null', '[]']) {
+for (const hong of ['', '{hong', '{"trangThai":5,"viTri":123}', '{"viTri":{"a":1}}', 'null', '[]']) {
   const ctx2 = await b.newContext({ viewport: { width: 1024, height: 768 } });
   await ctx2.addInitScript((v) => {
     if (!sessionStorage.getItem('da-ghi-hong')) {
