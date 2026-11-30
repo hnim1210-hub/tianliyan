@@ -23,7 +23,12 @@ $('phien-ban').textContent = `Bản ${__MA_COMMIT__}`;
 
 // PWA (N3): chỉ đăng ký ở bản build (bản dev không cần, tránh lưu nhầm tệp đang sửa).
 if (import.meta.env.PROD && 'serviceWorker' in navigator)
-  addEventListener('load', () => void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`));
+  addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((loi: unknown) => {
+      // Không đăng ký được (trình duyệt chặn, chế độ riêng tư…): app vẫn chạy bình thường, chỉ không cài như app.
+      console.warn('Không đăng ký được service worker (PWA):', loi);
+    });
+  });
 
 // Theo dõi mất ngữ cảnh WebGL (G0.3).
 let soLanMatNguCanh = 0;
