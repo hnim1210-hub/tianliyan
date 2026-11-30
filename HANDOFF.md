@@ -7,10 +7,11 @@ _Cập nhật: 30/11/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
-- GOAL.md v2 (đã qua Codex soi) → chờ người dùng duyệt.
+- GOAL.md v2 **đã được người dùng duyệt** (30/11/2026).
+- Tạo phiên P1 Nền tảng (lệnh giao: `tien-do/p1-nen-tang.md`).
+- Kiểm tra khóa Esri bằng workflow `kiem-tra-khoa-esri` (kết quả = commit status).
 
 ## Việc chờ người dùng
-- Duyệt GOAL.md v2 + kế hoạch phiên con.
 
 ## Đã chốt thêm
 - Repo đã chuyển công khai → hosting GitHub Pages. Nhánh `main` đã tạo.

@@ -1,6 +1,6 @@
 # GOAL: Tianliyan, website mô phỏng địa hình cho phong thủy sư
 
-> Trạng thái: **BẢN NHÁP v2, chờ người dùng duyệt** (30/11/2026). Đã qua Codex soi, đã sửa theo góp ý hợp lý.
+> Trạng thái: **v2 – ĐÃ DUYỆT** (30/11/2026). Đã qua Codex soi.
 
 ## Mục tiêu
 Xem thế đất (cao độ, dáng núi, đường đồng mức) và thế nước (sông, suối, hồ) ở bất kỳ đâu trên
