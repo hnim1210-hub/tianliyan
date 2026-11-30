@@ -13,6 +13,7 @@ _Cập nhật: 30/11/2026_
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
+- P4 quá 3 vòng: quyết (a) nhận + để tồn đọng, hay (b) cho thêm 1 vòng với cách đơn giản hoá (bỏ suy đoán viền núi; 3D nghiêng/phóng đại cao thì ghi chú 'đo chính xác nhất ở 2D'; sát chân trời không hiện số). GM đề xuất (b).
 - Thử bản web trên MatePad (G0.3/G0.4) ngay khi Pages chạy.
 - Tạo **secret** `ESRI_API_KEY` (cùng giá trị biến cũ); xóa biến `vars.ESRI_API_KEY` (hỏi người dùng). Workflow kiểm khóa của GM đã đổi sang secrets (commit cục bộ, push sau khi có secret).
 - Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
@@ -45,7 +46,7 @@ Giai đoạn 2–3 lập kế hoạch sau khi Giai đoạn 1 nghiệm thu.
 |---|---|---|---|---|
 | P1 Nền tảng (Opus) | session_017MdMehkGbH3zsWVMZGUwse | claude/p1-nen-tang | **Vòng 3: GM nghiệm thu có điều kiện** – mọi tiêu chí kỹ thuật/bố cục P1 đạt (fresher 6,7 + Codex). Chờ: người dùng đồng ý merge main + bật Pages (G0.1), thử MatePad (G0.3/G0.4), quyết B8. Phiên P1 chờ, chưa archive | 3 |
 | P2 Giao diện (Opus) | session_017MdMeiAvfVEdK8WoqD4Yqd | claude/p2-giao-dien | Vòng 1 chấm xong (cc09647): lõi đạt; gửi 6 nhóm lỗi (N2 hash/2D, dữ liệu lưu hỏng, SW xoá cache chung, token SVG, link ghi nguồn chồng, nhãn UX) → đang sửa | 1 |
-| P4 Tìm & đo (Sonnet) | session_017MdMef29UbMp3u9jQdeQ9s | claude/p4-tim-va-do | Vòng 2 chấm xong (47749b4): 6 lỗi vòng 1 đã sửa, định vị đạt; gửi 9 mục (vòng sai số bắt chạm, '22.3-103.7' thành kinh Tây, chạm trời, cảnh báo chân núi, không có geolocation, Esc/đọc trễ, UX định vị, định dạng số) → vòng sửa cuối | 2 |
+| P4 Tìm & đo (Sonnet) | session_017MdMef29UbMp3u9jQdeQ9s | claude/p4-tim-va-do | **Hết 3 vòng** (232ca75): 8/9 đạt; còn mục 4 – cảnh báo 'viền núi' báo sai ở ×3 + nghiêng 60–80° (số đo vẫn đúng ~3 108 m, hoặc lệch ~100 m ở 1 hướng), và pitch 85 sát chân trời vẫn hiện số vô nghĩa kèm cảnh báo → DỪNG, trình người dùng quyết | 3 |
 | P3 Lớp dữ liệu (Opus) | session_017MdMegj4dYqLjgjur4KRVx | claude/p3-lop-du-lieu | Vòng 2 chấm xong (062ca9e): 7/7 lỗi vòng 1 đã sửa; gửi 7 mục vòng cuối (race đo dốc, đồng mức đè nước, vệ tinh làm dày đồng mức, nhãn nút, nhãn lộn ngược, đo dốc khi tắt, tim sông) | 2 |
 | P5 Mặt đất trần (Opus) | session_017MdMei8t8gseSJGhg5pjqS | claude/p5-mat-dat-tran | GĐ B: workflow lên main (chỉ chạy tay), chạy thử N21E105 đạt (GM tự kiểm ô fabdem-v1-2/12/3247/1798.webp: 200, image/webp, CORS đúng), đang chạy cả nước. Trước đó: xong giai đoạn A (6ef0e3d): rừng thấp 7,6–9,8 m, nội đô 3,3 m; cả nước ~0,55–0,64 GB, 5.944 ô z8–z12; đề xuất ô rời trên R2 + r2.dev → **người dùng DUYỆT** (VN + lề 0,1° + Hoàng Sa, Trường Sa) → giai đoạn B đang làm; chờ người dùng tạo bucket/r2.dev/CORS/token/3 secrets | 0 |
 
