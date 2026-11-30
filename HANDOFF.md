@@ -12,12 +12,12 @@ _Cập nhật: 30/11/2026_
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
-- Tạo tài khoản Cloudflare + bật R2 (cho P5). Chưa tạo khóa R2 cho tới khi P5 xong giai đoạn A.
 - Thử bản web trên MatePad (G0.3/G0.4) ngay khi Pages chạy.
 - Tạo **secret** `ESRI_API_KEY` (cùng giá trị biến cũ); xóa biến `vars.ESRI_API_KEY` (hỏi người dùng). Workflow kiểm khóa của GM đã đổi sang secrets (commit cục bộ, push sau khi có secret).
 - Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
 
 ## Đã chốt thêm
+- 30/11: người dùng đã bật **Cloudflare R2** (gói miễn phí, có thẻ). Chưa có bucket/khóa — chờ P5 xong giai đoạn A. Dùng lớp Standard; gợi ý người dùng đặt cảnh báo chi phí.
 - 30/11 (người dùng duyệt): MatePad OK → **Cổng 0 đạt**. Dùng **FABDEM** (P5, lưu Cloudflare R2 – người dùng đang tạo tài khoản). P3 thêm **đường giao thông** + **khối nhà 3D từ OSM** (mức A). P4 thêm **nút định vị**. Mức B (Google 3D thật) để sau.
 - 30/11: Pages đã bật; **link sống** https://hnim1210-hub.github.io/tianliyan/ (G0.1 đạt; kiểm: bản 319a80d, ô Esri 200). Tọa độ hiển thị kiểu quốc tế "22.3031°N 103.7753°E" (người dùng chọn).
 - 30/11: người dùng **giữ khóa Esri cũ** (chép sang Secret), chấp nhận rủi ro khóa trong log cũ; không xoá log.
