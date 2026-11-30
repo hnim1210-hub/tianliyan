@@ -51,6 +51,12 @@ Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ
 - Chưa thử trên MatePad thật (G0.4) và chưa đo sai lệch ở 5 điểm đối chiếu còn lại (Đà Lạt, Hà Nội, ĐBSCL, ven biển miền Trung) — chỉ có Fansipan + Đà Lạt (đọc 1.480 m, hợp lý).
 - Không sửa file chung nào (`trang-thai.ts`, `nguon.ts`, `token.css` giữ nguyên). Không thêm trường trạng thái (YAGNI: điểm chọn chưa có nơi nào khác cần).
 
+### Cập nhật theo khe cắm P2 (30/11/2026, sau tin GM)
+- `khoiTaoTimKiem(map)` gắn vào `#khe-tim-kiem` và `#khe-cao-do` nếu có (hợp đồng mục 10, nhánh P2); không có thì dùng `#khu-tren` (khung P1 trên `main`).
+- Markup dùng đúng tên lớp dùng chung của P2: `.o-nhap`, `.the`, `.chu-phu`, `.chu-loi`, `.nut`; token `--mau-loi`, `--ban-do-diem-chon(-vien)`, `--rong-o-tim-kiem`, `--cao-ds-ket-qua` đọc bằng `var(--x, dự-phòng)` (dự phòng là token P1 sẵn có). Không định nghĩa lại token nào.
+- **Phụ thuộc:** các lớp/token trên lúc này CHƯA có code trên nhánh P2 (mới có tài liệu); chưa kiểm ráp thật. Sau khi gộp P2: xoá phần trùng trong `src/tim-kiem/tim-kiem.css` (giữ phần bố cục `tk-*`) rồi chạy `scripts/kiem-bo-cuc.mjs`.
+- Hiển thị tọa độ hiện là `22.30306°N 103.77528°E` (cùng kiểu ô nhập); ví dụ hợp đồng ghi `° B, ° Đ`. Chưa đổi vì "N" ở ô nhập là North, dễ lẫn với Nam; GM quyết nếu muốn kiểu B/Đ.
+
 ## Quyết định đã chốt
 - Tọa độ không chữ hướng: luôn vĩ trước kinh sau; dấu phẩy thập phân chỉ hiểu khi phân tách bằng `;` hoặc khoảng trắng/", ".
 - Giới hạn vĩ độ lấy `VI_DO_TOI_DA` (85,05°) của hàm cao độ chung, không phải 90°, vì bản đồ và DEM không phủ cực.

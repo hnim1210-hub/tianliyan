@@ -18,10 +18,13 @@ const tao = <K extends keyof HTMLElementTagNameMap>(tag: K, lop?: string, chu?: 
 };
 
 /**
- * Dựng ô tìm kiếm + ô cao độ vào `khung` (mặc định `#khu-tren`; P2 có thể truyền khe cắm riêng).
- * Chỉ cần gọi một lần ở `main.ts`.
+ * Dựng ô tìm kiếm + ô cao độ vào khe cắm của P2 (`#khe-tim-kiem`, `#khe-cao-do`, hợp đồng mục 10).
+ * Chưa có khe (khung tạm của P1 trên `main`) thì chèn vào `#khu-tren`. Chỉ cần gọi một lần ở `main.ts`.
  */
-export function khoiTaoTimKiem(map: BanDo, khung: HTMLElement = document.getElementById('khu-tren')!): void {
+export function khoiTaoTimKiem(map: BanDo): void {
+  const khuTren = document.getElementById('khu-tren')!;
+  const kheTimKiem = document.getElementById('khe-tim-kiem') ?? khuTren;
+  const kheCaoDo = document.getElementById('khe-cao-do') ?? khuTren;
   const tim = taoTimTheoTen();
   let huy: AbortController | null = null;
 
@@ -29,24 +32,25 @@ export function khoiTaoTimKiem(map: BanDo, khung: HTMLElement = document.getElem
   const form = tao('form', 'tk-form');
   form.setAttribute('role', 'search');
   form.noValidate = true;
-  const o = tao('input', 'tk-o');
+  const o = tao('input', 'o-nhap tk-o');
   Object.assign(o, { type: 'search', placeholder: 'Tìm tên hoặc tọa độ…', autocomplete: 'off', enterKeyHint: 'search' });
   o.setAttribute('aria-label', 'Tìm địa điểm theo tên hoặc tọa độ');
   const nut = tao('button', 'nut tk-nut', 'Tìm');
   nut.type = 'submit';
   form.append(o, nut);
-  const tin = tao('div', 'tk-tin');
+  const tin = tao('div', 'the chu-phu tk-tin');
   tin.setAttribute('role', 'status');
   tin.hidden = true;
-  const ds = tao('ul', 'tk-ds');
+  const ds = tao('ul', 'the tk-ds');
   ds.hidden = true;
-  const nguon = tao('div', 'tk-nguon', 'Kết quả tìm tên: Nominatim · © OpenStreetMap');
+  const nguon = tao('div', 'the chu-phu tk-nguon', 'Kết quả tìm tên: Nominatim · © OpenStreetMap');
   nguon.hidden = true;
   hop.append(form, tin, ds, nguon);
 
-  const oCaoDo = tao('div', 'tk-cao-do');
+  const oCaoDo = tao('div', 'the tk-cao-do');
   oCaoDo.hidden = true;
-  khung.append(hop, oCaoDo);
+  kheTimKiem.append(hop);
+  kheCaoDo.append(oCaoDo);
 
   const doTai = khoiTaoCaoDoDiem(map, oCaoDo);
 
@@ -56,7 +60,8 @@ export function khoiTaoTimKiem(map: BanDo, khung: HTMLElement = document.getElem
   function hienTin(chu: string | null, loi = false) {
     tin.hidden = chu === null;
     tin.textContent = chu ?? '';
-    tin.classList.toggle('tk-loi', loi);
+    tin.classList.toggle('chu-loi', loi);
+    tin.classList.toggle('chu-phu', !loi);
   }
   function anDs() {
     ds.hidden = true;
