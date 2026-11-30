@@ -12,6 +12,7 @@ _Cập nhật: 30/11/2026_
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
+- Cloudflare R2: tạo bucket `tianliyan-dem`, bật r2.dev (báo URL pub-…r2.dev), CORS, token Object R&W chỉ bucket đó; GitHub Secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY.
 - Thử bản web trên MatePad (G0.3/G0.4) ngay khi Pages chạy.
 - Tạo **secret** `ESRI_API_KEY` (cùng giá trị biến cũ); xóa biến `vars.ESRI_API_KEY` (hỏi người dùng). Workflow kiểm khóa của GM đã đổi sang secrets (commit cục bộ, push sau khi có secret).
 - Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
@@ -44,7 +45,7 @@ Giai đoạn 2–3 lập kế hoạch sau khi Giai đoạn 1 nghiệm thu.
 | P2 Giao diện (Opus) | session_017MdMeiAvfVEdK8WoqD4Yqd | claude/p2-giao-dien | Vòng 1 chấm xong (cc09647): lõi đạt; gửi 6 nhóm lỗi (N2 hash/2D, dữ liệu lưu hỏng, SW xoá cache chung, token SVG, link ghi nguồn chồng, nhãn UX) → đang sửa | 1 |
 | P4 Tìm & đo (Sonnet) | session_017MdMef29UbMp3u9jQdeQ9s | claude/p4-tim-va-do | Vòng 1 chấm xong: lõi đạt; gửi 6 nhóm lỗi (ghi nguồn Nominatim, parser lỏng, chạm đỉnh 3D nghiêng đọc sai, timeout/huỷ, ô cao độ, đệm 375) → đang sửa | 1 |
 | P3 Lớp dữ liệu (Opus) | session_017MdMegj4dYqLjgjur4KRVx | claude/p3-lop-du-lieu | Đang làm (tạo 30/11 14:56 UTC) | 0 |
-| P5 Mặt đất trần (Opus) | session_017MdMei8t8gseSJGhg5pjqS | claude/p5-mat-dat-tran | Xong giai đoạn A (6ef0e3d): rừng thấp 7,6–9,8 m, nội đô 3,3 m; cả nước ~0,55–0,64 GB, 5.944 ô z8–z12; đề xuất ô rời trên R2 + r2.dev → chờ người dùng duyệt + tạo bucket/token/3 secrets | 0 |
+| P5 Mặt đất trần (Opus) | session_017MdMei8t8gseSJGhg5pjqS | claude/p5-mat-dat-tran | Xong giai đoạn A (6ef0e3d): rừng thấp 7,6–9,8 m, nội đô 3,3 m; cả nước ~0,55–0,64 GB, 5.944 ô z8–z12; đề xuất ô rời trên R2 + r2.dev → **người dùng DUYỆT** (VN + lề 0,1° + Hoàng Sa, Trường Sa) → giai đoạn B đang làm; chờ người dùng tạo bucket/r2.dev/CORS/token/3 secrets | 0 |
 
 ## Tồn đọng chuyển sang phiên sau (từ chấm P1 vòng 3)
 - **P3:** ô Esri trả 200 nhưng không phải ảnh (lỗi token 498 dạng JSON) bị tính là thành công → bản đồ trống khi khóa hết hạn/thu hồi (Medium, `tao-ban-do.ts:139`: chỉ tính OK khi content-type image/*). Đổ bóng + đồng mức làm bệt ảnh vệ tinh. Nhãn đồng mức méo ở 3D. Độ rộng nét lớp bản đồ còn số cứng (`cac-lop.ts:76,87,105`) → token. Đồng mức góp ~6 s thời gian tải → cân nhắc bật sau khi địa hình xong. Giữ mã HTTP/cache của ô Esri (Low).
