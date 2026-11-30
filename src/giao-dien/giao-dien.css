@@ -1,4 +1,4 @@
-/* Khung giao diện tạm của P1 (P2 thay bằng bộ giao diện chính thức). Chỉ dùng token (B13). */
+/* Giao diện Tianliyan (P2). Chỉ dùng token trong token.css (B13): không viết màu, px ở file này. */
 html,
 body {
   margin: 0;
@@ -14,8 +14,12 @@ body {
   position: absolute;
   inset: 0;
 }
+/* `hidden` phải thắng mọi display bên dưới. */
+[hidden] {
+  display: none !important;
+}
 
-/* Khu trên: thanh công cụ + thông báo ngay bên dưới (không đụng hàng dưới cùng). */
+/* ---------- Bố cục: khu trên (tìm kiếm P4 · thanh công cụ · cao độ P4 · thông báo) ---------- */
 #khu-tren {
   position: absolute;
   top: var(--khoang-2);
@@ -25,21 +29,143 @@ body {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--khoang-2);
-  pointer-events: none;
+  pointer-events: none; /* chỗ trống trong khu trên vẫn kéo được bản đồ */
 }
-#thanh-cong-cu {
+#khu-tren > * {
+  pointer-events: auto;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#khe-tim-kiem,
+#khe-cao-do {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--khoang-1);
 }
-#thanh-cong-cu > *,
-#thong-bao {
-  pointer-events: auto;
+#khe-tim-kiem {
+  width: var(--rong-o-tim-kiem);
 }
-.nut,
-.thanh-truot {
+#khe-tim-kiem:empty,
+#khe-cao-do:empty {
+  display: none;
+}
+#thanh-cong-cu,
+.cac-nhom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--khoang-2);
+}
+/* Nút "Công cụ" chỉ có ở màn nhỏ (điện thoại dọc < 40em = 640 px, hoặc thấp < 31.25em = 500 px). */
+.nhom-thu-gon {
+  display: none;
+}
+@media (max-width: 40em), (max-height: 31.25em) {
+  .nhom-thu-gon {
+    display: flex;
+  }
+  /* Màn nhỏ: khu trên không lấn xuống hàng dưới cùng (thước, mã commit, ghi nguồn); dài quá thì cuộn trong khu.
+     Đệm --khoang-1 (bù bằng vị trí) để bóng và vòng focus không bị cắt khi cuộn. */
+  #khu-tren {
+    top: var(--khoang-1);
+    left: var(--khoang-1);
+    padding: var(--khoang-1);
+    max-height: calc(100% - var(--cao-khu-duoi));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+  }
+  #thanh-cong-cu:not([data-mo-cong-cu]) > .cac-nhom {
+    display: none;
+  }
+}
+.nut-thu-gon .mui-ten {
+  transition: transform var(--thoi-gian-chuyen);
+}
+.nut-thu-gon[aria-expanded='true'] .mui-ten {
+  transform: rotate(180deg);
+}
+
+/* ---------- Thành phần dùng chung (P2, P4 dùng lại) ---------- */
+/* Khung nổi: nền bề mặt, bo góc, bóng. */
+.the,
+.nhom,
+#thong-bao {
+  background: var(--mau-be-mat);
+  color: var(--mau-chu);
+  border: var(--vien-mong) solid var(--mau-vien);
+  border-radius: var(--bo-goc);
+  box-shadow: var(--bong-noi);
+  box-sizing: border-box;
+}
+.the {
+  padding: var(--khoang-2) var(--khoang-3);
+  font-size: var(--co-chu-nho);
+}
+.chu-phu {
+  color: var(--mau-chu-phu);
+}
+.chu-loi {
+  color: var(--mau-loi);
+}
+
+/* Nhóm nút liền nhau (giống công tắc chung một mặt). */
+.nhom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  overflow: hidden;
+}
+
+/* Nút: vùng chạm ≥ 44 × 44 px (B9). aria-pressed="true" = đang bật/đang chọn. */
+.nut {
   min-height: var(--nut-toi-thieu);
   min-width: var(--nut-toi-thieu);
+  padding: 0 var(--khoang-3);
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mau-chu);
+  font: inherit;
+  font-weight: var(--dam-chu-nut);
+  cursor: pointer;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--khoang-1);
+  transition: background-color var(--thoi-gian-chuyen);
+  -webkit-tap-highlight-color: transparent;
+}
+.nhom > .nut + .nut {
+  border-left: var(--vien-mong) solid var(--mau-vien);
+}
+.the > .nut,
+#khe-tim-kiem > .nut {
+  border-radius: var(--bo-goc);
+}
+@media (hover: hover) {
+  .nut:hover {
+    background: var(--mau-be-mat-nhan);
+  }
+}
+.nut:active {
+  background: var(--mau-be-mat-nhan);
+}
+.nut[aria-pressed='true'] {
+  background: var(--mau-nhan);
+  color: var(--mau-nhan-chu);
+}
+
+.bieu-tuong {
+  width: var(--co-bieu-tuong-nho);
+  height: var(--co-bieu-tuong-nho);
+  flex: none;
+}
+
+/* Ô nhập chữ (P4: ô tìm kiếm). */
+.o-nhap {
+  min-height: var(--nut-toi-thieu);
+  width: 100%;
   padding: 0 var(--khoang-3);
   border: var(--vien-mong) solid var(--mau-vien);
   border-radius: var(--bo-goc);
@@ -48,38 +174,57 @@ body {
   font: inherit;
   box-shadow: var(--bong-noi);
   box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
+}
+.o-nhap::placeholder {
+  color: var(--mau-chu-phu);
+}
+
+/* Vòng focus rõ cho bàn phím (cả nút sẵn của MapLibre). */
+.nut:focus-visible,
+.o-nhap:focus-visible,
+.thanh-truot input:focus-visible,
+.maplibregl-ctrl button:focus-visible,
+.maplibregl-ctrl-attrib-button:focus-visible,
+.maplibregl-ctrl-attrib a:focus-visible {
+  outline: none;
+  box-shadow: var(--vong-focus);
+  position: relative;
+  z-index: 1;
+}
+
+/* Thanh trượt phóng đại: luôn chiếm chỗ; ở 2D khóa + mờ (không nhảy bố cục khi đổi 2D/3D). */
+.thanh-truot {
+  min-height: var(--nut-toi-thieu);
+  padding: 0 var(--khoang-3);
   gap: var(--khoang-2);
-}
-.nut {
-  cursor: pointer;
-}
-.nut[aria-pressed='true'] {
-  background: var(--mau-nhan);
-  border-color: var(--mau-nhan);
-  color: var(--mau-nhan-chu);
+  flex-wrap: nowrap;
+  font-weight: var(--dam-chu-nut);
 }
 .thanh-truot input {
   width: var(--rong-thanh-truot);
-  height: var(--nut-toi-thieu); /* vùng chạm thanh trượt ≥ 44 px */
+  height: var(--nut-toi-thieu); /* vùng chạm ≥ 44 px */
   margin: 0;
+  accent-color: var(--mau-nhan);
+  cursor: pointer;
 }
-/* `hidden` phải thắng display:inline-flex ở trên (ẩn thanh trượt ở 2D). */
-[hidden] {
-  display: none !important;
+.thanh-truot output {
+  min-width: var(--nut-toi-thieu);
+  font-variant-numeric: tabular-nums;
 }
+.thanh-truot.bi-khoa > * {
+  opacity: var(--mo-tat);
+}
+.thanh-truot.bi-khoa input {
+  cursor: not-allowed;
+}
+
+/* Thông báo (ví dụ: đã chuyển ảnh vệ tinh sang EOX). */
 #thong-bao {
-  max-width: 100%;
-  box-sizing: border-box;
   padding: var(--khoang-2) var(--khoang-3);
-  border-radius: var(--bo-goc);
-  background: var(--mau-be-mat);
-  box-shadow: var(--bong-noi);
   font-size: var(--co-chu-nho);
 }
 
-/* Cột trái dưới: thước tỉ lệ (MapLibre) và mã commit nằm ngay trên nó. */
+/* ---------- Cột trái dưới: thước tỉ lệ (MapLibre) và mã commit nằm ngay trên nó ---------- */
 #phien-ban {
   position: absolute;
   left: var(--khoang-2);
@@ -87,24 +232,94 @@ body {
   padding: var(--khoang-1) var(--khoang-2);
   border-radius: var(--bo-goc);
   background: var(--mau-be-mat);
-  color: var(--mau-chu);
+  color: var(--mau-chu-phu);
   font-size: var(--co-chu-nho);
   box-shadow: var(--bong-noi);
   pointer-events: none;
 }
+.maplibregl-ctrl.maplibregl-ctrl-scale {
+  background-color: var(--mau-be-mat);
+  color: var(--mau-chu);
+  border-color: var(--mau-chu);
+  font-size: var(--co-chu-nho);
+  font-family: var(--phong-chu);
+}
 
-/* Ghi nguồn: không lấn sang cột trái ở mọi bề rộng (chữ dài thì xuống dòng phía phải). */
+/* ---------- Nút sẵn của MapLibre: theo token (màu, bo góc, focus) và vùng chạm ≥ 44 px ---------- */
+.maplibregl-ctrl.maplibregl-ctrl-group {
+  background: var(--mau-be-mat);
+  border: var(--vien-mong) solid var(--mau-vien);
+  border-radius: var(--bo-goc);
+  box-shadow: var(--bong-noi);
+  overflow: hidden;
+}
+.maplibregl-ctrl.maplibregl-ctrl-group button {
+  width: var(--nut-toi-thieu);
+  height: var(--nut-toi-thieu);
+}
+.maplibregl-ctrl.maplibregl-ctrl-group button + button {
+  border-top: var(--vien-mong) solid var(--mau-vien);
+}
+@media (hover: hover) {
+  .maplibregl-ctrl.maplibregl-ctrl-group button:not(:disabled):hover {
+    background-color: var(--mau-be-mat-nhan);
+  }
+}
+.maplibregl-ctrl.maplibregl-ctrl-group button:not(:disabled):active {
+  background-color: var(--mau-be-mat-nhan);
+}
+.maplibregl-ctrl button .maplibregl-ctrl-icon,
+.maplibregl-ctrl-attrib-button {
+  filter: var(--bo-loc-bieu-tuong);
+}
+
+/* Mũi tên chỉ Bắc (chi-bac.ts). */
+.chi-bac {
+  display: grid;
+  place-items: center;
+}
+.chi-bac svg {
+  width: var(--co-bieu-tuong);
+  height: var(--co-bieu-tuong);
+  transform-origin: 50% 50%; /* xoay quanh tâm nút */
+  transition: transform var(--thoi-gian-chuyen);
+}
+.chi-bac-dau {
+  fill: var(--mau-chi-bac);
+}
+.chi-bac-duoi {
+  fill: var(--mau-chu-phu);
+}
+.chi-bac-chu {
+  fill: var(--mau-chi-bac);
+  font-family: var(--phong-chu);
+  font-weight: var(--dam-chu-nut);
+}
+
+/* ---------- Ghi nguồn (B10): góc phải dưới, màn < 1024 px đóng về nút "i" ---------- */
+/* Không lấn sang cột trái ở mọi bề rộng (chữ dài thì xuống dòng phía phải). */
 .maplibregl-ctrl-bottom-right {
   max-width: calc(100% - var(--rong-cot-trai));
+}
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  color: var(--mau-chu);
+  font-size: var(--co-chu-nho);
+  line-height: var(--dong-ghi-nguon);
 }
 .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact {
   min-height: var(--nut-toi-thieu);
   background-color: var(--mau-be-mat);
+  border: var(--vien-mong) solid var(--mau-vien);
   border-radius: var(--bo-goc);
-  padding-right: var(--nut-toi-thieu);
+  box-shadow: var(--bong-noi);
+  padding: 0 var(--nut-toi-thieu) 0 var(--khoang-2);
   box-sizing: border-box;
   display: flex;
   align-items: center;
+}
+.maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  padding: 0;
+  min-width: var(--nut-toi-thieu);
 }
 .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
   width: var(--nut-toi-thieu);
@@ -119,15 +334,19 @@ body {
 .maplibregl-ctrl-attrib.maplibregl-compact::after {
   display: none;
 }
-/* Link trong ghi nguồn: vùng chạm cao ≥ 44 px. */
+.maplibregl-ctrl-attrib a {
+  color: var(--mau-chu);
+  text-decoration: underline;
+  text-decoration-color: var(--mau-chu-phu);
+}
+/*
+ * Link trong ghi nguồn: vùng chạm 44 × 44 px bằng đệm (padding) bù lề âm (margin) → vùng bấm to
+ * nhưng dòng chữ và khung ghi nguồn giữ chiều cao bình thường (không phình khung).
+ */
 .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner a {
   display: inline-block;
-  min-height: var(--nut-toi-thieu);
-  line-height: var(--nut-toi-thieu);
-}
-
-/* Nút sẵn của MapLibre: vùng chạm ≥ 44 px (B9). */
-.maplibregl-ctrl.maplibregl-ctrl-group button {
-  width: var(--nut-toi-thieu);
-  height: var(--nut-toi-thieu);
+  min-width: var(--nut-toi-thieu);
+  padding-block: calc((var(--nut-toi-thieu) - var(--dong-ghi-nguon)) / 2);
+  margin-block: calc((var(--dong-ghi-nguon) - var(--nut-toi-thieu)) / 2);
+  box-sizing: border-box;
 }

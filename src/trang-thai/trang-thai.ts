@@ -4,6 +4,8 @@
 
 export type CheDo = '2d' | '3d';
 export type NguonVeTinh = 'esri' | 'eox';
+/** Giao diện sáng/tối do người dùng chọn; 'tu-dong' = theo cài đặt máy (thêm bởi P2). */
+export type CheDoMau = 'tu-dong' | 'sang' | 'toi';
 
 export interface TrangThai {
   cheDo: CheDo;
@@ -17,6 +19,8 @@ export interface TrangThai {
   nguonVeTinh: NguonVeTinh;
   /** Thông báo ngắn cho người dùng (null = không có). */
   thongBao: string | null;
+  /** Giao diện sáng/tối (P2, N1). */
+  cheDoMau: CheDoMau;
 }
 
 export const TRANG_THAI_DAU: TrangThai = {
@@ -28,6 +32,7 @@ export const TRANG_THAI_DAU: TrangThai = {
   veTinh: false,
   nguonVeTinh: 'esri',
   thongBao: null,
+  cheDoMau: 'tu-dong',
 };
 
 type NguoiNghe = (moi: TrangThai, cu: TrangThai) => void;

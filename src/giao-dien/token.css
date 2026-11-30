@@ -1,20 +1,31 @@
 /*
- * Token thiết kế: NƠI DUY NHẤT được viết mã màu, cỡ chữ, khoảng cách (GOAL B13).
- * P2 sẽ hoàn thiện bộ token; P1 chỉ đặt bộ tối thiểu và quy ước tên.
- * Màu lớp bản đồ (--ban-do-*) cũng đặt ở đây; mã TS đọc qua docToken() trong token.ts.
+ * Token thiết kế: NƠI DUY NHẤT được viết mã màu, cỡ chữ, khoảng cách, bo góc, bóng, nét (GOAL B13).
+ * CSS dùng var(--ten); mã TS (style MapLibre) đọc qua docToken() trong token.ts.
+ *
+ * Sáng/tối (N1): JS đặt html[data-giao-dien="sang"|"toi"] (xem chu-de.ts). Khối :root là bộ sáng,
+ * khối [data-giao-dien='toi'] chỉ ghi đè nhóm màu giao diện. Màu lớp bản đồ (--ban-do-*) giữ nguyên
+ * ở cả hai chế độ: bản đồ là dữ liệu, đổi màu theo giao diện sẽ làm người xem đọc sai thế đất/thế nước.
  */
 :root {
+  color-scheme: light;
+
   /* Màu giao diện */
   --mau-nen: #f5f3ee;
   --mau-be-mat: #ffffff;
+  --mau-be-mat-nhan: #efe9df; /* nền khi rê/chạm nút */
   --mau-chu: #1f2328;
   --mau-chu-phu: #57606a;
   --mau-vien: #d0d7de;
   --mau-nhan: #8a5a00;
   --mau-nhan-chu: #ffffff;
+  --mau-focus: #1764c4;
+  --mau-loi: #b3261e;
+  --mau-chi-bac: #c62828;
   --mau-bong: rgba(0, 0, 0, 0.18);
+  /* Biểu tượng SVG sẵn của MapLibre vẽ màu tối cố định: ở giao diện tối thì đảo màu. */
+  --bo-loc-bieu-tuong: none;
 
-  /* Màu lớp bản đồ */
+  /* Màu lớp bản đồ (không đổi theo sáng/tối) */
   --ban-do-nen: #efeae0;
   --ban-do-bong-toi: #3d3328;
   --ban-do-bong-sang: #ffffff;
@@ -25,25 +36,64 @@
   --ban-do-dong-muc-nhan-vien: #ffffff;
   --ban-do-bau-troi: #bcd8ee;
   --ban-do-chan-troi: #f2efe8;
+  /* Dành cho P4: điểm/marker đang chọn trên bản đồ */
+  --ban-do-diem-chon: #d93025;
+  --ban-do-diem-chon-vien: #ffffff;
 
   /* Chữ */
-  --phong-chu: system-ui, sans-serif;
+  --phong-chu: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --dong-chu: 1.4;
   --co-chu-nho: 12px;
   --co-chu: 14px;
   --co-chu-nhan-dong-muc: 11px;
+  --dam-chu-nut: 600;
 
-  /* Khoảng cách, kích thước */
+  /* Khoảng cách */
   --khoang-1: 4px;
   --khoang-2: 8px;
   --khoang-3: 12px;
-  --nut-toi-thieu: 44px;
+  --khoang-4: 16px;
+
+  /* Kích thước, nét, bo góc, bóng */
+  --nut-toi-thieu: 44px; /* vùng chạm tối thiểu (B9) */
   --bo-goc: 8px;
+  --bo-goc-lon: 12px;
   --vien-mong: 1px;
+  --vien-focus: 2px;
   --bong-noi: 0 1px 3px var(--mau-bong);
+  --vong-focus: 0 0 0 var(--vien-focus) var(--mau-focus);
+  --mo-tat: 0.45; /* độ mờ phần tử bị khóa */
+  --thoi-gian-chuyen: 150ms;
   --rong-thanh-truot: 96px;
-  /* Chừa bên phải cho cột nút zoom/la bàn của MapLibre (44 px + lề 10 px hai bên). */
+  --rong-o-tim-kiem: 360px; /* P4: ô tìm kiếm */
+  --cao-ds-ket-qua: 240px; /* P4: danh sách kết quả tìm kiếm, quá thì cuộn */
+  --co-bieu-tuong: 28px; /* biểu tượng trong nút 44 px (mũi tên chỉ Bắc) */
+  --co-bieu-tuong-nho: 18px; /* biểu tượng đi kèm chữ trong nút */
+  /* Ghi nguồn: khoảng cách dòng ≥ 24 px để vùng chạm 44 px của link ở hai dòng kề nhau ít chồng nhau. */
+  --dong-ghi-nguon: 24px;
+
+  /* Bố cục */
+  /* Chừa bên phải cho cột nút zoom/chỉ Bắc của MapLibre (44 px + lề 10 px hai bên). */
   --le-phai-khu-tren: 64px;
   /* Chừa bên trái cho cột thước tỉ lệ + mã commit; ghi nguồn không được lấn vào đây. */
   --rong-cot-trai: 128px;
+  /* Màn nhỏ: chừa hàng dưới cùng (thước + mã commit; ghi nguồn mở ở 375 px cao ~5 dòng). */
+  --cao-khu-duoi: 144px;
+}
+
+:root[data-giao-dien='toi'] {
+  color-scheme: dark;
+  --mau-nen: #15171b;
+  --mau-be-mat: #23262b;
+  --mau-be-mat-nhan: #31353b;
+  --mau-chu: #ebe8e2;
+  --mau-chu-phu: #a7adb5;
+  --mau-vien: #41474f;
+  --mau-nhan: #e3a83f;
+  --mau-nhan-chu: #1c1405;
+  --mau-focus: #79b0ff;
+  --mau-loi: #ff8a80;
+  --mau-chi-bac: #ff6f61;
+  --mau-bong: rgba(0, 0, 0, 0.55);
+  --bo-loc-bieu-tuong: invert(0.92);
 }

@@ -1,43 +1,124 @@
-// Thanh công cụ tạm của P1 để thử chức năng (P2 thay giao diện chính thức).
-import { datTrangThai, layTrangThai, theoDoi, type TrangThai } from '../trang-thai/trang-thai.ts';
+// Thanh công cụ (P2): chế độ xem 2D/3D, bật/tắt lớp, phóng đại chiều cao, giao diện sáng/tối.
+// Chỉ đọc/ghi trạng thái dùng chung (datTrangThai); bản đồ tự áp theo trạng thái (tao-ban-do.ts).
+// Ví dụ đời thường: bảng công tắc trong nhà – mỗi công tắc ghi rõ tên, gạt lên là đèn sáng.
+import { datTrangThai, layTrangThai, theoDoi, type CheDo, type CheDoMau, type TrangThai } from '../trang-thai/trang-thai.ts';
 
-type KhoaBat = 'doBong' | 'dongMuc' | 'nuoc' | 'veTinh';
+type KhoaLop = 'doBong' | 'dongMuc' | 'nuoc' | 'veTinh';
+
+const LOP: readonly [KhoaLop, string][] = [
+  ['doBong', 'Đổ bóng'],
+  ['dongMuc', 'Đồng mức'],
+  ['nuoc', 'Nước'],
+  ['veTinh', 'Vệ tinh'],
+];
+
+const VONG_MAU: readonly CheDoMau[] = ['tu-dong', 'sang', 'toi'];
+const TEN_MAU: Record<CheDoMau, string> = { 'tu-dong': 'Tự động', sang: 'Sáng', toi: 'Tối' };
+
+/** Số kiểu Việt: 1.5 → "1,5". */
+const soViet = (x: number) => String(x).replace('.', ',');
 
 export function taoThanhCongCu(khung: HTMLElement, thongBao: HTMLElement): void {
-  const nut3d = nut('3D', () => datTrangThai({ cheDo: layTrangThai().cheDo === '3d' ? '2d' : '3d' }));
-  nut3d.dataset.id = 'che-do';
-  const cacNutBat: [KhoaBat, HTMLButtonElement][] = (
-    [
-      ['doBong', 'Đổ bóng'],
-      ['dongMuc', 'Đồng mức'],
-      ['nuoc', 'Nước'],
-      ['veTinh', 'Vệ tinh'],
-    ] as const
-  ).map(([k, ten]) => {
-    const b = nut(ten, () => datTrangThai({ [k]: !layTrangThai()[k] }));
-    b.dataset.id = k;
-    return [k, b];
+  // 1. Chế độ xem: hai nút liền nhau, nút đang chọn tô màu nhấn → nhìn là biết đang ở đâu, bấm nút kia để sang.
+  const nhomCheDo = nhom('Chế độ xem');
+  const nutCheDo = (['2d', '3d'] as const).map((c: CheDo) => {
+    const b = nut(c.toUpperCase(), () => datTrangThai({ cheDo: c }));
+    b.dataset.id = c;
+    nhomCheDo.append(b);
+    return [c, b] as const;
   });
 
+  // 2. Lớp bản đồ: công tắc bật/tắt.
+  const nhomLop = nhom('Lớp bản đồ');
+  const nutLop = LOP.map(([k, ten]) => {
+    const b = nut(ten, () => datTrangThai({ [k]: !layTrangThai()[k] }));
+    b.dataset.id = k;
+    nhomLop.append(b);
+    return [k, b] as const;
+  });
+
+  // 3. Phóng đại chiều cao: luôn chiếm chỗ (không nhảy bố cục), ở 2D thì khóa và ghi rõ "chỉ 3D".
   const truot = document.createElement('label');
-  truot.className = 'thanh-truot';
+  truot.className = 'nhom thanh-truot';
+  const tenTruot = document.createElement('span');
+  tenTruot.textContent = 'Phóng đại';
   const o = document.createElement('input');
   Object.assign(o, { type: 'range', min: '1', max: '3', step: '0.5' });
-  o.setAttribute('aria-label', 'Phóng đại chiều cao');
-  const nhan = document.createElement('span');
+  o.dataset.id = 'phong-dai';
+  const giaTri = document.createElement('output');
   o.addEventListener('input', () => datTrangThai({ phongDai: Number(o.value) }));
-  truot.append(o, nhan);
+  truot.append(tenTruot, o, giaTri);
 
-  khung.append(nut3d, ...cacNutBat.map(([, b]) => b), truot);
+  // 4. Giao diện sáng/tối: một nút xoay vòng Tự động → Sáng → Tối.
+  const nhomMau = nhom('Giao diện');
+  const nutMau = nut('', () => {
+    const i = VONG_MAU.indexOf(layTrangThai().cheDoMau);
+    datTrangThai({ cheDoMau: VONG_MAU[(i + 1) % VONG_MAU.length] });
+  });
+  nutMau.dataset.id = 'giao-dien';
+  // Biểu tượng nửa sáng nửa tối (SVG, tô bằng màu chữ hiện tại → tự đúng cả sáng/tối).
+  nutMau.innerHTML =
+    '<svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/>' +
+    '<path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><span></span>';
+  const chuMau = nutMau.querySelector('span')!;
+  nhomMau.append(nutMau);
+
+  // 5. Màn nhỏ (điện thoại): thu gọn lớp/phóng đại/giao diện sau nút "Công cụ" để khỏi che bản đồ;
+  //    nút 2D/3D luôn hiện. Màn tablet trở lên CSS ẩn nút này và luôn hiện đủ (xem giao-dien.css).
+  //    Màn nhỏ chỉ mở một bảng một lúc: mở "Công cụ" thì đóng ghi nguồn và ngược lại (hai bảng cùng mở sẽ đè nhau).
+  const datMoCongCu = (mo: boolean) => {
+    nutGon.setAttribute('aria-expanded', String(mo));
+    khung.toggleAttribute('data-mo-cong-cu', mo);
+  };
+  const nutGon = nut('Công cụ', () => {
+    const mo = nutGon.getAttribute('aria-expanded') !== 'true';
+    datMoCongCu(mo);
+    if (mo) (document.querySelector('.maplibregl-compact-show > .maplibregl-ctrl-attrib-button') as HTMLElement | null)?.click();
+  });
+  // Sự kiện `toggle` của <details> ghi nguồn không nổi bọt: nghe ở pha bắt (capture).
+  document.addEventListener(
+    'toggle',
+    (e) => {
+      const a = e.target as HTMLElement;
+      if (a.matches?.('.maplibregl-ctrl-attrib.maplibregl-compact-show') && nutGon.offsetParent) datMoCongCu(false);
+    },
+    true,
+  );
+  nutGon.insertAdjacentHTML(
+    'beforeend',
+    '<svg class="bieu-tuong mui-ten" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>',
+  );
+  nutGon.classList.add('nut-thu-gon');
+  nutGon.dataset.id = 'cong-cu';
+  nutGon.setAttribute('aria-expanded', 'false');
+  nutGon.setAttribute('aria-controls', 'nhom-cong-cu');
+  const nhomGon = document.createElement('div');
+  nhomGon.id = 'nhom-cong-cu';
+  nhomGon.className = 'cac-nhom';
+  nhomGon.append(nhomLop, truot, nhomMau);
+  const nhomNutGon = nhom('Mở/đóng công cụ');
+  nhomNutGon.classList.add('nhom-thu-gon');
+  nhomNutGon.append(nutGon);
+
+  khung.append(nhomNutGon, nhomCheDo, nhomGon);
 
   const ve = (t: TrangThai) => {
-    nut3d.textContent = t.cheDo === '3d' ? '3D' : '2D';
-    nut3d.setAttribute('aria-pressed', String(t.cheDo === '3d'));
-    nut3d.setAttribute('aria-label', `Chế độ ${t.cheDo.toUpperCase()} – bấm để đổi`);
-    for (const [k, b] of cacNutBat) b.setAttribute('aria-pressed', String(t[k]));
+    for (const [c, b] of nutCheDo) {
+      b.setAttribute('aria-pressed', String(t.cheDo === c));
+      b.setAttribute('aria-label', t.cheDo === c ? `Đang xem ${c.toUpperCase()}` : `Chuyển sang ${c.toUpperCase()}`);
+    }
+    for (const [k, b] of nutLop) b.setAttribute('aria-pressed', String(t[k]));
     o.value = String(t.phongDai);
-    nhan.textContent = `×${t.phongDai}`;
-    truot.hidden = t.cheDo !== '3d';
+    giaTri.textContent = `×${soViet(t.phongDai)}`;
+    const la3d = t.cheDo === '3d';
+    o.disabled = !la3d;
+    truot.classList.toggle('bi-khoa', !la3d);
+    o.setAttribute('aria-label', la3d ? 'Phóng đại chiều cao' : 'Phóng đại chiều cao (chỉ dùng ở 3D)');
+    truot.title = la3d ? 'Phóng đại chiều cao địa hình 3D (không đổi số cao độ)' : 'Chỉ dùng ở chế độ 3D';
+    chuMau.textContent = TEN_MAU[t.cheDoMau];
+    nutMau.setAttribute('aria-label', `Giao diện: ${TEN_MAU[t.cheDoMau]} – bấm để đổi`);
   };
   ve(layTrangThai());
   theoDoi((t, cu) => {
@@ -57,6 +138,14 @@ function hienThongBao(o: HTMLElement, chu: string) {
   o.hidden = false;
   clearTimeout(henAn);
   henAn = setTimeout(() => (o.hidden = true), THOI_GIAN_THONG_BAO_MS);
+}
+
+function nhom(nhan: string): HTMLDivElement {
+  const d = document.createElement('div');
+  d.className = 'nhom';
+  d.setAttribute('role', 'group');
+  d.setAttribute('aria-label', nhan);
+  return d;
 }
 
 function nut(chu: string, bam: () => void): HTMLButtonElement {

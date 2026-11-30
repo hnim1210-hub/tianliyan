@@ -50,7 +50,8 @@ export function taoBanDo(khung: HTMLElement): BanDo {
       },
     },
   });
-  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  // La bàn sẵn tắt: dùng mũi tên chỉ Bắc của giao diện (src/giao-dien/chi-bac.ts, main.ts thêm vào).
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
   map.once('load', () => {
