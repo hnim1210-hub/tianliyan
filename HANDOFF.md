@@ -12,6 +12,8 @@ _Cập nhật: 30/11/2026_
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
+- Tạo **secret** `ESRI_API_KEY` (cùng giá trị biến cũ); xóa biến `vars.ESRI_API_KEY` (hỏi người dùng). Workflow kiểm khóa của GM đã đổi sang secrets (commit cục bộ, push sau khi có secret).
+- Quyết G0.3 p95 khung hình: container không có GPU → đề xuất thay bằng người dùng thử MatePad (G0.4) + đo trên máy có GPU nếu có.
 - Đổi nhánh mặc định repo sang `main` (đang là nhánh GM do push đầu tiên).
 - Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
 - Quyết B8 Fansipan: dữ liệu Mapterhorn VN chỉ z12, đỉnh đọc ~3.107 m (lệch ~36 m > 30 m).
@@ -33,4 +35,4 @@ Giai đoạn 2–3 lập kế hoạch sau khi Giai đoạn 1 nghiệm thu.
 ## Phiên con đang chạy
 | Phiên | ID | Nhánh | Trạng thái | Vòng chấm |
 |---|---|---|---|---|
-| P1 Nền tảng (Opus) | session_017MdMehkGbH3zsWVMZGUwse | claude/p1-nen-tang | Báo xong 30/11 ~11:10 → đang chấm vòng 1 (3 fresher Opus + Codex) | 1 |
+| P1 Nền tảng (Opus) | session_017MdMehkGbH3zsWVMZGUwse | claude/p1-nen-tang | Vòng 1 chấm xong: cốt lõi đạt; đã gửi 7 nhóm lỗi cần sửa (khóa lộ log, CI chặn triển khai, đếm lỗi Esri, mốc đo tải, khóa nghiêng 2D, giao diện tablet, ảnh mới) → P1 đang sửa | 1 |
