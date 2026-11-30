@@ -1,0 +1,50 @@
+{
+ "ha-noi": {
+  "ten": "Nội đô Hà Nội",
+  "khung": [
+   105.76,
+   20.99,
+   105.88,
+   21.08
+  ],
+  "ti_le_o_fabdem": 1.0,
+  "chenh_tb_tren_dat_fabdem": 2.4387219837863614,
+  "chenh_p90": 5.5
+ },
+ "tam-dao": {
+  "ten": "Tam Đảo (rừng núi)",
+  "khung": [
+   105.48,
+   21.38,
+   105.72,
+   21.66
+  ],
+  "ti_le_o_fabdem": 1.0,
+  "chenh_tb_tren_dat_fabdem": 4.238557914724105,
+  "chenh_p90": 8.5
+ },
+ "ven-bien-son-tra": {
+  "ten": "Ven biển miền Trung – bán đảo Sơn Trà, Đà Nẵng",
+  "khung": [
+   108.17,
+   16.05,
+   108.35,
+   16.16
+  ],
+  "ti_le_o_fabdem": 1.0,
+  "chenh_tb_tren_dat_fabdem": 4.239260333138314,
+  "chenh_p90": 9.5
+ },
+ "bien-gioi-lao-cai": {
+  "ten": "Biên giới Việt–Trung – Lào Cai / Hà Khẩu",
+  "khung": [
+   103.85,
+   22.45,
+   104.25,
+   22.85
+  ],
+  "ti_le_o_fabdem": 0.9897577019504525,
+  "chenh_tb_tren_dat_fabdem": 3.759787322393711,
+  "chenh_p90": 7.5
+ }
+}

@@ -39,6 +39,9 @@
 
 ## Trạng thái
 - **30/11/2026 15:20 – BẮT ĐẦU GIAI ĐOẠN B.** Viết pipeline dữ liệu + mã app.
+- 15:28 Workflow thử N21E105 ĐẠT (run 46450188069; r2.dev 200, image/webp, CORS đúng; log không lộ khóa). 15:28 chạy cả nước (run 46450786112).
+- Dựng thử cả vùng trong container: 6.618 ô, 664 MB, 16 phút. Ảnh trước/sau 4 khu ở docs/anh/fabdem-truoc-sau-*.png.
+- Gộp thử: P2, P4 không xung đột; P3 xung đột kiểu "cả hai cùng thêm" ở tao-ban-do.ts, nguon.ts, hop-dong → giữ cả hai, `ghi-nguon-fabdem` cuối THU_TU_LOP.
 - **30/11/2026 – XONG GIAI ĐOẠN A, chờ duyệt.** Kết quả: `docs/mat-dat-tran.md` (+ ảnh `docs/anh/fabdem-so-sanh-*.png`,
   số liệu `docs/fabdem-so-sanh.json`, script `scripts/fabdem/`). Chưa sửa mã app, chưa tạo workflow, chưa tải cả nước.
 - Đã xong: xác minh nguồn/giấy phép; làm thử Hà Nội + Tam Đảo + Ba Vì (+ Fansipan, ven biển); ước lượng 0,55–0,64 GB;
@@ -57,6 +60,9 @@
 - r2.dev: tài liệu Cloudflare không nói rõ có hỗ trợ HTTP Range → một lý do chọn ô rời thay vì PMTiles.
 
 ## Bài học
+- **workflow_dispatch chỉ chạy được khi file workflow có trên nhánh mặc định** → nêu sớm trong đề xuất; GM đưa riêng file lên main.
+- maplibre-contour không nhận hàm tải ô riêng nhưng cho đổi `workerUrl` → bọc worker (thay `fetch` rồi `importScripts` worker gốc)
+  giữ được nguyên API. Hàm chạy trong worker phải tự chứa (dùng `toString()`).
 - **Toạ độ "điểm mẫu" tự nhớ có thể sai:** "giữa Hồ Tây" (21.0555, 105.8205) thực ra rơi vào bán đảo có cây (chênh 6 m).
   → Đối chứng mặt nước bằng **trung vị cả vùng hồ**, không bằng một điểm toạ độ tự đoán.
 - Copernicus (radar) gần như không ghi được nhà chọc trời ở Hà Nội → đừng hứa "gỡ nhà" sẽ đổi lớn ở đô thị; lợi ích lớn là dưới rừng.

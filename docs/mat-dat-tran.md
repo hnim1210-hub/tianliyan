@@ -1,6 +1,6 @@
 # Mặt đất trần FABDEM cho Việt Nam – Giai đoạn A (làm thử + đề xuất)
 
-> P5, 30/11/2026. Trạng thái: **xong giai đoạn A, chờ duyệt**. Chưa tải/xử lý cả nước, chưa đụng mã app.
+> P5, 30/11/2026. Trạng thái: **giai đoạn A đã duyệt; giai đoạn B đã làm – xem mục 8** (ở cuối).
 
 ## Kết luận nhanh
 
@@ -219,3 +219,62 @@ Workflow mới `du-lieu-fabdem.yml`, **chỉ chạy tay** (`workflow_dispatch`),
 - Duyệt làm **phạm vi "Việt Nam + lề 0,1°", z8–z12, ô rời trên R2, mở qua r2.dev** (≈ 0,64 GB, 0 đồng/tháng).
 - Người dùng làm 5 bước ở mục 5.5; báo GM khi xong (chỉ báo URL r2.dev, không gửi khóa).
 - Quyết định có gộp Hoàng Sa, Trường Sa không.
+
+## 8. Giai đoạn B – đã làm (30/11/2026)
+
+Người dùng duyệt: Việt Nam + lề 0,1°, **có Hoàng Sa và Trường Sa**, ô rời z8–z12 trên R2 bucket `tianliyan-dem`, đọc qua r2.dev.
+
+### 8.1 Dữ liệu đã dựng
+
+| Mục | Kết quả |
+|---|---|
+| Vùng | `scripts/fabdem/vung-viet-nam.geojson` = Việt Nam (Natural Earth 10m v5.1.2) nới 0,1° + khung Hoàng Sa (111,0–113,0°E; 15,6–17,2°N) + khung Trường Sa (111,0–116,0°E; 6,5–12,0°N, cắt để không lấn Palawan, Sabah). Tạo bằng `tao_vung.py`. |
+| Ô 1° | 122 ô giao vùng: 82 ô có dữ liệu (tải 1,28 GB bằng HTTP Range từ 5 zip), 40 ô toàn biển (FABDEM không có file) |
+| Ô đã tạo | **6.618 ô**: z8 25 · z9 107 · z10 382 · z11 1.314 · z12 4.790 – **664 MB** (ước lượng giai đoạn A: 0,64 GB) |
+| Ô bỏ | 5.822 ô toàn biển (app dùng Mapterhorn, cũng 0 m ở biển) · 210 ô chạm vùng chưa tải (mép ngoài lề) |
+| Đảo | Hoàng Sa 13 ô z12, Trường Sa 18 ô z12 (chỉ ô có đất) |
+| Danh mục | `vung-phu.json` 7 KB (đoạn y liên tiếp theo z/x) |
+| Thời gian (container 4 nhân) | tải ~10 phút (6 luồng), cắt ô ~6 phút, tổng 16 phút |
+
+Quy tắc ở biển và mép (đã kiểm trên số liệu thật):
+- **Biển:** FABDEM ghi biển = 0 m; Mapterhorn ở vùng biển Việt Nam cũng = 0 m ở z8, z10, z12 (đã kiểm ô ven biển Thái Bình và
+  vịnh Bắc Bộ, 74% điểm là biển, Mapterhorn trung vị 0, P5–P95 = 0) → **không có vết nối ven biển**. Ô toàn biển không tạo.
+- **Ô 1° toàn biển** (không có file): chỗ thiếu được lấp 0 m; chỗ thiếu thuộc ô 1° chưa tải (ngoài vùng) → bỏ cả ô → Mapterhorn.
+- **Biên giới:** vết nối nằm ở mép lề 0,1° **bên ngoài lãnh thổ**. Đo ở Lào Cai/Hà Khẩu: bậc chênh tại mép trung vị 5 m,
+  90% ≤ 8 m (bằng lớp cây đã gỡ). Trên ảnh đổ bóng không thấy rõ (ảnh dưới). Không làm hòa trộn (YAGNI: nằm ngoài Việt Nam).
+
+### 8.2 Ứng dụng
+
+- `src/cao-do/chon-nguon.ts`: bọc worker của maplibre-contour (`mlcontour.workerUrl`), thay `fetch`: ô có trong
+  `vung-phu.json` → R2; lỗi → Mapterhorn; ngoài vùng → Mapterhorn. **API `nguonDem`, `docCaoDo`, `taoBoDocCaoDo`, `DEM.url`
+  không đổi** → 3D, đổ bóng, đồng mức, cao độ khi chạm (P1, P4) tự lấy FABDEM ở Việt Nam.
+- `src/cao-do/ghi-nguon-fabdem.ts`: dòng ghi nguồn FABDEM (CC BY-NC-SA 4.0 + "produced using Copernicus WorldDEM-30 © DLR e.V. …")
+  chỉ hiện khi khung nhìn có ô FABDEM; link tới `LICENSE.txt` trên R2 có đủ câu miễn trừ Copernicus.
+- Hợp đồng tích hợp: thêm lớp `ghi-nguon-fabdem` cuối `THU_TU_LOP` (GM duyệt) – `docs/hop-dong-tich-hop.md` mục 5a.
+
+### 8.3 Ảnh trước/sau (như app hiển thị)
+
+Tạo bằng `scripts/fabdem/anh_khu.py`; số liệu `docs/fabdem-truoc-sau-khu.json`. Chênh lệch = Copernicus − (FABDEM nơi có, Mapterhorn nơi không).
+
+| Khu | Phần có FABDEM | Chênh TB trên đất | 90% điểm ≤ |
+|---|---:|---:|---:|
+| Nội đô Hà Nội | 100% | 2,4 m | 5,5 m |
+| Tam Đảo (khung rộng gồm cả đồng bằng quanh núi) | 100% | 4,2 m | 8,5 m |
+| Ven biển – bán đảo Sơn Trà, Đà Nẵng | 100% | 4,2 m | 9,5 m |
+| Biên giới – Lào Cai / Hà Khẩu | 99% | 3,8 m | 7,5 m |
+
+![Hà Nội](anh/fabdem-truoc-sau-ha-noi.png)
+![Tam Đảo](anh/fabdem-truoc-sau-tam-dao.png)
+![Sơn Trà](anh/fabdem-truoc-sau-ven-bien-son-tra.png)
+
+Sơn Trà: rừng trên bán đảo hạ ~10 m (đỏ), bờ biển và mặt biển không đổi (trắng) → không có vết nối ven biển.
+
+![Lào Cai](anh/fabdem-truoc-sau-bien-gioi-lao-cai.png)
+
+Lào Cai: góc trên bên trái (phía Trung Quốc, ngoài lề 0,1°) là Mapterhorn (chênh = 0); vết nối không thấy được trên đổ bóng.
+
+### 8.4 Chạy lại / cập nhật dữ liệu
+
+Actions → **Du lieu FABDEM** → Run workflow (chọn nhánh chứa script). Ô "chạy thử vài ô 1°" để thử nhanh (vd `N21E105`);
+bỏ chọn "tải lên R2" để chỉ dựng. Tải ô trước, `vung-phu.json` sau cùng. Đổi dữ liệu khác hẳn → đổi `THU_MUC` trong workflow và
+`FABDEM.goc` trong `src/cau-hinh/nguon.ts` cùng lúc (thư mục phiên bản mới, không lẫn bộ đệm cũ).

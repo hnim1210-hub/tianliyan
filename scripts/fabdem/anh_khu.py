@@ -28,7 +28,7 @@ KHU = {
     "ha-noi": ("Nội đô Hà Nội", (105.76, 20.99, 105.88, 21.08)),
     "tam-dao": ("Tam Đảo (rừng núi)", (105.48, 21.38, 105.72, 21.66)),
     "ven-bien-son-tra": ("Ven biển miền Trung – bán đảo Sơn Trà, Đà Nẵng", (108.17, 16.05, 108.35, 16.16)),
-    "bien-gioi-lao-cai": ("Biên giới Việt–Trung – Lào Cai / Hà Khẩu", (103.85, 22.40, 104.15, 22.65)),
+    "bien-gioi-lao-cai": ("Biên giới Việt–Trung – Lào Cai / Hà Khẩu", (103.85, 22.45, 104.25, 22.85)),
 }
 
 
