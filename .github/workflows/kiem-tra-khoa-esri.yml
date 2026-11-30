@@ -19,14 +19,17 @@ jobs:
           set +e
           if [ -z "$KEY" ]; then state=failure; desc="Chua co bien ESRI_API_KEY"; else
             REF="https://hnim1210-hub.github.io/"
-            t=$(curl -s -o /tmp/tile -w '%{http_code} %{content_type}' -H "Referer: $REF" \
-              "https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/imagery/static/tile/3/3/6?token=$KEY")
             s=$(curl -s -o /tmp/style -w '%{http_code}' -H "Referer: $REF" \
               "https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/imagery?token=$KEY")
-            err=$(grep -o '"message":"[^"]*"' /tmp/style | head -1)
-            echo "tile=$t style=$s $err"
-            case "$t" in 200\ image/*) state=success; desc="Anh ve tinh OK (tile $t, style $s)";;
-              *) state=failure; desc="Loi: tile $t, style $s $err";; esac
+            # Lay URL o anh raster tu chinh style JSON (dung duong dan Esri cong bo), thay {z}/{y}/{x}
+            tpl=$(grep -o 'https://[^"]*{z}/{y}/{x}[^"]*' /tmp/style | grep -iv 'label\|reference' | head -1)
+            host=$(echo "$tpl" | cut -d/ -f3)
+            url=$(echo "$tpl" | sed 's/{z}/3/; s/{y}/3/; s/{x}/6/')
+            case "$url" in *token=*) ;; *\?*) url="$url&token=$KEY";; *) url="$url?token=$KEY";; esac
+            t=$(curl -s -o /tmp/tile -w '%{http_code} %{content_type}' -H "Referer: $REF" "$url")
+            echo "style=$s host=$host tile=$t"
+            case "$t" in 200\ image/*) state=success; desc="Anh ve tinh OK: style $s, tile $t, host $host";;
+              *) state=failure; desc="Loi: style $s, tile $t, host $host";; esac
           fi
           desc=$(echo "$desc" | cut -c1-140)
           gh api -X POST repos/${{ github.repository }}/statuses/${{ github.sha }} \
