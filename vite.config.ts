@@ -6,7 +6,7 @@ import { defineConfig, type Plugin } from 'vite';
 function maCommit(): string {
   if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7);
   try {
-    return execSync('git rev-parse --short HEAD').toString().trim();
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); // ẩn "fatal: …" khi không có git
   } catch {
     return 'chạy thử'; // máy không có git: nhãn hiện "Bản chạy thử"
   }
@@ -26,7 +26,9 @@ function taoServiceWorker(): Plugin {
         ...readdirSync('public'),
         ...Object.keys(goi).filter((t) => t !== 'index.html' && !t.endsWith('.map')),
       ].sort();
-      const phienBan = `${maCommit()}-${Date.now().toString(36)}`; // mỗi bản build một bộ đệm mới
+      // Tên bộ đệm chỉ dùng ký tự an toàn (bỏ dấu, dấu cách của nhãn dự phòng "chạy thử"); mỗi bản build một bộ đệm mới.
+      const ma = maCommit();
+      const phienBan = `${/^[0-9a-f]+$/.test(ma) ? ma : 'khonggit'}-${Date.now().toString(36)}`;
       this.emitFile({
         type: 'asset',
         fileName: 'sw.js',
