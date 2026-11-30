@@ -12,6 +12,7 @@ import { nguonDem } from '../cao-do/nguon-dem.ts';
 import { docToken, docTokenSo } from '../giao-dien/token.ts';
 import type { KhoangDongMuc, TrangThai } from '../trang-thai/trang-thai.ts';
 import { nguongDongMuc, type DiaHinhKhungNhin } from './nguong-dong-muc.ts';
+import { bieuThucNhanMet } from './nhan-met.ts';
 
 /** Zoom tối thiểu hiện khối nhà 3D (yêu cầu P3). */
 export const ZOOM_KHOI_NHA = 15;
@@ -280,7 +281,7 @@ export function taoLopDongMuc(): [LayerSpecification, LayerSpecification] {
       filter: ['all', ['>', ['get', 'level'], 0], ['>', ['get', 'ele'], 0]],
       layout: {
         'symbol-placement': 'line',
-        'text-field': ['concat', ['number-format', ['get', 'ele'], { locale: 'vi' }], ' m'],
+        'text-field': bieuThucNhanMet(['get', 'ele']),
         'text-font': [OSM.font],
         'text-size': docTokenSo('--co-chu-nhan-dong-muc'),
         // Ở 3D: chữ quay mặt về người xem (không bị ép dẹt theo mặt đất nghiêng), luôn xuôi chiều đọc.

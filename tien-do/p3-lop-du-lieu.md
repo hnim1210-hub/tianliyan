@@ -49,9 +49,10 @@ riêng mục 3 bản cũ cũng đạt vì không tái hiện được) và `scri
 | 5 | Nhãn đồng mức lộn ngược ở 3D | Ở 3D nhãn nằm ngang theo màn hình (`text-rotation-alignment: viewport`) → không thể lộn ngược; 2D vẫn chạy dọc đường. Thêm được nhiều nhãn hơn (39 so với ~30) | mục 5 + ảnh `vong2-fansipan-3d-nhan-truoc/sau.png` (hướng 100°, nghiêng 70°) |
 | 6 | Đo khi đồng mức tắt; chớp tắt khi đổi ngưỡng | Tắt đồng mức: không đo (không đọc ô DEM), bật lại thì đo. Ngưỡng trễ: độ dốc đổi ≤ 25 % giữ số cũ → không `setTiles`; chỉ `setTiles` khi URL thật sự đổi; vẫn chờ đứng yên 400 ms | mục 6a: kéo nhẹ 3 lần, đổi 0 lần (bản cũ 2 lần). 6b: tắt đồng mức + đổ bóng, nhảy Đà Lạt: 0 ô DEM (bản cũ 4) |
 | 7 | Tim sông đè giữa sông rộng | Đường sông (waterway) nằm dưới vùng nước: sông rộng có vùng thì tim bị che, suối nhỏ vẫn hiện. Gọn, không cần lọc theo zoom | Ảnh Hội An sau |
+| 8 (GM bổ sung) | Nhãn đồng mức "2,600 m"/"2.750 m" | Thống nhất với ô cao độ P4 (người dùng chốt): số mét nguyên, ngăn nghìn bằng U+202F, ví dụ "2 600 m". MapLibre `number-format` không chọn được dấu ngăn → `src/lop/nhan-met.ts` tự ghép bằng biểu thức. Đã kiểm font OpenFreeMap có glyph U+202F (rộng 4/24 em, hẹp đúng nghĩa) | Test `nhan-met.test.ts` chạy biểu thức bằng bộ diễn giải của MapLibre (`@maplibre/maplibre-gl-style-spec`, gói đi kèm maplibre-gl): 5 → "5 m", 2600 → "2 600 m", 3005 → "3 005 m", 3143,4 → "3 143 m". Ảnh chụp ở độ nét 2× thấy khoảng hẹp |
 | Esri | Codex: thêm ca 403 xen kẽ 200, kiểm "token=" | Ca F (403/200 xen kẽ → giữ Esri); mọi ca kiểm cả khóa và chuỗi `token=` | 6/6 ĐẠT, 0 dòng lộ |
 
-Kiểm chung: build sạch, test 17/17, kiem-bo-cuc 0 lỗi, grep B13 rỗng, dùng được 10,8 s (3 lần, như cũ), 10 ảnh docs/anh/ chụp lại.
+Kiểm chung: build sạch, test 18/18, kiem-bo-cuc 0 lỗi, grep B13 rỗng, dùng được 10,8 s (3 lần, như cũ), 10 ảnh docs/anh/ chụp lại.
 
 ### Sửa lỗi vòng 1 (GM chấm trên 99d26cc)
 | # | Lỗi | Đã sửa | Kiểm |
