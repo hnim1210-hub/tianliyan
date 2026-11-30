@@ -12,6 +12,7 @@ _Cập nhật: 30/11/2026_
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
+- Hiển thị tọa độ: "22.30°N 103.77°E" (đang dùng) hay "22,30° B 103,77° Đ"?
 - Thử bản web trên MatePad (G0.3/G0.4) ngay khi Pages chạy.
 - **Bật GitHub Pages** (Settings → Pages → Source = GitHub Actions): job triển khai main lỗi `Creating Pages deployment failed – Not Found`. Bật xong GM chạy lại job lỗi.
 - Tạo **secret** `ESRI_API_KEY` (cùng giá trị biến cũ); xóa biến `vars.ESRI_API_KEY` (hỏi người dùng). Workflow kiểm khóa của GM đã đổi sang secrets (commit cục bộ, push sau khi có secret).
@@ -39,7 +40,7 @@ Giai đoạn 2–3 lập kế hoạch sau khi Giai đoạn 1 nghiệm thu.
 |---|---|---|---|---|
 | P1 Nền tảng (Opus) | session_017MdMehkGbH3zsWVMZGUwse | claude/p1-nen-tang | **Vòng 3: GM nghiệm thu có điều kiện** – mọi tiêu chí kỹ thuật/bố cục P1 đạt (fresher 6,7 + Codex). Chờ: người dùng đồng ý merge main + bật Pages (G0.1), thử MatePad (G0.3/G0.4), quyết B8. Phiên P1 chờ, chưa archive | 3 |
 | P2 Giao diện (Opus) | session_017MdMeiAvfVEdK8WoqD4Yqd | claude/p2-giao-dien | Đang làm (tạo 30/11 14:07 UTC) | 0 |
-| P4 Tìm & đo (Sonnet) | session_017MdMef29UbMp3u9jQdeQ9s | claude/p4-tim-va-do | Đang làm (tạo 30/11 14:07 UTC) | 0 |
+| P4 Tìm & đo (Sonnet) | session_017MdMef29UbMp3u9jQdeQ9s | claude/p4-tim-va-do | Vòng 1 chấm xong: lõi đạt; gửi 6 nhóm lỗi (ghi nguồn Nominatim, parser lỏng, chạm đỉnh 3D nghiêng đọc sai, timeout/huỷ, ô cao độ, đệm 375) → đang sửa | 1 |
 
 ## Tồn đọng chuyển sang phiên sau (từ chấm P1 vòng 3)
 - **P3:** ô Esri trả 200 nhưng không phải ảnh (lỗi token 498 dạng JSON) bị tính là thành công → bản đồ trống khi khóa hết hạn/thu hồi (Medium, `tao-ban-do.ts:139`: chỉ tính OK khi content-type image/*). Đổ bóng + đồng mức làm bệt ảnh vệ tinh. Nhãn đồng mức méo ở 3D. Độ rộng nét lớp bản đồ còn số cứng (`cac-lop.ts:76,87,105`) → token. Đồng mức góp ~6 s thời gian tải → cân nhắc bật sau khi địa hình xong. Giữ mã HTTP/cache của ô Esri (Low).

@@ -15,3 +15,5 @@ Mỗi mục: chuyện gì xảy ra → nguyên nhân → lần sau làm gì.
 - **30/11/2026 – Khóa Esri lộ trong log Actions công khai.** Lưu khóa ở *Variables* (GitHub không che), workflow đặt vào `env:` nên log in nguyên văn.
   → Mọi khóa (kể cả khóa "công khai" giới hạn referrer) lưu ở **Secrets**; thêm `::add-mask::`. Repo công khai thì log ai cũng đọc được.
 - **30/11/2026 – Container không có GPU** (WebGL chạy SwiftShader ~1 khung/s) → tiêu chí khung hình không đo tự động được trong cloud. Lần sau viết tiêu chí hiệu năng đồ họa thì gắn vào thiết bị thật.
+
+- **30/11/2026 – Nhiều fresher dùng chung một worktree → `npm ci` giẫm nhau (ENOTEMPTY).** → Mỗi fresher tự `git archive` ra thư mục riêng rồi mới cài/chạy.
