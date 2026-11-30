@@ -11,10 +11,10 @@ _Cập nhật: 30/11/2026_
 
 ## Việc chờ người dùng
 - Duyệt GOAL.md v2 + kế hoạch phiên con.
-- Tạo tài khoản ArcGIS Location Platform (miễn phí) để lấy khóa ảnh vệ tinh (hoặc chấp nhận dùng EOX trước).
 
 ## Đã chốt thêm
 - Repo đã chuyển công khai → hosting GitHub Pages. Nhánh `main` đã tạo.
+- Khóa Esri (Public application, chỉ quyền Basemaps, hạn ~11/2027, referrer: hnim1210-hub.github.io, localhost:5173, localhost:4173) đã lưu ở biến Actions `ESRI_API_KEY` (người dùng báo 30/11/2026). GM không đọc được Actions qua proxy → P1 kiểm qua bản build.
 
 ## Kế hoạch phiên con Giai đoạn 1 (chưa tạo)
 | Phiên | Việc | Chạy khi | Model gợi ý |
