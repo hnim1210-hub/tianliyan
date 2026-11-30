@@ -36,4 +36,9 @@ Giai đoạn 2–3 lập kế hoạch sau khi Giai đoạn 1 nghiệm thu.
 ## Phiên con đang chạy
 | Phiên | ID | Nhánh | Trạng thái | Vòng chấm |
 |---|---|---|---|---|
-| P1 Nền tảng (Opus) | session_017MdMehkGbH3zsWVMZGUwse | claude/p1-nen-tang | Vòng 2 chấm xong (fresher 4,5 + Codex): còn mốc đo tải giả, ghi nguồn che ở 641–1100 px, số cứng CSS, 404 Esri, server đo → P1 sửa (vòng cuối) | 2 |
+| P1 Nền tảng (Opus) | session_017MdMehkGbH3zsWVMZGUwse | claude/p1-nen-tang | **Vòng 3: GM nghiệm thu có điều kiện** – mọi tiêu chí kỹ thuật/bố cục P1 đạt (fresher 6,7 + Codex). Chờ: người dùng đồng ý merge main + bật Pages (G0.1), thử MatePad (G0.3/G0.4), quyết B8. Phiên P1 chờ, chưa archive | 3 |
+
+## Tồn đọng chuyển sang phiên sau (từ chấm P1 vòng 3)
+- **P3:** ô Esri trả 200 nhưng không phải ảnh (lỗi token 498 dạng JSON) bị tính là thành công → bản đồ trống khi khóa hết hạn/thu hồi (Medium, `tao-ban-do.ts:139`: chỉ tính OK khi content-type image/*). Đổ bóng + đồng mức làm bệt ảnh vệ tinh. Nhãn đồng mức méo ở 3D. Độ rộng nét lớp bản đồ còn số cứng (`cac-lop.ts:76,87,105`) → token. Đồng mức góp ~6 s thời gian tải → cân nhắc bật sau khi địa hình xong. Giữ mã HTTP/cache của ô Esri (Low).
+- **P2:** link "Esri" trong ghi nguồn rộng 21 px; ghi nguồn mở ở 375 px quá cao (line-height 44) → dùng padding/vùng chạm ẩn. Nút chế độ 2D/3D khó hiểu. Vòng focus + bo góc nút MapLibre chưa theo token. Thanh công cụ nhảy 2 px khi đổi 2D/3D. Hash thiếu pitch → 3D phẳng; lưu chế độ.
+- **Đo tải trong container 17 s** (không GPU) – chờ số thật trên MatePad.
