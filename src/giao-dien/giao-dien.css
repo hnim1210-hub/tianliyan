@@ -51,11 +51,17 @@ body {
 }
 .thanh-truot input {
   width: 96px;
+  height: var(--nut-toi-thieu); /* vùng chạm thanh trượt ≥ 44 px */
+  margin: 0;
+}
+/* `hidden` phải thắng display:inline-flex ở trên (ẩn thanh trượt ở 2D). */
+[hidden] {
+  display: none !important;
 }
 #thong-bao {
   position: absolute;
   left: 50%;
-  bottom: 40px;
+  bottom: calc(var(--nut-toi-thieu) + var(--khoang-3) * 2);
   transform: translateX(-50%);
   max-width: calc(100% - 2 * var(--khoang-3));
   padding: var(--khoang-2) var(--khoang-3);
@@ -67,8 +73,40 @@ body {
 #phien-ban {
   position: absolute;
   left: var(--khoang-2);
-  bottom: 48px;
+  bottom: calc(var(--nut-toi-thieu) + var(--khoang-1));
+  padding: var(--khoang-1) var(--khoang-2);
+  border-radius: var(--bo-goc);
+  background: var(--mau-be-mat);
+  color: var(--mau-chu);
   font-size: var(--co-chu-nho);
-  color: var(--mau-chu-phu);
+  box-shadow: 0 1px 3px var(--mau-bong);
   pointer-events: none;
+}
+
+/* Nút sẵn của MapLibre: vùng chạm ≥ 44 px (B9). */
+.maplibregl-ctrl.maplibregl-ctrl-group button {
+  width: var(--nut-toi-thieu);
+  height: var(--nut-toi-thieu);
+}
+.maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact {
+  min-height: var(--nut-toi-thieu);
+  background-color: var(--mau-be-mat);
+  border-radius: var(--bo-goc);
+  padding-right: var(--nut-toi-thieu);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+}
+.maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+  width: var(--nut-toi-thieu);
+  height: var(--nut-toi-thieu);
+  top: 0;
+  right: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: transparent;
+  border-radius: var(--bo-goc);
+}
+.maplibregl-ctrl-attrib.maplibregl-compact::after {
+  display: none;
 }

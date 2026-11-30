@@ -1,8 +1,9 @@
 // Đo hiệu năng theo GOAL G0.3 trên Chromium, giả lập CPU chậm 4× (CDP Emulation.setCPUThrottlingRate).
 // Chạy: npm run build && npm run do-hieu-nang   (tuỳ chọn: SO_LAN=10 GIAY_KEO=30)
-//  1) Tải trang 10 lần (mỗi lần một ngữ cảnh mới, không bộ đệm), đo:
-//     - "load": từ lúc điều hướng tới sự kiện load của bản đồ (style + nguồn sẵn sàng, có hình đầu tiên);
-//     - "xong": tới lúc mọi ô đang cần đã tải và vẽ xong (map idle).
+//  1) Tải trang 10 lần (mỗi lần một ngữ cảnh mới, không bộ đệm), đo từ lúc điều hướng tới:
+//     - "dùng được" (TIÊU CHÍ): địa hình 3D đã bật và mọi ô DEM khung nhìn đầu tiên đã tải, vẽ xong;
+//     - "load": sự kiện load của MapLibre (tham khảo);
+//     - "xong": mọi ô đang cần, kể cả đồng mức và ô xa, đã tải và vẽ xong (map idle, tham khảo).
 //  2) 3D, bật mọi lớp (đổ bóng, đồng mức, nước, vệ tinh): 30 giây kéo + xoay liên tục, đo thời gian
 //     từng khung hình bằng requestAnimationFrame → p50, p95, max.
 //  3) Đếm số lần mất ngữ cảnh WebGL.
@@ -32,15 +33,24 @@ async function trangMoi(b) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
   // Ghi mốc thời gian ngay khi trang bắt đầu chạy script.
   await p.addInitScript(() => {
+    const ghi = (ten) => (window.__moc = { ...window.__moc, [ten]: performance.now() });
     const doi = setInterval(() => {
       const t = window.__tianliyan;
       if (!t) return;
       clearInterval(doi);
-      window.__moc = { ...window.__moc, khoiDong: performance.now() };
-      const ghi = () => (window.__moc = { ...window.__moc, load: performance.now() });
-      if (t.map.loaded()) ghi();
-      else t.map.once('load', ghi);
-      t.map.once('idle', () => (window.__moc = { ...window.__moc, xong: performance.now() }));
+      ghi('khoiDong');
+      const map = t.map;
+      if (map.loaded()) ghi('load');
+      else map.once('load', () => ghi('load'));
+      map.once('idle', () => ghi('xong'));
+      // "Dùng được": đã bật địa hình 3D VÀ mọi ô DEM của khung nhìn đầu tiên (địa hình + đổ bóng)
+      // đã tải xong. Hỏi mỗi 20 ms (không dựa vào sự kiện render: bản đồ có thể ngừng vẽ khi đứng yên).
+      const kiem = setInterval(() => {
+        if (map.getTerrain() && map.isSourceLoaded('dem-dia-hinh') && map.isSourceLoaded('dem-do-bong')) {
+          ghi('dungDuoc');
+          clearInterval(kiem);
+        }
+      }, 20);
     }, 5);
   });
   return { ctx, p };
@@ -63,22 +73,24 @@ const gl = await (async () => {
 // 1) Tải trang
 const load = [];
 const khoiDong = [];
+const dungDuoc = [];
 const xong = [];
 for (let i = 0; i < SO_LAN; i++) {
   const { ctx, p } = await trangMoi(b);
   await p.goto(GOC + VI_TRI);
-  await p.waitForFunction(() => window.__moc?.xong, null, { timeout: 180_000, polling: 100 });
+  await p.waitForFunction(() => window.__moc?.xong && window.__moc?.dungDuoc, null, { timeout: 180_000, polling: 100 });
   const m = await p.evaluate(() => window.__moc);
   load.push(m.load);
   khoiDong.push(m.khoiDong);
+  dungDuoc.push(m.dungDuoc);
   xong.push(m.xong);
-  console.error(`lần ${i + 1}: khởi động ${m.khoiDong.toFixed(0)} ms, load ${m.load.toFixed(0)} ms, xong ${m.xong.toFixed(0)} ms`);
+  console.error(`lần ${i + 1}: khởi động ${m.khoiDong.toFixed(0)} ms, dùng được ${m.dungDuoc.toFixed(0)} ms, load ${m.load.toFixed(0)} ms, xong ${m.xong.toFixed(0)} ms`);
   await ctx.close();
 }
 
 // 2) Kéo/xoay 30 giây ở 3D, mọi lớp
 if (BO_KEO) {
-  console.log(JSON.stringify({ khoiDong: trungVi(khoiDong), load: trungVi(load), xong: trungVi(xong) }));
+  console.log(JSON.stringify({ khoiDong: trungVi(khoiDong), dungDuoc: trungVi(dungDuoc), load: trungVi(load), xong: trungVi(xong) }));
   process.exit(0);
 }
 const { ctx, p } = await trangMoi(b);
@@ -126,6 +138,8 @@ const kq = {
   cpu: `giả lập chậm ${CPU}× (CDP)`,
   soLanTai: SO_LAN,
   khoiDongTrungViMs: Math.round(trungVi(khoiDong)),
+  dungDuocTrungViMs: Math.round(trungVi(dungDuoc)),
+  dungDuocMs: dungDuoc.map(Math.round),
   loadTrungViMs: Math.round(trungVi(load)),
   xongTrungViMs: Math.round(trungVi(xong)),
   loadMs: load.map(Math.round),

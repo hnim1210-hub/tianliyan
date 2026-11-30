@@ -38,11 +38,25 @@ export function taoThanhCongCu(khung: HTMLElement, thongBao: HTMLElement): void 
     o.value = String(t.phongDai);
     nhan.textContent = `×${t.phongDai}`;
     truot.hidden = t.cheDo !== '3d';
-    thongBao.hidden = !t.thongBao;
-    thongBao.textContent = t.thongBao ?? '';
   };
   ve(layTrangThai());
-  theoDoi((t) => ve(t));
+  theoDoi((t, cu) => {
+    ve(t);
+    // Thông báo: hiện khi có câu mới, tự ẩn sau vài giây, ẩn ngay khi tắt vệ tinh.
+    if (t.thongBao && t.thongBao !== cu.thongBao) hienThongBao(thongBao, t.thongBao);
+    if (!t.veTinh || !t.thongBao) thongBao.hidden = true;
+  });
+}
+
+/** Thời gian hiện thông báo trước khi tự ẩn. */
+const THOI_GIAN_THONG_BAO_MS = 6000;
+let henAn: ReturnType<typeof setTimeout> | undefined;
+
+function hienThongBao(o: HTMLElement, chu: string) {
+  o.textContent = chu;
+  o.hidden = false;
+  clearTimeout(henAn);
+  henAn = setTimeout(() => (o.hidden = true), THOI_GIAN_THONG_BAO_MS);
 }
 
 function nut(chu: string, bam: () => void): HTMLButtonElement {

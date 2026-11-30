@@ -14,7 +14,7 @@
 | Công cụ | Vite 8.3.8, TypeScript 7.0.2, Node 22; test bằng `node --test` (không cần thư viện test) |
 | Lệnh | `npm run dev` (5173) · `npm run build` (kiểm kiểu + dựng) · `npm run preview` (4173) · `npm test` |
 | Đo/chụp | `npm run do-hieu-nang` · `node scripts/chup-anh.mjs` (cần `npm run build` trước) |
-| Triển khai | `.github/workflows/trien-khai.yml`: mọi lần push → test + build + kiểm tra khóa Esri; `main` đổi → GitHub Pages |
+| Triển khai | `.github/workflows/trien-khai.yml`: mọi lần push → test + build + kiểm tra khóa Esri (chỉ cảnh báo); `main` đổi → GitHub Pages |
 | Đường dẫn gốc | `base: '/tianliyan/'` → `https://hnim1210-hub.github.io/tianliyan/` |
 | Mã commit | Hằng `__MA_COMMIT__` (7 ký tự) gắn lúc build, hiện ở góc trái dưới |
 
@@ -95,15 +95,18 @@ const kq = await docCaoDo(lng, lat);
 
 ## 6. Ảnh vệ tinh và khóa Esri (`src/lop/ve-tinh.ts`)
 
-1. Khóa: biến Actions `vars.ESRI_API_KEY` → biến build `VITE_ESRI_API_KEY` (không ghi trong mã, không in ra log).
+1. Khóa: **secret** Actions `secrets.ESRI_API_KEY` → biến build `VITE_ESRI_API_KEY` (không ghi trong mã; GitHub che secret
+   trong log, workflow thêm `::add-mask::`). Chưa có secret → bản build không có khóa, app dùng EOX.
    Khóa loại Public application, chỉ quyền Basemaps, giới hạn referrer `https://hnim1210-hub.github.io`,
    `http://localhost:5173`, `http://localhost:4173`. Khóa nằm trong file JS đã build (bắt buộc với ứng dụng web
    tĩnh); an toàn nhờ giới hạn quyền + referrer.
 2. Lần đầu bật vệ tinh: tải style JSON `…/styles/v2/styles/arcgis/imagery?token=…`, lấy nguồn `raster` không phải
    nhãn → URL ô ảnh (hiện là `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`), gắn `token`.
-3. Dự phòng EOX khi: thiếu khóa · style lỗi (401/403/429…) · **3 ô ảnh Esri lỗi** trong lúc dùng (hết hạn mức,
-   khóa hết hạn). Khi chuyển, `trangThai.nguonVeTinh = 'eox'` và `trangThai.thongBao` có câu giải thích.
-4. CI chạy `scripts/kiem-tra-esri.ts` (dùng đúng hàm của app) mỗi lần push; bước này đỏ nghĩa là khóa có vấn đề.
+3. Dự phòng EOX khi: thiếu khóa · style lỗi (401/403/429…) · **3 ô ảnh Esri lỗi liên tiếp** trong lúc dùng (hết hạn
+   mức, khóa hết hạn; một ô tải được thì đếm lại từ 0). Khi chuyển, `trangThai.nguonVeTinh = 'eox'` và `trangThai.thongBao` có câu giải thích.
+4. CI chạy `scripts/kiem-tra-esri.ts` (dùng đúng hàm của app) mỗi lần push. Bước này `continue-on-error`: khóa lỗi
+   chỉ hiện **cảnh báo** (vàng), **không chặn** triển khai – app tự dùng EOX.
+5. Thông báo chuyển nguồn (`thongBao`) hiện 6 giây rồi tự ẩn; tắt vệ tinh thì ẩn ngay.
 
 ## 7. Trạng thái giao diện dùng chung (`src/trang-thai/trang-thai.ts`)
 

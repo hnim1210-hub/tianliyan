@@ -34,13 +34,32 @@ Cập nhật mục dưới thường xuyên, commit + push lên nhánh. Xong th�
 Bị chặn (mạng, quyền, dữ liệu) thì ghi rõ ở mục Vướng mắc, làm tiếp phần khác.
 
 ## Trạng thái
-**ĐÃ XONG – chờ GM chấm** (30/11/2026)
+**ĐÃ XONG VÒNG 1 – chờ GM chấm lại** (30/11/2026)
+
+### Sửa lỗi vòng 1 (GM gửi 30/11/2026)
+| # | Lỗi | Đã làm | Bằng chứng |
+|---|---|---|---|
+| 1 | [Cao] Khóa Esri lộ trong log (`vars` không được che) | Đổi sang `secrets.ESRI_API_KEY` + bước `::add-mask::`; chưa có secret → cảnh báo, build dùng EOX | `.github/workflows/trien-khai.yml` |
+| 2 | [Cao] Kiểm khóa lỗi chặn triển khai | Bước kiểm `continue-on-error: true`, in `::warning::` | workflow, `scripts/kiem-tra-esri.ts` |
+| 3 | [TB] `soLoi` cộng dồn | Đếm lỗi **liên tiếp**: ô Esri tải được (`sourcedata` có `tile`) → về 0 | `src/ban-do/tao-ban-do.ts` (`ganVeTinh`) |
+| 4 | [TB] Mốc "dùng được" chốt sớm | Mốc mới: terrain đã bật + `isSourceLoaded` cả 2 nguồn DEM, hỏi mỗi 20 ms. **Kết quả: trung vị 14,7 s – chưa đạt trong container** (hai cụm 3,3 s / 15 s, chưa rõ nguyên nhân gốc, đã loại trừ CPU, đồng mức, đường tải chung) | `docs/hieu-nang.md`, `scripts/do-hieu-nang.mjs` |
+| 5 | [Thấp] Khóa nghiêng 2D / `dangNap` / lắng nghe cũ / cancel-in-progress | Lần đầu đặt `maxPitch 0` trực tiếp, các lần sau gắn `once('moveend')` **trước** `easeTo`; `dangNap` trong `finally`; gỡ lắng nghe lỗi + sourcedata cũ mỗi lần `ganVeTinh`; `cancel-in-progress: false` | `tao-ban-do.ts`, workflow |
+| 6a | Thanh trượt hiện ở 2D | `[hidden] { display: none !important }` | `giao-dien.css`; kiểm: 2D → thanh trượt ẩn |
+| 6b | Thông báo không tắt | Hiện 6 s rồi tự ẩn; tắt vệ tinh → ẩn ngay (chỉ ở giao diện, không đổi trạng thái lồng nhau) | `thanh-cong-cu.ts`; kiểm: hiện lúc 2,5 s, ẩn lúc 7,5 s |
+| 6c | Ghi nguồn che thông báo/mã commit ở 375 px | Màn < 640 px: đóng ghi nguồn về nút "i"; thông báo và mã commit đặt cao hơn hàng ghi nguồn | ảnh 375 px |
+| 6d | Vùng chạm < 44 px | Nút zoom/la bàn/ghi nguồn 44×44 (selector mạnh hơn CSS MapLibre), thanh trượt cao 44 px | đo DOM: mọi nút 44 px |
+| 6e | Mã commit khó đọc | Có nền `--mau-be-mat`, bo góc, bóng – lấy từ token | ảnh |
+| 7 | Chụp lại ảnh | Chụp bằng bản build cuối | `docs/anh/` |
+
+Không làm theo lệnh GM: nhãn đồng mức 3D, đổ bóng làm bệt ảnh vệ tinh (P3); nhớ chế độ, nhãn nút (P2); DEM chi tiết hơn z12.
+
+### Kết quả vòng 0 (giữ để đối chiếu)
 
 | Tiêu chí | Kết quả | Bằng chứng |
 |---|---|---|
 | G0.1 Link Pages + mã commit | Mã commit hiện góc trái dưới (`__MA_COMMIT__`); workflow `trien-khai.yml` xanh trên nhánh. **Link chưa sống**: Pages chưa bật + chưa merge `main` (Vướng mắc 2) | `.github/workflows/trien-khai.yml`, `vite.config.ts` |
 | G0.2 Đủ chồng lớp thật | Đạt: địa hình 3D + đổ bóng + đồng mức + nước + vệ tinh. Ảnh chụp dùng EOX (máy không có khóa); Esri được CI kiểm bằng đúng hàm của app: ô thử 200 image/jpeg | `docs/anh/`, `scripts/kiem-tra-esri.ts`, log CI |
-| G0.3 Hiệu năng | Tải: **3,17 s** trung vị ✓ · mất ngữ cảnh WebGL: 0 ✓ · khung hình p95: **chưa đo được đúng** (SwiftShader, không GPU) | `docs/hieu-nang.md` |
+| G0.3 Hiệu năng | ~~Tải 3,17 s~~ (đo sai mốc, xem vòng 1: 14,7 s) · mất ngữ cảnh WebGL: 0 ✓ · khung hình p95: **chưa đo được đúng** (SwiftShader, không GPU) | `docs/hieu-nang.md` |
 | G0.5 Hợp đồng tích hợp | Đạt | `docs/hop-dong-tich-hop.md` |
 | `npm run build` sạch | Đạt (chỉ cảnh báo kích thước gói > 500 kB của Vite) | |
 | Test hàm cao độ | 7 đạt + 1 `todo` (ca B8 Fansipan ±30 m: dữ liệu chỉ ~3.107 m) | `src/cao-do/doc-cao-do.test.ts` |
@@ -77,4 +96,8 @@ phóng đại 1×–3×, ở 375 px không tràn ngang, nút nhỏ nhất 44 px,
 - Đọc được log job Actions qua `gh api .../actions/jobs/{id}/logs` → kiểm khóa bí mật bằng CI mà không cần thấy khóa.
 - Đo WebGL trong container: luôn đo thêm mốc không giả lập chậm để tách "chậm do app" với "chậm do SwiftShader".
 - Góc nghiêng camera ảnh hưởng mạnh thời gian tải (60° → 45° nhanh hơn ~40%) vì số ô cần tải tới chân trời.
+- **Đo "dùng được" bằng sự kiện `load` là sai**: `load` bắn trước khi ô địa hình tải xong (fresher bắt được). Mốc phải gắn với dữ liệu thật (terrain + `isSourceLoaded`).
+- **Đừng chờ sự kiện `render` để kiểm điều kiện**: bản đồ đứng yên thì không vẽ, điều kiện đã đúng mà không ai kiểm → số đo phồng to. Hỏi định kỳ.
+- **Khóa trong `vars` bị in nguyên văn trong log** (dòng `env:` của mỗi bước). Khóa nào cũng để ở `secrets`.
+- CSS của MapLibre nạp sau CSS app → muốn đè phải dùng selector mạnh hơn (`.maplibregl-ctrl.maplibregl-ctrl-group button`).
 - Repo có nhánh mặc định không phải `main` → `workflow_dispatch` chỉ thấy workflow trên nhánh mặc định.

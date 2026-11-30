@@ -1,6 +1,6 @@
 // Tạo bản đồ và nối trạng thái dùng chung → bản đồ (2D/3D, phóng đại, bật/tắt lớp, ảnh vệ tinh).
 import * as maplibregl from 'maplibre-gl';
-import type { ErrorEvent, Map as BanDo } from 'maplibre-gl';
+import type { ErrorEvent, Map as BanDo, MapSourceDataEvent } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ID_NGUON, OSM, THU_TU_LOP, type IdLop } from '../cau-hinh/nguon.ts';
@@ -45,6 +45,9 @@ export function taoBanDo(khung: HTMLElement): BanDo {
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
   map.once('load', () => {
+    // Ghi nguồn bản thu gọn: MapLibre mở sẵn lúc đầu, màn hẹp thì đóng lại để khỏi che nội dung.
+    if (khung.clientWidth < 640)
+      khung.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
     apDung(map, layTrangThai(), null);
     theoDoi((moi, cu) => apDung(map, moi, cu));
   });
@@ -68,11 +71,16 @@ function apDung(map: BanDo, moi: TrangThai, cu: TrangThai | null) {
       }
     } else {
       map.setTerrain(null);
-      map.easeTo({ pitch: 0, duration: cu ? 400 : 0 });
-      // Khóa nghiêng sau khi hạ về 0°, trừ khi người dùng đã bấm lại 3D trong lúc chuyển cảnh.
-      map.once('moveend', () => {
-        if (layTrangThai().cheDo === '2d') map.setMaxPitch(0);
-      });
+      if (!cu) {
+        map.setMaxPitch(0); // lần đầu: khóa ngay, không có hiệu ứng chuyển cảnh
+      } else {
+        // Gắn trước easeTo (moveend có thể bắn ngay trong easeTo). Khóa nghiêng sau khi hạ về 0°,
+        // trừ khi người dùng đã bấm lại 3D trong lúc chuyển cảnh.
+        map.once('moveend', () => {
+          if (layTrangThai().cheDo === '2d') map.setMaxPitch(0);
+        });
+        map.easeTo({ pitch: 0, duration: 400 });
+      }
     }
   }
   if (doi('doBong')) hien(map, ['do-bong'], moi.doBong);
@@ -88,13 +96,20 @@ let dangNap = false;
 async function napVeTinh(map: BanDo) {
   if (dangNap) return;
   dangNap = true;
-  const ch = await layCauHinhVeTinh(import.meta.env.VITE_ESRI_API_KEY);
-  ganVeTinh(map, ch);
-  dangNap = false;
+  try {
+    ganVeTinh(map, await layCauHinhVeTinh(import.meta.env.VITE_ESRI_API_KEY));
+  } finally {
+    dangNap = false;
+  }
 }
+
+/** Gỡ lắng nghe lỗi ô Esri của lần gắn trước (null = không có). */
+let goTheoDoiLoi: (() => void) | null = null;
 
 /** Chèn (hoặc thay) nguồn + lớp ảnh vệ tinh, đúng vị trí trong THU_TU_LOP. */
 function ganVeTinh(map: BanDo, ch: CauHinhVeTinh) {
+  goTheoDoiLoi?.();
+  goTheoDoiLoi = null;
   if (map.getLayer('ve-tinh')) map.removeLayer('ve-tinh');
   if (map.getSource(ID_NGUON.veTinh)) map.removeSource(ID_NGUON.veTinh);
   map.addSource(ID_NGUON.veTinh, {
@@ -111,15 +126,22 @@ function ganVeTinh(map: BanDo, ch: CauHinhVeTinh) {
   datTrangThai({ nguonVeTinh: ch.nguon, thongBao: ch.lyDoDuPhong });
 
   if (ch.nguon === 'esri') {
+    // Đếm lỗi LIÊN TIẾP: một ô Esri tải thành công thì đếm lại từ 0.
     let soLoi = 0;
-    const nghe = (e: ErrorEvent) => {
+    const loi = (e: ErrorEvent) => {
       if ((e as ErrorEvent & { sourceId?: string }).sourceId !== ID_NGUON.veTinh) return;
-      if (++soLoi >= SO_LOI_CHUYEN_EOX) {
-        map.off('error', nghe);
+      if (++soLoi >= SO_LOI_CHUYEN_EOX)
         ganVeTinh(map, cauHinhEox('Ảnh Esri lỗi hoặc hết hạn mức – đã tự chuyển sang ảnh EOX.'));
-      }
     };
-    map.on('error', nghe);
+    const taiDuoc = (e: MapSourceDataEvent) => {
+      if (e.sourceId === ID_NGUON.veTinh && e.tile) soLoi = 0;
+    };
+    map.on('error', loi);
+    map.on('sourcedata', taiDuoc);
+    goTheoDoiLoi = () => {
+      map.off('error', loi);
+      map.off('sourcedata', taiDuoc);
+    };
   }
 }
 
