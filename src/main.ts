@@ -9,6 +9,7 @@ import { apDungGiaoDien } from './giao-dien/chu-de.ts';
 import { giuHanhViGhiNguon } from './giao-dien/ghi-nguon.ts';
 import { batDauNho, khoiPhucTrangThai } from './giao-dien/nho-trang-thai.ts';
 import { taoThanhCongCu } from './giao-dien/thanh-cong-cu.ts';
+import { khoiTaoTimKiem } from './tim-kiem/tim-kiem.ts';
 import { datTrangThai, layTrangThai } from './trang-thai/trang-thai.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -20,7 +21,8 @@ const map = taoBanDo($('ban-do'));
 batDauNho(map, nghiengLucMo);
 map.addControl(new ChiBac(), 'top-right');
 giuHanhViGhiNguon($('ban-do'));
-taoThanhCongCu($('thanh-cong-cu'), $('thong-bao'));
+taoThanhCongCu($('thanh-cong-cu'), $('thong-bao'), map);
+khoiTaoTimKiem(map);
 $('phien-ban').textContent = `Bản ${__MA_COMMIT__}`;
 
 // PWA (N3): chỉ đăng ký ở bản build (bản dev không cần, tránh lưu nhầm tệp đang sửa).

@@ -7,17 +7,26 @@ _Cập nhật: 30/11/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- 30/11 ~16:00–20:10 UTC: chạm giới hạn dùng 5 giờ → 6 fresher dở (P2-C, P3-D, P4-E, P4-F, P5-A, P5-B), đã cho chạy tiếp 20:12 UTC. Đã có: Codex cho P2v2/P3v2/P4v3/P5; fresher P2-D (UX đạt), P3-C (7/7 đã sửa, còn race đo độ dốc).
 - GOAL.md v2 **đã được người dùng duyệt** (30/11/2026).
 - Tạo phiên P1 Nền tảng (lệnh giao: `tien-do/p1-nen-tang.md`).
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
 - Thử bản web trên MatePad (G0.3/G0.4) ngay khi Pages chạy.
-- **Bật GitHub Pages** (Settings → Pages → Source = GitHub Actions): job triển khai main lỗi `Creating Pages deployment failed – Not Found`. Bật xong GM chạy lại job lỗi.
 - Tạo **secret** `ESRI_API_KEY` (cùng giá trị biến cũ); xóa biến `vars.ESRI_API_KEY` (hỏi người dùng). Workflow kiểm khóa của GM đã đổi sang secrets (commit cục bộ, push sau khi có secret).
 - Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
 
 ## Đã chốt thêm
+- 01/12: người dùng đồng ý xoá src/tim-kiem/chon-diem.ts + chon-diem.test.ts (mã đoán viền núi cũ của P4).
+- 01/12 (người dùng duyệt): P4 chọn (b) → vòng 4 đơn giản hoá (bỏ suy đoán viền núi, nhắc 'Đo chính xác nhất ở 2D', điểm quá xa không hiện số). P3 thêm vòng 4 (ô đồng mức cũ không thay, tim sông, chữ nút). R2: xoá fabdem-v1-2/ + thu/ SAU khi bản fabdem-v1-2-r2 kiểm tốt (P5 làm qua Actions, chỉ chạy tay).
+- GM quyết: link có pitch 0 ghi rõ → mở 2D. Nhãn đồng mức cùng định dạng số với ô cao độ ("2 600 m").
+- 30/11: R2 sẵn sàng: bucket tianliyan-dem, r2.dev https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev, CORS, 3 GitHub Secrets (người dùng báo). P5 chạy workflow dữ liệu.
+- GM quyết định dạng số: tọa độ 4 số lẻ kiểu quốc tế (22.3031°N); cao độ số mét nguyên, ngăn nghìn bằng khoảng trắng hẹp (3 104 m); thông báo dùng dấu chấm thập phân.
+- GM chấp nhận cho P2: nút đôi [2D|3D], thanh trượt khoá ở 2D, ghi nguồn thu gọn < 1024 px, showCompass:false, bản đồ nền không đổi ở chế độ tối, mã màu trong file tĩnh PWA.
+- 30/11: người dùng đã bật **Cloudflare R2** (gói miễn phí, có thẻ). Chưa có bucket/khóa — chờ P5 xong giai đoạn A. Dùng lớp Standard; gợi ý người dùng đặt cảnh báo chi phí.
+- 30/11 (người dùng duyệt): MatePad OK → **Cổng 0 đạt**. Dùng **FABDEM** (P5, lưu Cloudflare R2 – người dùng đang tạo tài khoản). P3 thêm **đường giao thông** + **khối nhà 3D từ OSM** (mức A). P4 thêm **nút định vị**. Mức B (Google 3D thật) để sau.
+- 30/11: Pages đã bật; **link sống** https://hnim1210-hub.github.io/tianliyan/ (G0.1 đạt; kiểm: bản 319a80d, ô Esri 200). Tọa độ hiển thị kiểu quốc tế "22.3031°N 103.7753°E" (người dùng chọn).
 - 30/11: người dùng **giữ khóa Esri cũ** (chép sang Secret), chấp nhận rủi ro khóa trong log cũ; không xoá log.
 - 30/11: người dùng bảo triển khai tiếp → GM tạo P2 (Opus) + P4 (Sonnet) song song; **giữ P3 đến khi thử MatePad** (P3 ảnh hưởng hiệu năng: đồng mức ~6 s tải).
 - 30/11 (người dùng duyệt): G0.3 = thử thật trên MatePad; B8 đỉnh nhọn ≤ 50 m. P1 đã gộp vào main (b34d875 + test B8). Nhánh mặc định = main. Secret ESRI_API_KEY đã có và kiểm OK.
@@ -38,6 +47,10 @@ Giai đoạn 2–3 lập kế hoạch sau khi Giai đoạn 1 nghiệm thu.
 | Phiên | ID | Nhánh | Trạng thái | Vòng chấm |
 |---|---|---|---|---|
 | P1 Nền tảng (Opus) | session_017MdMehkGbH3zsWVMZGUwse | claude/p1-nen-tang | **Vòng 3: GM nghiệm thu có điều kiện** – mọi tiêu chí kỹ thuật/bố cục P1 đạt (fresher 6,7 + Codex). Chờ: người dùng đồng ý merge main + bật Pages (G0.1), thử MatePad (G0.3/G0.4), quyết B8. Phiên P1 chờ, chưa archive | 3 |
+| P2 Giao diện (Opus) | session_017MdMeiAvfVEdK8WoqD4Yqd | claude/p2-giao-dien | Vòng 2 chấm xong (a3638aa): 4/6 đạt, UX đạt; gửi vòng cuối: hash trong trang ở 2D mất vị trí, link pitch 0 → 2D (GM quyết), SW (HTML/bundle lệch phiên bản, điều hướng ghi đè trang chính, hạn chờ body), phạm vi viTri, UX nhẹ | 2 |
+| P4 Tìm & đo (Sonnet) | session_017MdMef29UbMp3u9jQdeQ9s | claude/p4-tim-va-do | **NGHIỆM THU** sau vòng 4 phụ (4a39f6b; đã xoá chon-diem.* theo người dùng): 2 fresher đạt + Codex không High. Đang dọn nhỏ (GPS muộn vẫn bay camera, ngưỡng 'quá xa' chặt ở ×3, dòng nhắc cập nhật). Chờ gộp | 4 |
+| P3 Lớp dữ liệu (Opus) | session_017MdMegj4dYqLjgjur4KRVx | claude/p3-lop-du-lieu | **NGHIỆM THU**, đã dọn xong (8fab34d). Chờ gộp | 4 |
+| P5 Mặt đất trần (Opus) | session_017MdMei8t8gseSJGhg5pjqS | claude/p5-mat-dat-tran | **NGHIỆM THU** vòng 2 (ac57d8c): 2 fresher đạt + Codex không High; R2 dọn xong (fabdem-v1-2/, thu/ xoá; fabdem-v1-2-r2/ 6.735 đối tượng). Đang dọn nhỏ (workflow xoá dừng khi liệt kê lỗi, content-type chặt, vung-phu sai cấu trúc). Chờ gộp chung | 2 |
 
 ## Tồn đọng chuyển sang phiên sau (từ chấm P1 vòng 3)
 - **P3:** ô Esri trả 200 nhưng không phải ảnh (lỗi token 498 dạng JSON) bị tính là thành công → bản đồ trống khi khóa hết hạn/thu hồi (Medium, `tao-ban-do.ts:139`: chỉ tính OK khi content-type image/*). Đổ bóng + đồng mức làm bệt ảnh vệ tinh. Nhãn đồng mức méo ở 3D. Độ rộng nét lớp bản đồ còn số cứng (`cac-lop.ts:76,87,105`) → token. Đồng mức góp ~6 s thời gian tải → cân nhắc bật sau khi địa hình xong. Giữ mã HTTP/cache của ô Esri (Low).

@@ -79,19 +79,6 @@ body {
   #thanh-cong-cu:not([data-mo-cong-cu]) > .cac-nhom {
     display: none;
   }
-  /* Nhóm 4 lớp xếp lưới 2 × 2 (tránh "Vệ tinh" lẻ một mình một dòng); vạch ngăn = nền lộ qua khe 1 nét. */
-  .nhom.nhom-lop {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--vien-mong);
-    background: var(--mau-vien);
-  }
-  .nhom.nhom-lop > .nut {
-    border-left: 0;
-  }
-  .nhom.nhom-lop > .nut:not([aria-pressed='true']) {
-    background: var(--mau-be-mat);
-  }
 }
 .nut-thu-gon .mui-ten {
   transition: transform var(--thoi-gian-chuyen);
@@ -448,5 +435,39 @@ body {
     display: block;
     height: 0;
     overflow: hidden;
+  }
+}
+
+/* Bảng lớp (nút "Lớp ▾"): ngay dưới thanh công cụ, trong luồng của khu trên. 6 công tắc lưới 3 × 2 (màn hẹp 2 × 3),
+   dưới là nút khoảng đồng mức rộng hết bảng. */
+.bang-lop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-1);
+  width: max-content;
+}
+.bang-lop .nhom.nhom-lop {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--vien-mong);
+  background: var(--mau-vien);
+}
+.bang-lop .nhom.nhom-lop > .nut {
+  border-left: 0;
+}
+.bang-lop .nhom.nhom-lop > .nut:not([aria-pressed='true']) {
+  background: var(--mau-be-mat);
+}
+.nut.nut-rong {
+  width: 100%;
+  justify-content: flex-start;
+}
+.nut[aria-expanded='true'] {
+  background: var(--mau-nhan);
+  color: var(--mau-nhan-chu);
+}
+@media (max-width: 40em) {
+  .bang-lop .nhom.nhom-lop {
+    grid-template-columns: repeat(2, 1fr);
   }
 }

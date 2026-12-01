@@ -6,6 +6,8 @@ export type CheDo = '2d' | '3d';
 export type NguonVeTinh = 'esri' | 'eox';
 /** Giao diện sáng/tối do người dùng chọn; 'tu-dong' = theo cài đặt máy (thêm bởi P2). */
 export type CheDoMau = 'tu-dong' | 'sang' | 'toi';
+/** Khoảng cao đều đồng mức (m) do người dùng chọn, hoặc tự động theo zoom. */
+export type KhoangDongMuc = 'tu-dong' | 5 | 10 | 20 | 50;
 
 export interface TrangThai {
   cheDo: CheDo;
@@ -15,6 +17,12 @@ export interface TrangThai {
   dongMuc: boolean;
   nuoc: boolean;
   veTinh: boolean;
+  /** Khoảng cao đều đồng mức (P3). Đường cái luôn = 5 × khoảng này. */
+  khoangDongMuc: KhoangDongMuc;
+  /** Lớp đường giao thông (P3). */
+  duong: boolean;
+  /** Lớp khối nhà 3D (P3): chỉ hiện ở chế độ 3D và zoom ≥ 15. */
+  khoiNha: boolean;
   /** Nguồn ảnh vệ tinh đang dùng thật (esri, hoặc eox khi Esri lỗi/hết hạn mức). */
   nguonVeTinh: NguonVeTinh;
   /** Thông báo ngắn cho người dùng (null = không có). */
@@ -30,6 +38,9 @@ export const TRANG_THAI_DAU: TrangThai = {
   dongMuc: true,
   nuoc: true,
   veTinh: false,
+  khoangDongMuc: 'tu-dong',
+  duong: true,
+  khoiNha: true,
   nguonVeTinh: 'esri',
   thongBao: null,
   cheDoMau: 'tu-dong',

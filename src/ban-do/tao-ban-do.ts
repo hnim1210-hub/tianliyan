@@ -4,9 +4,11 @@ import type { Map as BanDo } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ID_NGUON, OSM, THU_TU_LOP, type IdLop } from '../cau-hinh/nguon.ts';
+import { ganGhiNguonFabdem } from '../cao-do/ghi-nguon-fabdem.ts';
 import { nguonDem } from '../cao-do/nguon-dem.ts';
 import { NHAN_MAPLIBRE } from '../giao-dien/nhan-maplibre.ts';
 import { docToken } from '../giao-dien/token.ts';
+import { apDungLop, khoiTaoLop } from '../lop/ap-dung-lop.ts';
 import { taoLop, taoNguon } from '../lop/cac-lop.ts';
 import { cauHinhEox, layCauHinhVeTinh, type CauHinhVeTinh } from '../lop/ve-tinh.ts';
 import { datTrangThai, layTrangThai, theoDoi, type TrangThai } from '../trang-thai/trang-thai.ts';
@@ -55,6 +57,8 @@ export function taoBanDo(khung: HTMLElement): BanDo {
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
   map.once('load', () => {
+    ganGhiNguonFabdem(map);
+    khoiTaoLop(map);
     apDung(map, layTrangThai(), null);
     theoDoi((moi, cu) => apDung(map, moi, cu));
   });
@@ -97,6 +101,7 @@ function apDung(map: BanDo, moi: TrangThai, cu: TrangThai | null) {
     if (moi.veTinh && !map.getLayer('ve-tinh')) void napVeTinh(map);
     else hien(map, ['ve-tinh'], moi.veTinh);
   }
+  apDungLop(map, moi, cu); // lớp của P3: đường, khối nhà, khoảng đồng mức, làm nhạt khi bật vệ tinh
 }
 
 let dangNap = false;
@@ -138,9 +143,26 @@ async function taiOEsri(thamSo: { url: string }, huy: AbortController) {
     if (!huy.signal.aborted) ghiKetQuaEsri(false); // lỗi mạng/CORS; ô bị huỷ do kéo bản đồ thì bỏ qua
     throw e;
   }
-  ghiKetQuaEsri(r.ok);
-  if (!r.ok) throw new Error(`Ô ảnh Esri lỗi ${r.status}`);
-  return { data: await r.arrayBuffer() };
+  // Esri có thể trả 200 kèm JSON lỗi (ví dụ token hết hạn, mã 498) thay vì ảnh → chỉ tính là
+  // thành công khi đúng là ảnh (content-type image/*).
+  const laAnh = r.ok && /^image\//i.test(r.headers.get('content-type') ?? '');
+  ghiKetQuaEsri(laAnh);
+  // Không đưa URL thật vào lỗi: URL có ?token=… và MapLibre in lỗi ô ra console.
+  if (!r.ok) throw new maplibregl.AJAXError(r.status, r.statusText, boKhoa(r.url), new Blob());
+  if (!laAnh) throw new Error(`Ô ảnh Esri không phải ảnh (${r.headers.get('content-type') ?? 'không rõ loại'})`);
+  // Giữ thông tin bộ đệm HTTP của ô để MapLibre biết khi nào ô hết hạn.
+  return { data: await r.arrayBuffer(), cacheControl: r.headers.get('cache-control'), expires: r.headers.get('expires') };
+}
+
+/** Bỏ tham số token khỏi URL (để ghi lỗi/nhật ký không lộ khóa). */
+function boKhoa(url: string): string {
+  try {
+    const u = new URL(url);
+    u.searchParams.delete('token');
+    return u.toString();
+  } catch {
+    return '(url ô Esri)';
+  }
 }
 
 /** Chèn (hoặc thay) nguồn + lớp ảnh vệ tinh, đúng vị trí trong THU_TU_LOP. */
@@ -148,7 +170,7 @@ function ganVeTinh(map: BanDo, ch: CauHinhVeTinh) {
   soLoiEsri = 0;
   khiEsriHong =
     ch.nguon === 'esri'
-      ? () => ganVeTinh(map, cauHinhEox('Ảnh Esri lỗi hoặc hết hạn mức – đã tự chuyển sang ảnh EOX.'))
+      ? () => ganVeTinh(map, cauHinhEox('Ảnh vệ tinh chính bị lỗi – đã tự chuyển sang ảnh dự phòng (độ nét thấp hơn).'))
       : null;
   if (map.getLayer('ve-tinh')) map.removeLayer('ve-tinh');
   if (map.getSource(ID_NGUON.veTinh)) map.removeSource(ID_NGUON.veTinh);
