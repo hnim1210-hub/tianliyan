@@ -80,38 +80,44 @@ trái đất mà không cần đến tận nơi; có chế độ 2D và 3D, đ�
 
 > **Giai đoạn 1: ĐÃ NGHIỆM THU 01/12/2026** (người dùng thử MatePad OK). Kèm thêm: đường giao thông, khối nhà 3D OSM, định vị, mặt đất trần FABDEM cho Việt Nam.
 
-## Tiêu chuẩn đầu ra: Giai đoạn 2 – Công cụ phong thủy (BẢN NHÁP, chờ duyệt)
+## Tiêu chuẩn đầu ra: Giai đoạn 2 – Công cụ phong thủy (BẢN v1, chờ người dùng duyệt)
 
 Người dùng đã chốt (01/12/2026): la bàn có 3 vòng 24 sơn (Địa bàn chính châm, Nhân bàn trung châm, Thiên bàn phùng châm);
-bắc từ và bắc thật có nút chuyển; điểm khảo sát lưu trên máy (có xuất/nhập tệp); xuất ảnh PNG và báo cáo PDF.
+bắc từ và bắc thật có nút chuyển; điểm khảo sát lưu trên máy (có xuất/nhập tệp); xuất ảnh PNG và báo cáo PDF;
+**bản xuất cho thân chủ chỉ dùng nguồn được phép thương mại** (phương án a). Đã gộp góp ý Codex soi.
 
 ### Bắt buộc
 - [ ] **C1. La bàn 24 sơn Tam Hợp**
   - Đặt tại điểm bất kỳ (chạm giữ hoặc nút "Đặt la bàn"), kéo được tâm; hiện ở cả 2D và 3D (nằm trên mặt đất).
   - 3 vòng: Địa bàn chính châm (Tý ở giữa 0°), Nhân bàn trung châm (lệch −7,5°), Thiên bàn phùng châm (lệch +7,5°); bật/tắt từng vòng.
   - Tên 24 sơn tiếng Việt đúng thứ tự (Nhâm, Tý, Quý, Sửu, Cấn, Dần, Giáp, Mão, Ất, Thìn, Tốn, Tỵ, Bính, Ngọ, Đinh, Mùi, Khôn, Thân, Canh, Dậu, Tân, Tuất, Càn, Hợi), mỗi sơn 15°.
-  - Nút chuyển **bắc từ / bắc thật**; độ lệch từ tính theo mô hình WMM theo vị trí và ngày, hiện số độ lệch.
-  - Kéo một tia hướng (tọa → hướng) từ tâm: hiện góc (độ) và tên sơn ở cả 3 vòng; ranh giới sơn đúng (có test các góc biên).
-- [ ] **C2. Mặt cắt địa hình** giữa 2 điểm: biểu đồ cao độ theo khoảng cách (dùng nguồn cao độ chung: FABDEM ở Việt Nam),
+  - Kéo một tia hướng từ tâm: hiện góc (độ, 1 số lẻ), tên sơn ở cả 3 vòng, và sơn tọa (đối 180°).
+  - Ranh giới: nửa khoảng [a, b); phân loại theo góc gốc trước khi làm tròn hiển thị; có test hai phía mọi ranh giới ở cả 3 vòng, góc 0°/360°, góc âm.
+  - Đọc góc không đổi khi xoay/nghiêng bản đồ (có test).
+- [ ] **C1b. Bắc từ / bắc thật**
+  - Nút chuyển; độ lệch từ theo **WMM2025** tại vị trí và ngày, hiện số độ lệch (đông dương; bắc thật = bắc từ + độ lệch); có test đối chiếu giá trị NOAA tại ≥ 3 điểm.
+  - Cảnh báo ngắn: la bàn thật có thể lệch do nhiễu từ tại thực địa.
+- [ ] **C2. Mặt cắt địa hình** giữa 2 điểm: biểu đồ cao độ theo khoảng cách (nguồn cao độ chung: FABDEM ở Việt Nam),
   hiện tổng khoảng cách, cao nhất/thấp nhất, chênh cao; chạm biểu đồ thì đánh dấu điểm tương ứng trên bản đồ.
 - [ ] **C3. Độ dốc và hướng sườn**: lớp tô màu bật/tắt (độ dốc theo bậc độ; hướng sườn theo 8 hướng), có chú giải.
-- [ ] **C4. Điểm khảo sát**: lưu tên, ghi chú, tọa độ, cao độ, hướng la bàn (nếu có), ngày; danh sách, bay tới, sửa, xoá (có hỏi lại);
-  lưu trên máy; xuất/nhập tệp JSON để chuyển máy.
-- [ ] **C5. Xuất**: ảnh PNG (khung bản đồ hiện tại + la bàn + tọa độ + ghi nguồn) và báo cáo PDF A4 tiếng Việt
-  (ảnh 2D và 3D, tọa độ, cao độ, hướng la bàn ở 3 vòng, mặt cắt nếu có, ghi chú, ghi nguồn và giấy phép dữ liệu).
+- [ ] **C4. Điểm khảo sát**
+  - Lưu tên, ghi chú, tọa độ, cao độ, hướng la bàn (nếu có, kèm loại bắc, độ lệch, ngày, phiên bản WMM), ngày tạo.
+  - Danh sách, bay tới, sửa, xoá (có hỏi lại); lưu trên máy.
+  - Xuất/nhập tệp JSON có số phiên bản; nhập tệp hỏng báo lỗi rõ, không mất dữ liệu cũ; điểm trùng hỏi giữ/ghi đè.
+  - Nhắc sao lưu (dữ liệu trình duyệt có thể bị xoá).
+- [ ] **C5. Xuất PNG và PDF**
+  - PNG: khung bản đồ hiện tại + la bàn + tọa độ + ghi nguồn.
+  - PDF A4 tiếng Việt (phông đủ dấu): ảnh 2D và 3D, tọa độ, cao độ, hướng ở 3 vòng (kèm loại bắc, độ lệch), mặt cắt nếu có, ghi chú, ghi nguồn và giấy phép.
+  - **Giấy phép (phương án a):** bản xuất **không** chứa FABDEM, EOX. Cao độ/đồng mức/3D/mặt cắt trong bản xuất lấy từ Copernicus (qua Mapterhorn; phiên con kiểm nguồn Mapterhorn ở Việt Nam là Copernicus). Đang dùng EOX thì ảnh vệ tinh bị bỏ khỏi bản xuất kèm ghi chú.
+  - **Esri trong bản xuất (được phép, điều khoản đã kiểm 01/12):** ảnh tĩnh, không giao ô ảnh gốc; ghi "Powered by Esri" và nguồn ảnh đọc từ dữ liệu Esri (hiện là "Esri, Vantor, Earthstar Geographics, and the GIS User Community"), không bị che.
+  - Ghi nguồn Copernicus đúng mẫu giấy phép ("produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved") và © OpenStreetMap contributors.
+  - Chạy được trên MatePad (lưu/chia sẻ tệp); thiếu ảnh hoặc ghi nguồn thì báo lỗi rõ, không xuất bản thiếu.
 - [ ] **C6.** Đạt lại B9 (tablet, ≥ 44 px, không chồng lấn), B13 (token), không hồi quy giai đoạn 1.
-
-### Góp ý Codex soi (01/12, GM sẽ cân nhắc khi trình duyệt)
-- **ĐÃ CHỐT 01/12 (người dùng chọn a):** bản xuất PNG/PDF chỉ dùng nguồn được phép thương mại (Copernicus/Mapterhorn, OSM; Esri chỉ khi điều khoản xuất ảnh tĩnh cho phép – GM kiểm trước). Xem trên màn hình vẫn dùng đủ nguồn (FABDEM, EOX).
-- **Cao – giấy phép khi xuất cho thân chủ:** làm báo cáo cho thân chủ có thu phí = dùng **thương mại**. FABDEM (CC BY-NC-SA) và EOX (phi thương mại) **không cho phép**; Esri cần kiểm điều khoản bản đồ tĩnh. Cần người dùng quyết: (a) PDF/PNG cho thân chủ chỉ dùng nguồn được phép thương mại (Mapterhorn/Copernicus, OSM, Esri nếu điều khoản cho phép), (b) mua giấy phép FABDEM (Fathom), hoặc (c) chỉ dùng nội bộ.
-- **La bàn:** nửa khoảng [a,b), phân loại trước khi làm tròn, test hai phía mọi ranh giới, vòng 360°, đảo tọa/hướng 180°, đọc giống nhau khi xoay/nghiêng bản đồ; đối chiếu với la bàn thật của người dùng.
-- **Độ lệch từ:** thật = từ + độ lệch (đông dương); lưu loại bắc, ngày, độ lệch, phiên bản WMM2025 (hết hạn 31/12/2029) vào điểm lưu và bản xuất; cảnh báo nhiễu từ thực địa.
-- **Xuất trên tablet:** thử trên MatePad sớm: chụp WebGL (preserveDrawingBuffer), ô khác nguồn (CORS), phông tiếng Việt, khổ A4, chia sẻ/lưu tệp; báo lỗi rõ khi thiếu ảnh/ghi nguồn.
-- **Lưu trữ:** dữ liệu trình duyệt có thể mất → nhắc sao lưu, JSON có phiên bản, kiểm nhập tệp hỏng/trùng.
 
 ### Nên có
 - [ ] D1. La bàn hiện thêm vạch 4 hướng chính/8 quẻ ở vòng trong.
 - [ ] D2. Nhiều mặt cắt lưu kèm điểm khảo sát.
+- [ ] D3. Người dùng đối chiếu la bàn web với la bàn thật tại 1 điểm (thử tay).
 
 ## Giai đoạn sau (chưa viết tiêu chuẩn chi tiết)
 - **Giai đoạn 2 – Công cụ phong thủy:**
