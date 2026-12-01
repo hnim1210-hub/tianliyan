@@ -93,7 +93,9 @@ Thay đổi file chung (ghi để GM biết): `src/cau-hinh/nguon.ts` (chỉ đ�
 | 1 | Link chép ở 2D mở ra 3D ở máy khác | Ở 2D ghi đè hash đủ 5 phần "…/<hướng>/0" (sau hẹn giờ 300 ms của MapLibre) → quy tắc "…/0/0 → 2D" | `kiem-ban-phim-ghi-nguon.mjs` ca 9 (máy khác mở link → 2D) |
 | 2 | Vòng focus trên nút trong nhóm bị overflow:hidden cắt | Nút trong nhóm dùng `--vong-focus-trong` (inset) | ca 8 |
 | 3 | SW chấp nhận HTML cho .mjs; chưa có hạn chờ lúc cài; chưa update() | Kiểm content-type theo đuôi (.js/.mjs → javascript, .css, .svg, .png); hạn chờ 30 s mỗi tệp lúc cài (cả nội dung); `registration.update()` khi mở trang | `kiem-pwa.mjs` |
-| 4 | Ghi nguồn 375 px còn "·", "\|" cuối dòng | " · " gói cùng hai phần kề bên thành cụm không ngắt; " \| " thành span, màn < 1024 px đổi thành xuống dòng | ca 7 |
+| 4 | Ghi nguồn 375 px còn "·", "\|" cuối dòng | " · " gói cùng hai phần kề bên thành cụm không ngắt; " \| " thành span, màn ≤ 640 px đổi thành xuống dòng (ngưỡng 1024 px làm ghi nguồn cao, chồng ô cao độ ở 667 × 375 → hạ về 640) | ca 7 |
+
+Kết quả: `npm test` 15/15, B13 rỗng, `kiem-bo-cuc` 80 ô 0 lỗi, `kiem-nho-trang-thai`, `kiem-ban-phim-ghi-nguon`, `kiem-pwa` tất cả đạt.
 
 ## Quyết định đã chốt
 - **Màu bản đồ không đổi theo sáng/tối**: chỉ khung giao diện đổi; bản đồ là dữ liệu, đổi màu dễ đọc sai thế đất.

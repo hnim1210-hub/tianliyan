@@ -437,12 +437,13 @@ body {
   box-sizing: border-box;
 }
 
-/* Dấu "|" giữa các nguồn (ghi-nguon.ts): màn hẹp (< 64em = 1024 px, ghi nguồn xuống nhiều dòng) → mỗi nguồn một dòng,
-   không để dấu ngăn trơ trọi cuối dòng. */
+/* Dấu "|" giữa các nguồn (ghi-nguon.ts): màn điện thoại dọc (≤ 40em = 640 px, ghi nguồn chắc chắn xuống nhiều dòng)
+   → mỗi nguồn một dòng, không để dấu ngăn trơ trọi cuối dòng. Màn rộng hơn giữ trên một dòng (ghi nguồn thấp, không
+   chồng khu trên ở máy ngang 667 × 375). */
 .maplibregl-ctrl-attrib .cum-nguon {
   white-space: nowrap;
 }
-@media (max-width: 63.99em) {
+@media (max-width: 40em) {
   .maplibregl-ctrl-attrib .ngan-nguon {
     display: block;
     height: 0;
