@@ -28,6 +28,9 @@ export function khoiTaoTimKiem(map: BanDo): void {
   const kheTimKiem = document.getElementById('khe-tim-kiem') ?? khuTren;
   const kheCaoDo = document.getElementById('khe-cao-do') ?? khuTren;
   let huy: AbortController | null = null;
+  // Mỗi hành động của người dùng (tìm mới, chạm bản đồ, đóng ô cao độ) tăng số này; kết quả định vị về muộn của lần bấm cũ bị bỏ.
+  let phienHanhDong = 0;
+  let phienDinhVi = -1;
 
   const hop = tao('div', 'tk-hop');
   const form = tao('form', 'tk-form');
@@ -57,10 +60,13 @@ export function khoiTaoTimKiem(map: BanDo): void {
   const dau = new maplibregl.Marker({ element: tao('div', 'tk-dau'), anchor: 'center' });
   const dinhVi = khoiTaoDinhVi(map, {
     khiCoViTri: (v) => {
+      if (phienDinhVi !== phienHanhDong) return; // người dùng đã làm việc khác từ lúc bấm nút → không ghi đè
+      o.value = ''; // chữ tọa độ/tên cũ trong ô tìm không còn đúng với vị trí mới
       dau.remove(); // chấm vị trí đã là dấu; bỏ dấu điểm cũ để không có hai dấu
       caoDo.chon(v.lng, v.lat, { nhan: NHAN_DINH_VI, ghiChu: chuSaiSo(v.saiSoM), khongDatDau: true });
     },
     khiBam: () => {
+      phienDinhVi = ++phienHanhDong;
       // Bấm "Vị trí của tôi": đóng danh sách/ghi nguồn/yêu cầu tìm tên đang chạy, báo đang định vị (có thể chờ tới 15 s).
       huyDangTim();
       hienTin(null);
@@ -69,17 +75,23 @@ export function khoiTaoTimKiem(map: BanDo): void {
       caoDo.baoTin(TEN_NUT_DINH_VI, CHU_DANG_DINH_VI);
     },
     khiLoi: (chu) => {
+      if (phienDinhVi !== phienHanhDong) return;
       dau.remove(); // dấu điểm tìm trước không còn ý nghĩa
       caoDo.baoTin(TEN_NUT_DINH_VI, chu, true);
     },
   });
   const caoDo = khoiTaoCaoDoDiem(map, oCaoDo, {
     khiChon: (lng, lat) => dau.setLngLat([lng, lat]).addTo(map),
-    khiDong: () => dau.remove(),
+    khiDong: () => {
+      phienHanhDong++;
+      dau.remove();
+    },
     // Chạm vào chấm vị trí của tôi: hiện cao độ của chính vị trí đó (kèm sai số), không phải điểm chạm lệch vài điểm ảnh.
     chanChon: (e) => {
       const v = dinhVi.viTri();
       if (!v || !dinhVi.chamVaoChamViTri(e)) return false;
+      phienHanhDong++;
+      dau.remove(); // bỏ dấu điểm đã đo trước đó: chấm vị trí là dấu duy nhất
       caoDo.chon(v.lng, v.lat, { nhan: NHAN_DINH_VI, ghiChu: chuSaiSo(v.saiSoM), khongDatDau: true });
       return true;
     },
@@ -115,6 +127,7 @@ export function khoiTaoTimKiem(map: BanDo): void {
 
   // Chạm/nhấp lên bản đồ: đóng danh sách, huỷ yêu cầu tìm đang chạy (ô cao độ + dấu do khoiTaoCaoDoDiem lo).
   map.on('click', () => {
+    phienHanhDong++;
     if (huy) hienTin(null);
     huyDangTim();
     anDs();

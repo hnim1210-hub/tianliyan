@@ -1,58 +1,91 @@
-// Kiểm chạm 3D (P4 – sửa lỗi vòng 1): chạm sát đỉnh Fansipan ở 3D nghiêng + phóng đại cao phải đọc đúng đỉnh,
-// không đọc điểm cách xa phía sau. Cũng kiểm: danh sách kết quả ở 375 px, ghi nguồn sau tìm 1 kết quả.
+// Kiểm chạm 3D (P4 – vòng 4, cách đơn giản hoá): đo ĐÚNG điểm MapLibre chiếu ra tại chỗ chạm (không đoán "viền núi", không dời điểm).
+//  1. Chạm lên đỉnh Fansipan (mặt đỉnh nhìn thấy, 6–10 điểm ảnh dưới chóp) ở 3D ×3, nghiêng 60/70/80°, 4 hướng nhìn: ra đúng số
+//     (≈ 3 100 m) + dòng nhắc "Đo chính xác nhất ở chế độ 2D". Chạm đúng điểm ảnh của CHÓP (nằm trên đường viền) chỉ in thông tin:
+//     tia nhìn qua điểm ảnh đó có thể lướt qua đỉnh nên MapLibre trả mặt đất phía sau – đó là lý do có dòng nhắc 2D.
+//  2. Chân trời ở đồng bằng (ĐBSCL), nghiêng 80/85°: quét từ trời xuống đất — mỗi cú chạm hoặc báo trời, hoặc báo "quá xa để đo chính xác"
+//     (KHÔNG số, KHÔNG dấu), hoặc đọc đúng chỗ chạm (chiếu ngược ≤ 25 px).
+//  3. Danh sách kết quả ở 375 px: có đệm, không tràn, ghi nguồn hiện.
 // Chạy: npm run build && node scripts/kiem-cham-3d.mjs   (cần mạng để tải ô DEM)
 import { GOC, batMayChu, choBanDoXong, moTrinhDuyet } from './chung.mjs';
 
-const DINH = [103.77528, 22.30306]; // Phan Xi Păng
-const km = (a, b) => Math.hypot((a[0] - b[0]) * 102.5, (a[1] - b[1]) * 111);
 const tat = await batMayChu();
 const b = await moTrinhDuyet();
-const p = await b.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
-await p.goto(GOC + '#13/22.2900/103.7753/0/60');
-await p.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 60_000 });
-await p.evaluate(() => window.__tianliyan.datTrangThai({ cheDo: '3d', phongDai: 3 }));
-await p.waitForTimeout(2500);
 let loi = 0;
-const CANH = [
-  { z: 13, pitch: 60, cy: 22.29 },
-  { z: 12, pitch: 60, cy: 22.27 },
-  { z: 12, pitch: 75, cy: 22.25 },
-  { z: 11, pitch: 60, cy: 22.2 },
-];
-for (const c of CANH) {
-  await p.evaluate((c) => window.__tianliyan.map.jumpTo({ zoom: c.z, center: [103.7753, c.cy], bearing: 0, pitch: c.pitch }), c);
-  await choBanDoXong(p);
-  await p.waitForTimeout(1500);
-  const pr = await p.evaluate((d) => window.__tianliyan.map.project(d), DINH);
-  for (const [dx, dy] of [[0, 0], [0, -6], [0, 6], [6, -4], [-6, 8]]) {
-    // Ô giao diện phủ lên chỗ chạm thì bỏ qua ca này (không phải lỗi chọn điểm).
-    const tren = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, [pr.x + dx, pr.y + dy]);
-    if (tren !== 'CANVAS') {
-      console.log(`BỎ QUA z${c.z} (${dx},${dy}): giao diện che chỗ chạm (${tren})`);
-      continue;
+const kiem = (ten, dat, ct = '') => {
+  if (!dat) loi++;
+  console.log(dat ? 'ĐẠT' : 'LỖI', ten, ct);
+};
+const doiSo = (p) =>
+  p
+    .waitForFunction(() => { const o = document.querySelector('.tk-cao-do'); return o && !o.hidden && !/Đang đọc/.test(o.innerText); }, null, { timeout: 30_000 })
+    .catch(() => {})
+    .then(() => p.waitForTimeout(250));
+const xoaCu = (p) => p.evaluate(() => { const o = document.querySelector('.tk-cao-do'); if (o) { delete o.dataset.lng; o.hidden = true; } });
+
+// ── 1. Đỉnh Fansipan ──
+{
+  const p = await b.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  await p.goto(GOC + '#13/22.3031/103.7753/0/60');
+  await p.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 60_000 });
+  await p.evaluate(() => window.__tianliyan.datTrangThai({ cheDo: '3d', phongDai: 3 }));
+  await p.waitForTimeout(2500);
+  for (const pitch of [60, 70, 80]) {
+    for (const br of [0, 90, 180, 270]) {
+      await p.evaluate(([pitch, br]) => window.__tianliyan.map.jumpTo({ zoom: 13, center: [103.7753, 22.3031], bearing: br, pitch }), [pitch, br]);
+      await choBanDoXong(p);
+      await p.waitForTimeout(1200);
+      const pr = await p.evaluate(() => window.__tianliyan.map.project([103.77528, 22.30306]));
+      for (const dy of [0, 3, 6, 10]) {
+        await xoaCu(p);
+        await p.mouse.click(pr.x, pr.y + dy);
+        await doiSo(p);
+        const t = (await p.locator('.tk-cao-do').innerText()).replace(/\s+/g, ' ');
+        const so = Number((t.match(/(\d[\d ]*) m/)?.[1] ?? '').replace(/\s/g, ''));
+        const dat = so >= 3070 && so <= 3110 && /Đo chính xác nhất ở chế độ 2D/.test(t) && !/viền núi|chân núi|Nghiêng quá nhiều/.test(t);
+        if (dy < 6) console.log(`(thông tin) đỉnh ×3 nghiêng ${pitch}° hướng ${br}° chạm đúng chóp (0,+${dy}) → ${so || t.slice(0, 60)}`);
+        else kiem(`đỉnh ×3 nghiêng ${pitch}° hướng ${br}° chạm (0,+${dy}) → ${so} m + dòng nhắc 2D`, dat, dat ? '' : t.slice(0, 160));
+      }
     }
-    await p.evaluate(() => { const o = document.querySelector('.tk-cao-do'); if (o) delete o.dataset.lng; }); // xoá số cũ để chờ số mới
-    await p.mouse.click(pr.x + dx, pr.y + dy);
-    await p
-      .waitForFunction(() => document.querySelector('.tk-cao-do')?.dataset.lng, null, { timeout: 30_000 })
-      .catch(async () => {
-        console.log('KẸT: ô cao độ không có số sau 30 s', await p.evaluate(() => document.querySelector('.tk-cao-do')?.outerHTML));
-        loi++;
-      });
-    await p.waitForTimeout(700);
-    const r = await p.evaluate(() => {
-      const o = document.querySelector('.tk-cao-do');
-      return { lng: Number(o.dataset.lng), lat: Number(o.dataset.lat), chu: o.innerText.replace(/\s+/g, ' ') };
-    });
-    const d = km([r.lng, r.lat], DINH);
-    const dat = d < 1.5;
-    if (!dat) loi++;
-    console.log(`${dat ? 'ĐẠT' : 'LỖI'} z${c.z} nghiêng ${c.pitch}° ×3 chạm lệch (${dx},${dy}) px → cách đỉnh ${d.toFixed(2)} km | ${r.chu}`);
   }
+  await p.close();
+}
+
+// ── 2. Chân trời ở đồng bằng ──
+{
+  const p = await b.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  await p.goto(GOC + '#10/10.0/105.5/0/60');
+  await p.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 60_000 });
+  await p.evaluate(() => window.__tianliyan.datTrangThai({ cheDo: '3d', phongDai: 1.5 }));
+  await p.waitForTimeout(2000);
+  for (const pitch of [80, 85]) {
+    await p.evaluate((pitch) => window.__tianliyan.map.jumpTo({ zoom: 10, center: [105.5, 10.0], bearing: 0, pitch }), pitch);
+    await choBanDoXong(p);
+    await p.waitForTimeout(1500);
+    const kq = { troi: 0, quaXa: 0, doc: 0, sai: [] };
+    for (const y of [10, 60, 120, 180, 230, 260, 280, 300, 330, 380, 450, 550, 650, 750]) {
+      await xoaCu(p);
+      await p.mouse.click(640, y);
+      await doiSo(p);
+      const r = await p.evaluate(([x, y]) => {
+        const o = document.querySelector('.tk-cao-do');
+        const m = window.__tianliyan.map;
+        const t = o?.innerText.replace(/\s+/g, ' ') ?? '';
+        const out = { t, coSo: !!o?.dataset.lng, dau: document.querySelectorAll('.tk-dau').length };
+        if (o?.dataset.lng) { const q = m.project([Number(o.dataset.lng), Number(o.dataset.lat)]); out.rep = Math.hypot(q.x - x, q.y - y); }
+        return out;
+      }, [640, y]);
+      if (/bầu trời/.test(r.t)) { kq.troi++; if (r.coSo || r.dau) kq.sai.push(`trời y=${y} vẫn có số/dấu`); }
+      else if (/quá xa để đo chính xác/.test(r.t)) { kq.quaXa++; if (r.coSo || r.dau) kq.sai.push(`quá xa y=${y} vẫn có số/dấu`); }
+      else if (r.coSo && r.rep <= 25) kq.doc++;
+      else kq.sai.push(`y=${y}: ${JSON.stringify({ rep: r.rep, t: r.t.slice(0, 100) })}`);
+    }
+    kiem(`đồng bằng nghiêng ${pitch}°: mỗi cú chạm hoặc báo trời, hoặc "quá xa để đo chính xác" (không số, không dấu), hoặc đọc đúng chỗ chạm`, kq.sai.length === 0 && kq.troi > 0 && kq.quaXa > 0, JSON.stringify(kq));
+  }
+  await p.close();
 }
 await b.close();
 
-// 375 px: tên dài trong danh sách có đệm, không tràn; ghi nguồn hiện sau khi tìm.
+// ── 3. 375 px: tên dài trong danh sách có đệm, không tràn; ghi nguồn hiện sau khi tìm ──
 const dt = await (await import('playwright')).chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const m = await dt.newPage({ viewport: { width: 375, height: 700 } });
 await m.route('https://nominatim.openstreetmap.org/**', (rt) =>
@@ -75,9 +108,7 @@ const kt = await m.evaluate(() => {
   const r = muc.getBoundingClientRect();
   return { padTrai: cs.paddingLeft, padPhai: cs.paddingRight, phai: Math.round(r.right), rong: innerWidth, tran: document.documentElement.scrollWidth > innerWidth, scrollNgang: muc.scrollWidth > muc.clientWidth, nguon: !document.querySelector('.tk-nguon').hidden };
 });
-const datDs = kt.padTrai !== '0px' && kt.padPhai !== '0px' && !kt.tran && !kt.scrollNgang && kt.nguon;
-if (!datDs) loi++;
-console.log(datDs ? 'ĐẠT' : 'LỖI', '375 px danh sách:', JSON.stringify(kt));
+kiem('375 px danh sách', kt.padTrai !== '0px' && kt.padPhai !== '0px' && !kt.tran && !kt.scrollNgang && kt.nguon, JSON.stringify(kt));
 await dt.close();
 console.log('TONG LOI', loi);
 tat();

@@ -9,7 +9,7 @@ export const NGUONG_SAI_SO_CAO_M = 100;
 export const NHAN_DINH_VI = 'Cao độ tại vị trí của tôi';
 export const TEN_NUT_DINH_VI = 'Vị trí của tôi';
 export const CHU_KHONG_HO_TRO_DINH_VI =
-  'Thiết bị hoặc trình duyệt này không hỗ trợ định vị. Hãy thử trình duyệt khác (Chrome, Safari…) hoặc nhập toạ độ vào ô tìm kiếm.';
+  'Thiết bị hoặc trình duyệt này không hỗ trợ định vị. Hãy thử trình duyệt khác (Chrome, Safari…) hoặc nhập tọa độ vào ô tìm kiếm.';
 export const CHU_DANG_DINH_VI = 'Đang định vị…';
 
 /** Thông báo lỗi định vị bằng tiếng Việt, theo mã lỗi của trình duyệt (1 từ chối, 2 không có vị trí, 3 hết giờ). */

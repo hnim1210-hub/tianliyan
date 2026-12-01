@@ -104,6 +104,11 @@ test('không phải tọa độ → để tìm theo tên', () => {
 test('dinhDangToaDo', () => {
   assert.equal(dinhDangToaDo(22.30306, 103.77528), '22.3031°N 103.7753°E'); // mẫu người dùng đã duyệt: 4 chữ số thập phân
   assert.equal(dinhDangToaDo(-33.8688, -70.6), '33.8688°S 70.6000°W');
+  // Số 0 (kể cả -0 và giá trị âm làm tròn về 0) không mang chữ hướng S/W
+  assert.equal(dinhDangToaDo(0, 0), '0.0000°N 0.0000°E');
+  assert.equal(dinhDangToaDo(-0, -0), '0.0000°N 0.0000°E');
+  assert.equal(dinhDangToaDo(-0.00001, -0.00004), '0.0000°N 0.0000°E');
+  assert.equal(dinhDangToaDo(-0.0001, -0.0001), '0.0001°S 0.0001°W');
 });
 
 test('chuỗi hỏng không được đọc thành số sai (vòng 1 – kiểm token chặt)', () => {
@@ -157,7 +162,7 @@ test('vòng 2: dấu "-" nối hai số không được đọc thầm lặng th�
 });
 
 test('vòng 2: lẫn dấu phẩy thập phân với dấu tách báo đúng lỗi (không phải "phút phải nhỏ hơn 60")', () => {
-  for (const x of ['22,3 103', '22 103,5', '22,30 103.7', '22,3 103.7'])
+  for (const x of ['22,3 103', '22 103,5', '22,30 103.7', '22,3 103.7', '22 ,3 103', '22 ,3 103.5', '22 ,30 103.7'])
     loi(x, /dấu thập phân.*dấu tách|không rõ/);
   const r = phanTichToaDo('22,3 103');
   assert.ok(r.kieu === 'loi' && !/phút|giây/.test(r.thongBao));

@@ -88,36 +88,33 @@ const coSo = (p) => p.evaluate(() => !!document.querySelector('.tk-cao-do')?.dat
         return out;
       }, [640, y]);
       if (/Chạm vào mặt đất để đo/.test(r.t)) { kq.troi++; if (r.lng !== null || (await p.locator('.tk-dau').count())) kq.sai.push(`trời y=${y} vẫn có số/dấu`); }
-      else if (/Nghiêng quá nhiều/.test(r.t)) kq.xien++;
+      else if (/quá xa để đo chính xác/.test(r.t)) { kq.xien++; if (r.lng !== null || (await p.locator('.tk-dau').count())) kq.sai.push(`quá xa y=${y} vẫn có số/dấu`); }
       else if (r.lng !== null && r.rep <= 25) kq.chinhXac++;
       else kq.sai.push(`y=${y}: ${JSON.stringify({ rep: r.rep, t: r.t.slice(0, 90) })}`);
     }
-    kiem(`nghiêng ${pitch}°: mỗi cú chạm hoặc báo trời, hoặc báo "nghiêng quá nhiều", hoặc đọc đúng chỗ chạm (không dời im lặng)`, kq.sai.length === 0 && kq.troi > 0, JSON.stringify(kq));
+    kiem(`nghiêng ${pitch}°: mỗi cú chạm hoặc báo trời, hoặc báo "quá xa để đo chính xác" (không số/dấu), hoặc đọc đúng chỗ chạm`, kq.sai.length === 0 && kq.troi > 0, JSON.stringify(kq));
     pt.push(kq);
   }
   await c.close();
 }
 {
-  // Đường viền núi: chạm đúng đỉnh không báo; chạm lệch vài px báo "đường viền núi" (chữ mới) và dời tới sườn núi
-  const { c, p } = await mo({ hash: '#13/22.2900/103.7753/0/60' });
+  // Đỉnh Fansipan ở 3D ×3 nghiêng 60°: ra đúng số + dòng nhắc 2D, không còn cảnh báo "viền núi"
+  const { c, p } = await mo({ hash: '#13/22.3031/103.7753/0/60' });
   await p.evaluate(() => window.__tianliyan.datTrangThai({ cheDo: '3d', phongDai: 3 }));
   await p.waitForTimeout(2500);
-  await p.evaluate(() => window.__tianliyan.map.jumpTo({ zoom: 13, center: [103.7753, 22.29], bearing: 0, pitch: 60 }));
+  await p.evaluate(() => window.__tianliyan.map.jumpTo({ zoom: 13, center: [103.7753, 22.3031], bearing: 0, pitch: 60 }));
   await choBanDoXong(p);
   await p.waitForTimeout(1500);
   const pr = await p.evaluate(() => window.__tianliyan.map.project([103.77528, 22.30306]));
   await p.mouse.click(pr.x, pr.y);
-  await p.waitForTimeout(1500);
+  await p.waitForFunction(() => { const o = document.querySelector('.tk-cao-do'); return o && !o.hidden && !/Đang đọc/.test(o.innerText); }, null, { timeout: 30_000 });
   const t0 = await chu(p);
-  kiem('chạm ngay đỉnh: không có cảnh báo, số ≈ 3 107 m', !/viền núi|Nghiêng quá nhiều|chân núi/.test(t0) && /3\s10\d m/.test(t0), t0);
-  await p.evaluate(() => { delete document.querySelector('.tk-cao-do').dataset.lng; });
-  await p.mouse.click(pr.x, pr.y - 6);
-  await p.waitForFunction(() => document.querySelector('.tk-cao-do')?.dataset.lng, null, { timeout: 30_000 });
-  await p.waitForTimeout(800);
-  const t1 = await chu(p);
-  const dLng = Number(await the(p).getAttribute('data-lng')), dLat = Number(await the(p).getAttribute('data-lat'));
-  const km = Math.hypot((dLng - 103.77528) * 102.5, (dLat - 22.30306) * 111);
-  kiem('chạm lệch 6 px trên đỉnh: dời lên sườn núi (≤ 0,4 km) kèm câu "đường viền núi trên nền trời"', km < 0.4 && /đường viền núi trên nền trời/.test(t1) && !/chân núi/.test(t1), `${km.toFixed(2)} km | ${t1.slice(0, 160)}`);
+  kiem('chạm đỉnh 3D ×3: ≈ 3 107 m + dòng nhắc "Đo chính xác nhất ở chế độ 2D", không cảnh báo viền núi', /3\s10\d m/.test(t0) && /Đo chính xác nhất ở chế độ 2D/.test(t0) && !/viền núi|chân núi|Nghiêng quá nhiều/.test(t0), t0);
+  await p.evaluate(() => window.__tianliyan.datTrangThai({ cheDo: '2d' }));
+  await p.waitForTimeout(1500);
+  await p.mouse.click(640, 400);
+  await p.waitForFunction(() => { const o = document.querySelector('.tk-cao-do'); return o && !o.hidden && !/Đang đọc/.test(o.innerText); }, null, { timeout: 30_000 });
+  kiem('chạm ở 2D: không có dòng nhắc', !/Đo chính xác nhất ở chế độ 2D/.test(await chu(p)), await chu(p));
   await c.close();
 }
 
@@ -183,7 +180,7 @@ const coSo = (p) => p.evaluate(() => !!document.querySelector('.tk-cao-do')?.dat
   await o.fill('21.0285, 105.8542'); await o.press('Enter'); // xoá ô rồi chọn điểm mới (Hà Nội)
   await p.waitForTimeout(8000);
   const lngHN = Number(await the(p).getAttribute('data-lng'));
-  kiem('(c) tìm toạ độ khi số của điểm chạm chưa về → chỉ hiện số của điểm mới (Hà Nội)', Math.abs(lngHN - 105.8542) < 1e-4, `${lngHN}`);
+  kiem('(c) tìm tọa độ khi số của điểm chạm chưa về → chỉ hiện số của điểm mới (Hà Nội)', Math.abs(lngHN - 105.8542) < 1e-4, `${lngHN}`);
   // (d) thông báo lỗi định vị không bị rê chuột ghi đè
   do_.ms = 0;
   await p.evaluate(() => { navigator.geolocation.getCurrentPosition = (ok, err) => setTimeout(() => err({ code: 2, message: 'x' }), 50); });
@@ -222,6 +219,44 @@ const coSo = (p) => p.evaluate(() => !!document.querySelector('.tk-cao-do')?.dat
   await c.close();
 }
 
+// ───── 7b. Vòng 4: định vị về muộn, chạm chấm vị trí, ô tìm ─────
+{
+  const { c, p } = await mo({
+    hash: '#13/22.3031/103.7753/0/0', ctx: { geolocation: { ...FANSIPAN, accuracy: 20 }, permissions: ['geolocation'] },
+    khoiTao: `(() => { const g = navigator.geolocation; const goc = g.getCurrentPosition.bind(g); g.getCurrentPosition = (ok, err, opt) => setTimeout(() => goc(ok, err, opt), 2000); })()`,
+  });
+  await p.evaluate(() => window.__tianliyan.datTrangThai({ cheDo: '2d' }));
+  const nut = p.locator('.maplibregl-ctrl-geolocate');
+  const o = p.locator('.tk-o');
+  // (a) chọn điểm khác trong lúc chờ định vị → kết quả định vị về muộn không ghi đè
+  await nut.click();
+  await p.waitForTimeout(300);
+  await p.mouse.click(300, 250);
+  const lngDiem = await p.evaluate(() => window.__tianliyan.map.unproject([300, 250]).lng);
+  await p.waitForTimeout(5000);
+  const got = Number(await the(p).getAttribute('data-lng'));
+  kiem('(a) định vị về muộn KHÔNG ghi đè điểm đã chọn sau khi bấm nút', Math.abs(got - lngDiem) < 1e-4 && !/vị trí của tôi/i.test(await p.locator('.tk-nhan').innerText()), `${got} vs ${lngDiem}`);
+  // (b) đóng ô trong lúc chờ → định vị về muộn không mở lại
+  await nut.click();
+  await p.waitForTimeout(300);
+  await p.locator('.tk-dong').click();
+  await p.waitForTimeout(5000);
+  kiem('(b) đóng ô khi đang chờ định vị → định vị về muộn KHÔNG mở lại ô', !(await the(p).isVisible()));
+  // (c) ô tìm giữ chữ cũ sau khi định vị → phải được xoá; đo điểm khác rồi chạm chấm vị trí → xoá dấu điểm cũ
+  await o.fill('22.3, 103.7');
+  await p.evaluate(() => { const c = document.querySelector('.tk-cao-do'); delete c.dataset.lng; });
+  await nut.click();
+  await p.waitForFunction(() => Math.abs(Number(document.querySelector('.tk-cao-do')?.dataset.lat) - 22.30306) < 1e-5, null, { timeout: 30_000 });
+  kiem('(c) định vị xong: ô tìm được xoá chữ cũ', (await o.inputValue()) === '');
+  await p.mouse.click(300, 250);
+  await p.waitForFunction(() => /điểm đã chọn/.test(document.querySelector('.tk-nhan')?.textContent ?? '') && document.querySelector('.tk-cao-do')?.dataset.lng, null, { timeout: 30_000 });
+  kiem('đã có dấu điểm đo khác', (await p.locator('.tk-dau').count()) === 1);
+  await p.locator('.maplibregl-user-location-dot').click({ force: true });
+  await p.waitForTimeout(1500);
+  kiem('chạm chấm vị trí sau khi đo điểm khác → dấu điểm cũ bị xoá', (await p.locator('.tk-dau').count()) === 0 && /vị trí của tôi/i.test(await p.locator('.tk-nhan').innerText()));
+  await c.close();
+}
+
 // ───── 8. Định dạng ─────
 {
   const { c, p } = await mo({ hash: '#13/22.3031/103.7753/0/0' });
@@ -230,10 +265,10 @@ const coSo = (p) => p.evaluate(() => !!document.querySelector('.tk-cao-do')?.dat
   await p.locator('.tk-o').press('Enter');
   await p.waitForFunction(() => document.querySelector('.tk-cao-do')?.dataset.lng, null, { timeout: 60_000 });
   const t = await chu(p);
-  kiem('định dạng: "3 107 m · 22.3031°N 103.7753°E" (mét nguyên, khoảng trắng hẹp, toạ độ 4 số thập phân)', /3\s10\d m · 22\.3031°N 103\.7753°E/.test(t) && (await the(p).textContent()).includes('3\u202f10'), JSON.stringify(t));
+  kiem('định dạng: "3 107 m · 22.3031°N 103.7753°E" (mét nguyên, khoảng trắng hẹp, tọa độ 4 số thập phân)', /3\s10\d m · 22\.3031°N 103\.7753°E/.test(t) && (await the(p).textContent()).includes('3\u202f10'), JSON.stringify(t));
   await p.locator('.tk-o').fill('86.5, 100'); await p.locator('.tk-o').press('Enter');
   const e1 = await p.locator('.tk-tin').innerText();
-  kiem('lỗi toạ độ: số dùng dấu chấm thập phân', /86\.5°/.test(e1) && /85\.05°/.test(e1) && !/\d,\d/.test(e1), e1);
+  kiem('lỗi tọa độ: số dùng dấu chấm thập phân', /86\.5°/.test(e1) && /85\.05°/.test(e1) && !/\d,\d/.test(e1), e1);
   await p.locator('.tk-o').fill('22.3031-103.7753'); await p.locator('.tk-o').press('Enter');
   const e2 = await p.locator('.tk-tin').innerText();
   kiem('"22.3031-103.7753" báo lỗi, không bay tới Tây bán cầu', /Dấu "-"/.test(e2) && (await p.evaluate(() => window.__tianliyan.map.getCenter().lng)) > 0, e2.slice(0, 80));

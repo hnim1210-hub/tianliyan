@@ -14,7 +14,7 @@ export type DocFn = (lng: number, lat: number) => Promise<KetQuaDoc>;
 /** Nguồn của lần đọc: con trỏ chuột đang rê, hay điểm đã chọn (chạm / kết quả tìm kiếm). */
 export type NguonDoc = 'con-tro' | 'diem-chon';
 
-/** Cao độ hiện số mét nguyên, ngăn nghìn bằng khoảng trắng hẹp: `3 104 m` (không lẫn dấu với toạ độ). */
+/** Cao độ hiện số mét nguyên, ngăn nghìn bằng khoảng trắng hẹp: `3 104 m` (không lẫn dấu với tọa độ). */
 export function dinhDangSoCaoDo(caoDo: number): string {
   return `${soNguyenNhomNghin(caoDo)} m`;
 }

@@ -67,9 +67,13 @@ function tachHaiNua(s: string): [string, string] | string {
     // "10,5": một dấu phẩy, không khoảng trắng, không dấu chấm → có thể là một số thập phân (10,5), không đoán.
     if (!/\s/.test(s) && !s.includes('.'))
       return `"${s}" chỉ có một dấu phẩy và không có khoảng trắng nên không rõ là một số thập phân hay hai số. Hãy nhập cả vĩ độ và kinh độ, cách nhau bằng dấu phẩy rồi khoảng trắng (ví dụ 22, 103) hoặc dấu chấm phẩy.`;
-    // "22,3 103", "22 103,5": dấu phẩy nằm giữa hai chữ số mà vẫn còn khoảng trắng → lẫn dấu thập phân với dấu tách.
-    if (/\d,\d/.test(s) && /\s/.test(s))
-      return `Dấu phẩy trong "${s}" vừa có thể là dấu thập phân, vừa có thể là dấu tách nên không rõ. Viết số thập phân bằng dấu chấm (22.3) và tách vĩ độ, kinh độ bằng dấu phẩy rồi khoảng trắng (22.3, 103.7).`;
+    // Dấu phẩy KHÔNG có khoảng trắng theo sau mà quanh nó vẫn còn khoảng trắng ("22,3 103", "22 103,5", "22 ,3 103"):
+    // vừa có thể là dấu thập phân, vừa có thể là dấu tách → không đoán. ("22 ,103" thì rõ: mỗi bên một số.)
+    if (!/,\s/.test(s)) {
+      const [tr, sa] = s.split(',');
+      if (/\s/.test(tr.trim()) || /\s/.test(sa.trim()))
+        return `Dấu phẩy trong "${s}" vừa có thể là dấu thập phân, vừa có thể là dấu tách nên không rõ. Viết số thập phân bằng dấu chấm (22.3) và tách vĩ độ, kinh độ bằng dấu phẩy rồi khoảng trắng (22.3, 103.7).`;
+    }
     const [a, b] = s.split(',');
     return [a.trim(), b.trim()];
   }
@@ -193,7 +197,9 @@ function fmt(n: number): string {
 
 /** Hiển thị tọa độ gọn, 4 chữ số thập phân (~11 m), cùng kiểu với ô nhập: `22.3031°N 103.7753°E`. */
 export function dinhDangToaDo(lat: number, lng: number): string {
-  const v = `${Math.abs(lat).toFixed(4)}°${lat >= 0 ? 'N' : 'S'}`;
-  const k = `${Math.abs(lng).toFixed(4)}°${lng >= 0 ? 'E' : 'W'}`;
+  // Giá trị làm tròn về 0 (kể cả -0 hay -0.00001) luôn là N/E: không có "0° Nam/Tây".
+  const am = (x: number) => x < 0 && Number(Math.abs(x).toFixed(4)) !== 0;
+  const v = `${Math.abs(lat).toFixed(4)}°${am(lat) ? 'S' : 'N'}`;
+  const k = `${Math.abs(lng).toFixed(4)}°${am(lng) ? 'W' : 'E'}`;
   return `${v} ${k}`;
 }

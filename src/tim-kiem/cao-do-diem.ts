@@ -6,8 +6,7 @@ import type { Map as BanDo, MapMouseEvent } from 'maplibre-gl';
 import { toaDoHopLe, taoBoDocCaoDo } from '../cao-do/doc-cao-do.ts';
 import { nguonDem } from '../cao-do/nguon-dem.ts';
 import { DEM } from '../cau-hinh/nguon.ts';
-import { docTokenSo } from '../giao-dien/token.ts';
-import { chonDiemCham, khoangCachM, type Diem, type DiemDo, type KieuChon } from './chon-diem.ts';
+import { layTrangThai } from '../trang-thai/trang-thai.ts';
 import {
   chuKhongCoSo,
   dinhDangSoCaoDo,
@@ -38,19 +37,16 @@ export const docChiTiet: DocFn = async (lng, lat) => {
   return { kieu: loiTai ? 'loi-tai' : 'khong-co-du-lieu' };
 };
 
-/** Độ nhạy: lệch trên mặt đất lớn hơn K lần bề rộng vùng chạm (tính theo mét/điểm ảnh) thì coi là có thể sát đường viền núi. */
-const HE_SO_CHAN_TROI = 5;
-/** Dò quanh ngón tay: số hướng và số vòng (bán kính chia đều tới nửa vùng chạm). */
-const SO_HUONG = 8;
-const SO_VONG = 3;
+/** Điểm chiếu ra cách tâm bản đồ quá bấy nhiêu lần bán kính khung nhìn (ở 3D) thì coi là quá xa để đo chính xác. */
+const BOI_SO_QUA_XA = 5;
 const MET_MOT_DIEM_ANH_ZOOM0 = 78_271.517; // MapLibre: ô 512 px
-/** Điểm chạm cách tâm bản đồ quá bấy nhiêu lần cạnh dài của màn hình thì coi là sát chân trời cực xa. */
-const BOI_SO_XA_BAT_THUONG = 10;
+/** Từ góc nghiêng / phóng đại này trở lên, dưới số đo có dòng nhắc "đo chính xác nhất ở 2D". */
+const NGHIENG_NHAC_DO = 60;
+const PHONG_DAI_NHAC = 1.5;
 
-export const CHU_CHAN_TROI = 'Điểm chạm sát đường viền núi trên nền trời – đã chọn điểm gần nhất trên sườn núi.';
-export const CHU_XIEN =
-  'Nghiêng quá nhiều: điểm chạm ở xa, sát chân trời, mỗi điểm ảnh phủ nhiều km nên vị trí đo có thể lệch xa chỗ chạm. Hãy giảm góc nghiêng hoặc chuyển 2D để đo chính xác.';
 export const CHU_BAU_TROI = 'Chạm vào mặt đất để đo (chỗ bạn chạm là bầu trời).';
+export const CHU_QUA_XA = 'Điểm này quá xa để đo chính xác – hãy giảm góc nghiêng hoặc chuyển 2D.';
+export const CHU_NHAC_2D = 'Đo chính xác nhất ở chế độ 2D.';
 export const CHU_CON_TRO_TREN_TROI = 'Con trỏ đang ở trên bầu trời – di chuyển xuống mặt đất để đo.';
 
 export interface TuyChonCaoDo {
@@ -74,6 +70,8 @@ export interface TuyChonChon {
   ghiChu?: string;
   /** Không đặt dấu điểm (chấm vị trí đã tự là dấu). */
   khongDatDau?: boolean;
+  /** Điểm lấy từ chạm/rê trên hình 3D: kèm dòng nhắc "đo chính xác nhất ở 2D" khi đang nghiêng/phóng đại nhiều. */
+  nhacChinhXac?: boolean;
 }
 
 export interface DieuKhienCaoDo {
@@ -131,6 +129,8 @@ export function khoiTaoCaoDoDiem(map: BanDo, o: HTMLElement, tuyChon: TuyChonCao
       );
     }
     if (meta?.ghiChu) than.append(tao('div', 'chu-phu tk-canh-bao', meta.ghiChu));
+    if (kq.kieu === 'ok' && (nguon === 'con-tro' || meta?.nhacChinhXac) && canNhac2D(map))
+      than.append(tao('div', 'chu-phu tk-nhac', CHU_NHAC_2D));
     o.dataset.lng = String(lng);
     o.dataset.lat = String(lat);
     o.dataset.nguon = nguon;
@@ -198,11 +198,12 @@ export function khoiTaoCaoDoDiem(map: BanDo, o: HTMLElement, tuyChon: TuyChonCao
   map.on('mousemove', (e) => {
     const goc = e.originalEvent as MouseEvent & { sourceCapabilities?: { firesTouchEvents?: boolean } };
     if (goc.sourceCapabilities?.firesTouchEvents) return;
-    if (laBauTroi(map, e)) {
-      phien++; // bỏ mọi lần đọc rê chuột đang chạy: con trỏ đã rời mặt đất
+    const loai = phanLoaiDiem(map, e);
+    if (loai !== 'ok') {
+      phien++; // bỏ mọi lần đọc rê chuột đang chạy: con trỏ đã rời mặt đất / ra quá xa
       if (!daDong && !choDocChon && !dangBaoTin) {
         nhan.textContent = 'Cao độ tại con trỏ';
-        than.replaceChildren(tao('span', 'chu-phu', CHU_CON_TRO_TREN_TROI));
+        than.replaceChildren(tao('span', 'chu-phu', loai === 'troi' ? CHU_CON_TRO_TREN_TROI : CHU_QUA_XA));
         delete o.dataset.lng;
         o.hidden = false;
       }
@@ -213,62 +214,46 @@ export function khoiTaoCaoDoDiem(map: BanDo, o: HTMLElement, tuyChon: TuyChonCao
 
   map.on('click', (e: MapMouseEvent) => {
     if (tuyChon.chanChon?.(e)) return;
-    if (laBauTroi(map, e)) {
-      baoTin('Cao độ', CHU_BAU_TROI);
+    const loai = phanLoaiDiem(map, e);
+    if (loai !== 'ok') {
+      // Bầu trời hoặc quá xa: không hiện số, không đặt dấu.
+      baoTin('Cao độ', loai === 'troi' ? CHU_BAU_TROI : CHU_QUA_XA);
       tuyChon.khiDong?.(); // bỏ dấu điểm cũ: số không còn của điểm đó
       return;
     }
-    const { diem, kieu } = chonDiemChamTrenBanDo(map, e);
-    chon(diem.lng, diem.lat, {
-      ghiChu: kieu === 'chan-troi' ? CHU_CHAN_TROI : kieu === 'xien' ? CHU_XIEN : undefined,
-    });
+    // Đo ĐÚNG điểm MapLibre chiếu ra tại chỗ chạm (không đoán ý người chạm, không dời điểm).
+    chon(e.lngLat.lng, e.lngLat.lat, { nhacChinhXac: true });
   });
 
   return { chon, baoTin, xoa };
 }
 
-/** Chạm/rê vào bầu trời (ở 3D nghiêng): `unproject` trả điểm phía sau camera, chiếu ngược lại không trùng chỗ chạm. */
-function laBauTroi(map: BanDo, e: MapMouseEvent): boolean {
-  if (map.getPitch() < 1) return false;
-  const q = map.project(e.lngLat);
-  const dung = Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(e.lngLat.lng) && Number.isFinite(e.lngLat.lat);
-  if (!dung) return true;
-  return Math.hypot(q.x - e.point.x, q.y - e.point.y) > 2 * banKinhDo();
+/** Dung sai (điểm ảnh) giữa chỗ chạm và hình chiếu ngược của điểm đo được; vượt quá thì đó là bầu trời. */
+const DUNG_SAI_TROI_PX = 32;
+
+/** Đang ở 3D mà nghiêng ≥ 60° hoặc phóng đại > 1.5: số đo từ chạm/rê kém chắc chắn hơn → nhắc dùng 2D. */
+function canNhac2D(map: BanDo): boolean {
+  const t = layTrangThai();
+  return t.cheDo === '3d' && (map.getPitch() >= NGHIENG_NHAC_DO || t.phongDai > PHONG_DAI_NHAC);
 }
 
-/** Bán kính dò quanh ngón tay ≈ nửa vùng chạm (16 điểm ảnh khi vùng chạm 44 px). */
-const banKinhDo = () => docTokenSo('--nut-toi-thieu') / 2.75;
-
-/** Dò vòng điểm quanh chỗ chạm bằng cách "bắn tia" qua bản đồ (có tính địa hình 3D) rồi chọn điểm hợp lý. */
-function chonDiemChamTrenBanDo(map: BanDo, e: MapMouseEvent): { diem: Diem; kieu: KieuChon } {
-  const trungTam: Diem = { lng: e.lngLat.lng, lat: e.lngLat.lat };
-  try {
-    const ban = banKinhDo();
-    const vong: DiemDo[] = [];
-    for (let v = 1; v <= SO_VONG; v++) {
-      const r = (ban * v) / SO_VONG;
-      for (let k = 0; k < SO_HUONG; k++) {
-        const goc = (k * 2 * Math.PI) / SO_HUONG;
-        const l = map.unproject([e.point.x + r * Math.cos(goc), e.point.y + r * Math.sin(goc)]);
-        vong.push({ lng: l.lng, lat: l.lat, banKinh: r });
-      }
-    }
-    const pitch = map.getPitch();
-    const metMotDiemAnh = (MET_MOT_DIEM_ANH_ZOOM0 * Math.cos((trungTam.lat * Math.PI) / 180)) / 2 ** map.getZoom();
-    const keoDai = 1 / Math.max(Math.cos((pitch * Math.PI) / 180), 0.2);
-    const nguong = HE_SO_CHAN_TROI * ban * metMotDiemAnh * keoDai;
-    const tam = map.getCenter();
-    const canh = Math.max(map.getCanvas().clientWidth, map.getCanvas().clientHeight);
-    const xaBatThuong =
-      pitch >= 1 && khoangCachM(trungTam, { lng: tam.lng, lat: tam.lat }) > BOI_SO_XA_BAT_THUONG * canh * metMotDiemAnh;
-    return chonDiemCham(trungTam, vong, {
-      huongNhinDo: map.getBearing(),
-      nguongM: nguong,
-      nghiengDo: pitch,
-      xaBatThuong,
-      cao: (d) => map.queryTerrainElevation([d.lng, d.lat]),
-    });
-  } catch {
-    return { diem: trungTam, kieu: 'ro' };
-  }
+/**
+ * Phân loại điểm chạm/rê:
+ * - 'troi': chạm bầu trời ở 3D nghiêng (`unproject` trả điểm phía sau camera, chiếu ngược lại không trùng chỗ chạm);
+ * - 'xa': điểm chiếu ra cách tâm bản đồ quá 5 lần bán kính khung nhìn (sát chân trời, mỗi điểm ảnh phủ hàng km);
+ * - 'ok': đo bình thường.
+ */
+export function phanLoaiDiem(map: BanDo, e: MapMouseEvent): 'ok' | 'troi' | 'xa' {
+  const pitch = map.getPitch();
+  if (pitch < 1) return 'ok';
+  const q = map.project(e.lngLat);
+  const huuHan = [q.x, q.y, e.lngLat.lng, e.lngLat.lat].every(Number.isFinite);
+  if (!huuHan || Math.hypot(q.x - e.point.x, q.y - e.point.y) > DUNG_SAI_TROI_PX) return 'troi';
+  const tam = map.getCenter();
+  const cv = map.getCanvas();
+  const metMotDiemAnh = (MET_MOT_DIEM_ANH_ZOOM0 * Math.cos((tam.lat * Math.PI) / 180)) / 2 ** map.getZoom();
+  const banKinhKhungNhin = 0.5 * Math.hypot(cv.clientWidth, cv.clientHeight) * metMotDiemAnh;
+  const dx = (e.lngLat.lng - tam.lng) * 111_320 * Math.cos((tam.lat * Math.PI) / 180);
+  const dy = (e.lngLat.lat - tam.lat) * 110_540;
+  return Math.hypot(dx, dy) > BOI_SO_QUA_XA * banKinhKhungNhin ? 'xa' : 'ok';
 }
