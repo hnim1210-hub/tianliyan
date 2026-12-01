@@ -23,3 +23,5 @@ Mỗi mục: chuyện gì xảy ra → nguyên nhân → lần sau làm gì.
 - **30/11/2026 – Chạy song song quá nhiều fresher (6–7 Opus cùng lúc) → chạm giới hạn 5 giờ, mọi việc dừng 4 giờ.** → Chấm lần lượt từng phiên (2 fresher + Codex một lúc), không dồn 3–4 phiên chấm cùng lúc; ưu tiên phiên gần nghiệm thu.
 
 - **30/11/2026 – CORS R2 chỉ cho github.io + localhost:4173/5173.** Fresher chạy cổng khác thì app âm thầm dùng Mapterhorn, tưởng FABDEM hỏng. → Người chấm chạy app ở cổng 4173 (từng người một) hoặc chuyển tiếp R2 qua Playwright route.
+
+- **01/12/2026 – Phiên con P2, P4 lại chạm giới hạn 5 giờ (dừng 02:52→06:50 UTC) mà GM không biết suốt 4 giờ.** Hạn mức dùng chung cho mọi phiên của tài khoản. → Sau khi gửi việc, GM đặt lịch kiểm tra (send_later) để phát hiện phiên dừng vì hạn mức; ưu tiên một phiên làm việc nặng một lúc.
