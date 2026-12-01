@@ -1,15 +1,42 @@
+// CSS MapLibre nạp TRƯỚC để CSS giao diện (token) ghi đè được màu, bo góc, focus của nút sẵn.
+import 'maplibre-gl/dist/maplibre-gl.css';
 import './giao-dien/token.css';
 import './giao-dien/giao-dien.css';
 import { taoBanDo } from './ban-do/tao-ban-do.ts';
 import { docCaoDo } from './cao-do/nguon-dem.ts';
+import { ChiBac } from './giao-dien/chi-bac.ts';
+import { apDungGiaoDien } from './giao-dien/chu-de.ts';
+import { giuHanhViGhiNguon } from './giao-dien/ghi-nguon.ts';
+import { batDauNho, khoiPhucTrangThai } from './giao-dien/nho-trang-thai.ts';
 import { taoThanhCongCu } from './giao-dien/thanh-cong-cu.ts';
+import { khoiTaoTimKiem } from './tim-kiem/tim-kiem.ts';
 import { datTrangThai, layTrangThai } from './trang-thai/trang-thai.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
 
+// Nạp trạng thái đã nhớ TRƯỚC khi tạo bản đồ (bản đồ đọc chế độ 2D/3D và vị trí lúc tạo).
+const nghiengLucMo = khoiPhucTrangThai();
+apDungGiaoDien();
 const map = taoBanDo($('ban-do'));
-taoThanhCongCu($('thanh-cong-cu'), $('thong-bao'));
+batDauNho(map, nghiengLucMo);
+map.addControl(new ChiBac(), 'top-right');
+giuHanhViGhiNguon($('ban-do'));
+taoThanhCongCu($('thanh-cong-cu'), $('thong-bao'), map);
+khoiTaoTimKiem(map);
 $('phien-ban').textContent = `Bản ${__MA_COMMIT__}`;
+
+// PWA (N3): chỉ đăng ký ở bản build (bản dev không cần, tránh lưu nhầm tệp đang sửa).
+if (import.meta.env.PROD && 'serviceWorker' in navigator)
+  addEventListener('load', () => {
+    navigator.serviceWorker
+      .register(`${import.meta.env.BASE_URL}sw.js`)
+      // Hỏi máy chủ có bản mới ngay mỗi lần mở trang (không chờ lịch kiểm tự động của trình duyệt).
+      .then((dk) => dk.update())
+      .catch((loi: unknown) => {
+      // Không đăng ký được (trình duyệt chặn, chế độ riêng tư…): app vẫn chạy bình thường, chỉ không cài như app.
+      console.warn('Không đăng ký được service worker (PWA):', loi);
+    });
+  });
 
 // Theo dõi mất ngữ cảnh WebGL (G0.3).
 let soLanMatNguCanh = 0;

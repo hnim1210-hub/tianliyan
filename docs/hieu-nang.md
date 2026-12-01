@@ -100,3 +100,24 @@ GPU_THAT=1 npm run do-hieu-nang      # mở cửa sổ Chromium thật, dùng GP
 ```
 
 Dòng `webgl` trong kết quả phải là tên card đồ hoạ thật (không phải SwiftShader) thì số liệu mới có giá trị.
+
+## P3: bật đồng mức sau khi địa hình tải (30/11/2026)
+
+Cách làm: nguồn đồng mức không có trong style lúc mở; `src/lop/ap-dung-lop.ts` chỉ thêm nó khi ô DEM của khung nhìn đầu
+đã tải xong (hoặc bản đồ `idle`, tối đa 15 s). Ví dụ đời thường: dọn bàn ăn trước, bày món phụ sau.
+
+Đo bằng `SO_LAN=6 BO_KEO=1 node scripts/do-hieu-nang.mjs` (container, SwiftShader, CPU 4×, 1280×800, Fansipan 3D),
+cùng máy, chạy liền nhau: "trước" = bản `main` (fafd4d5), "sau" = nhánh P3.
+
+| Mốc (trung vị 6 lần) | Trước | Sau | Đổi |
+|---|---|---|---|
+| Dùng được (địa hình 3D + ô DEM khung đầu) | 16,1 s | **10,5 s** | −5,6 s |
+| `load` của MapLibre | 3,1 s | 2,0 s | −1,1 s |
+| Xong hết (kể cả đồng mức, ô xa) | 18,8 s | 17,5 s | −1,3 s |
+
+Từng lần (dùng được): trước 16,7 · 16,2 · 16,0 · 15,7 · 15,0 · 18,2 s; sau 11,2 · 10,0 · 12,1 · 10,5 · 10,4 · 10,5 s.
+Đánh đổi: đường đồng mức hiện muộn hơn địa hình vài giây (trên máy thật có GPU khoảng cách này ngắn hơn).
+
+Vòng 1 sửa lỗi (bỏ hẹn giờ 15 s, đo độ dốc khung nhìn trước khi thêm đồng mức), đo lại `SO_LAN=3`: dùng được trung vị
+**10,2 s** (không hồi quy). Lưu ý: mốc "xong" (sự kiện `idle` đầu tiên) nay bắn **trước** khi nguồn đồng mức được thêm,
+nên con số "xong" của nhánh P3 không còn tính phần đồng mức; không so trực tiếp với cột "xong" của bản cũ.

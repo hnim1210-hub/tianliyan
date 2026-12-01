@@ -13,7 +13,7 @@
 | Thư viện | `maplibre-gl` 6.18.0, `maplibre-contour` 0.2.0 (khóa cứng, không dùng `^`) |
 | Công cụ | Vite 8.3.8, TypeScript 7.0.2, Node 22; test bằng `node --test` (không cần thư viện test) |
 | Lệnh | `npm run dev` (5173) · `npm run build` (kiểm kiểu + dựng) · `npm run preview` (4173) · `npm test` |
-| Đo/chụp/kiểm | `npm run do-hieu-nang` · `node scripts/chup-anh.mjs` · `node scripts/kiem-bo-cuc.mjs` · `node scripts/thu-du-phong-esri.mjs` (cần `npm run build` trước) |
+| Đo/chụp/kiểm | `npm run do-hieu-nang` · `node scripts/chup-anh.mjs` · `node scripts/chup-giao-dien.mjs` · `node scripts/kiem-bo-cuc.mjs` · `node scripts/kiem-nho-trang-thai.mjs` · `node scripts/kiem-pwa.mjs` · `node scripts/thu-du-phong-esri.mjs` (cần `npm run build` trước) |
 | Triển khai | `.github/workflows/trien-khai.yml`: mọi lần push → test + build + kiểm tra khóa Esri (chỉ cảnh báo); `main` đổi → GitHub Pages |
 | Đường dẫn gốc | `base: '/tianliyan/'` → `https://hnim1210-hub.github.io/tianliyan/` |
 | Mã commit | Hằng `__MA_COMMIT__` (7 ký tự) gắn lúc build, hiện ở góc trái dưới |
@@ -31,14 +31,18 @@ src/
   cao-do/                 nguồn DEM dùng chung + hàm đọc cao độ          — P1 (P4 chỉ dùng)
   ban-do/tao-ban-do.ts    tạo bản đồ, nối trạng thái → bản đồ            — P1
   lop/                    nguồn + lớp: đổ bóng, đồng mức, nước, vệ tinh  — P3
-  giao-dien/              token.css, token.ts, giao-dien.css, thanh công cụ — P2
-  tim-kiem/               (chưa có) tìm địa điểm, hiện cao độ tại điểm   — P4
+  giao-dien/              token.css, token.ts, giao-dien.css, thanh-cong-cu.ts, chi-bac.ts,
+                          chu-de.ts (sáng/tối), nho-trang-thai.ts (nhớ trạng thái) — P2
+public/                   manifest.webmanifest, biểu tượng (PWA, P2)
+src/pwa/sw-mau.js         bản mẫu service worker; vite.config.ts điền danh sách tệp → dist/sw.js (P2)
+  tim-kiem/               tìm địa điểm, cao độ tại điểm, định vị        — P4
 scripts/                  đo hiệu năng, chụp ảnh, kiểm tra khóa Esri
 docs/                     tài liệu, ảnh chụp (docs/anh/)
 ```
 
-`src/giao-dien/thanh-cong-cu.ts` là **thanh công cụ tạm** của P1 để thử chức năng; P2 được thay toàn bộ,
-miễn là chỉ đổi trạng thái qua `datTrangThai()`.
+`src/giao-dien/thanh-cong-cu.ts` là thanh công cụ chính thức (P2, thay thanh tạm của P1); chỉ đổi trạng thái qua
+`datTrangThai()`. Thứ tự khởi động trong `main.ts`: `khoiPhucTrangThai()` → `apDungGiaoDien()` → `taoBanDo()` →
+`batDauNho()` → thêm `ChiBac` → `taoThanhCongCu()` (trạng thái đã nhớ phải nạp **trước** khi tạo bản đồ).
 
 ## 3. Nguồn dữ liệu (`src/cau-hinh/nguon.ts`)
 
@@ -46,9 +50,10 @@ miễn là chỉ đổi trạng thái qua `datTrangThai()`.
 |---|---|---|---|---|
 | `dem-dia-hinh` | raster-dem | Mapterhorn terrarium `https://tiles.mapterhorn.com/{z}/{x}/{y}.webp`, ô 512 px, maxzoom 12 | © Mapterhorn · Copernicus GLO-30 | Dùng cho địa hình 3D |
 | `dem-do-bong` | raster-dem | như trên | như trên | Tách nguồn cho đổ bóng (MapLibre khuyên không dùng chung một nguồn cho cả 3D và hillshade) |
-| `dong-muc` | vector (sinh trong trình duyệt) | `maplibre-contour`, lớp `dong-muc`, thuộc tính `ele` (m), `level` (0 = đường con, 1 = đường cái) | như trên | Ngưỡng: `NGUONG_DONG_MUC` trong `src/lop/cac-lop.ts` |
-| `osm` | vector | OpenFreeMap `https://tiles.openfreemap.org/planet` (lược đồ OpenMapTiles: lớp `water`, `waterway`) | OpenFreeMap · © OpenStreetMap | Chữ: glyph OpenFreeMap, font `Noto Sans Regular` |
+| `dong-muc` | vector (sinh trong trình duyệt) | `maplibre-contour`, lớp `dong-muc`, thuộc tính `ele` (m), `level` (0 = đường con, 1 = đường cái) | như trên | **Thêm sau** khi ô DEM khung nhìn đầu đã tải (P3, `src/lop/ap-dung-lop.ts`). Ngưỡng: `nguongDongMuc()` trong `src/lop/nguong-dong-muc.ts`, theo `trangThai.khoangDongMuc` |
+| `osm` | vector | OpenFreeMap `https://tiles.openfreemap.org/planet` (lược đồ OpenMapTiles: lớp `water`, `waterway`, `transportation`, `transportation_name`, `building`) | OpenFreeMap · © OpenStreetMap | Chữ: glyph OpenFreeMap, font `Noto Sans Regular` |
 | `ve-tinh` | raster | Esri World Imagery (có khóa) **hoặc** EOX Sentinel-2 cloudless 2025 | Esri… / EOX… (đổi theo nguồn đang dùng) | Xem mục 6 |
+| `ghi-nguon-fabdem` | geojson rỗng | – (chỉ mang dòng ghi nguồn FABDEM) | FABDEM V1-2 (CC BY-NC-SA 4.0) · Copernicus WorldDEM-30 © DLR… | P5, xem mục 5a |
 
 **Không tải DEM hai lần:** cả 3 nguồn DEM đi qua giao thức `nguonDem.sharedDemProtocolUrl` của
 `maplibre-contour` → mọi ô DEM nằm trong **một bộ đệm** (200 ô) chạy trong web worker. Hàm đọc cao độ cũng
@@ -67,10 +72,23 @@ lấy ô từ bộ đệm này.
 | 1 | `nen` | – (màu nền) | luôn bật |
 | 2 | `ve-tinh` | `ve-tinh` | `veTinh` (lớp chỉ được thêm lần đầu bật vệ tinh) |
 | 3 | `do-bong` | `dem-do-bong` | `doBong` |
-| 4 | `nuoc-vung` | `osm` / `water` | `nuoc` |
-| 5 | `nuoc-duong` | `osm` / `waterway` | `nuoc` |
-| 6 | `dong-muc-duong` | `dong-muc` | `dongMuc` |
-| 7 | `dong-muc-nhan` | `dong-muc` | `dongMuc` |
+| 4 | `duong` | `osm` / `transportation` | `duong` (P3) |
+| 5 | `dong-muc-duong` | `dong-muc` (chỉ đường > 0 m) | `dongMuc` (lớp được thêm sau khi địa hình đầu tải) |
+| 6 | `nuoc-duong` | `osm` / `waterway` | `nuoc` |
+| 7 | `nuoc-vung` | `osm` / `water` | `nuoc` |
+| 8 | `duong-cau` | `osm` / `transportation`, chỉ `brunnel = bridge` | `duong` (P3) |
+| 9 | `khoi-nha` | `osm` / `building` (fill-extrusion, zoom ≥ 15) | `khoiNha` **và** `cheDo = '3d'` **và** `phongDai ≤ 1,5` (P3) |
+| 10 | `duong-ten` | `osm` / `transportation_name` (zoom ≥ 14) | `duong` (P3) |
+| 11 | `dong-muc-nhan` | `dong-muc` | `dongMuc` |
+| 12 | `ghi-nguon-fabdem` | `ghi-nguon-fabdem` | không: tự bật khi khung nhìn có ô FABDEM (P5, GM duyệt 30/11/2026) |
+
+Đường nằm **dưới** nước và đồng mức để không che hai lớp này; riêng **cầu** (`duong-cau`) nằm trên nước. Vùng nước nằm
+**trên** đường đồng mức và tim sông, vẽ **đặc** cả khi bật vệ tinh (P3 vòng 2, 4): mặt nước phẳng nên đồng mức cắt ngang sông/đầm là nhiễu DEM; tim sông
+rộng bị vùng sông che, suối nhỏ không có vùng vẫn hiện. Đồng mức ≤ 0 m không vẽ (nhiễu ở cửa sông, bờ biển). Nhãn đồng
+mức: 3D nằm ngang theo màn hình (`text-rotation-alignment: viewport`, không lộn ngược), 2D chạy dọc theo đường. Đoạn đường và
+sông suối đi ngầm (`brunnel = tunnel`) vẽ mờ. Lớp của P3 (`duong`, `duong-ten`, `khoi-nha`,
+`dong-muc-*`, làm nhạt khi bật vệ tinh, đổi khoảng đồng mức) được áp trong `src/lop/ap-dung-lop.ts`
+(`khoiTaoLop` lúc `load`, `apDungLop` mỗi khi trạng thái đổi), gọi từ `tao-ban-do.ts`.
 
 Địa hình 3D không phải là lớp: `map.setTerrain({ source: 'dem-dia-hinh', exaggeration })` khi `cheDo = '3d'`.
 Thêm lớp mới: chèn id vào đúng vị trí trong `THU_TU_LOP`, rồi `map.addLayer(lop, idLopNgayTren)` (xem hàm
@@ -92,6 +110,24 @@ const kq = await docCaoDo(lng, lat);
 - Phần tính toán thuần (`toaDoO`, `noiSuySongTuyen`, `toaDoHopLe`, `taoBoDocCaoDo`) ở `doc-cao-do.ts`, không phụ
   thuộc MapLibre, có test: `src/cao-do/doc-cao-do.test.ts` (dữ liệu thật quanh Fansipan trong `du-lieu-test/`).
 - **Không dùng** `map.queryTerrainElevation()` để hiện số cao độ: hàm đó chỉ có ở 3D và đã nhân phóng đại.
+- **P4 bọc bộ đọc chung để phân biệt lỗi** (`src/tim-kiem/cao-do-diem.ts`, `docChiTiet`): `docCaoDo` trả `null` cho cả "tọa độ ngoài lưới",
+  "không tải được ô" và "điểm không có giá trị". Ô cao độ cần nói rõ lý do nên P4 gọi **`taoBoDocCaoDo` (cùng logic) với `nguonDem.getDemTile`**
+  (cùng nguồn, cùng bộ đệm ô) và bắt lỗi tải ô: kết quả `ok` / `khong-co-du-lieu` / `loi-tai` / `ngoai-pham-vi`.
+  **Ai đổi nguồn DEM (ví dụ P5 chuyển sang FABDEM cho Việt Nam) phải giữ nguyên các điều kiện:** (1) `nguonDem.getDemTile(z, x, y)` vẫn
+  trả ô giải mã được (hoặc ném lỗi khi không tải được); (2) `DEM.maxzoom` trong `cau-hinh/nguon.ts` là mức zoom ô gốc để đọc; (3) `taoBoDocCaoDo`
+  giữ chữ ký `(layO, maxzoom)`. Đổi một trong ba thì sửa `docChiTiet` cùng lúc (test: `src/tim-kiem/doc-moi-nhat.test.ts`, kịch bản:
+  `scripts/kiem-cham-3d.mjs`, `scripts/kiem-dinh-vi.mjs`).
+
+## 5a. Mặt đất trần FABDEM ở Việt Nam (P5, GM duyệt 30/11/2026)
+
+- Ô FABDEM (terrarium, cùng định dạng Mapterhorn) ở R2: `FABDEM.goc` trong `src/cau-hinh/nguon.ts`
+  (`…r2.dev/fabdem-v1-2-r2/{z}/{x}/{y}.webp`, z8–z12, danh mục ô `vung-phu.json`). Phạm vi: Việt Nam + lề 0,1°, Hoàng Sa, Trường Sa.
+- **API không đổi:** `nguonDem`, `docCaoDo`, `taoBoDocCaoDo`, `DEM.url` giữ nguyên. Việc chọn nguồn nằm trong worker của
+  `maplibre-contour`, được bọc lại (`src/cao-do/chon-nguon.ts`): URL ô Mapterhorn nào có trong `vung-phu.json` thì tải
+  FABDEM thay; FABDEM lỗi → Mapterhorn. Mọi người dùng ô DEM (3D, đổ bóng, đồng mức, cao độ khi chạm) tự được FABDEM.
+- Ghi nguồn: lớp rỗng `ghi-nguon-fabdem` (cuối `THU_TU_LOP`) bật/tắt theo khung nhìn (`src/cao-do/ghi-nguon-fabdem.ts`,
+  gọi một dòng `ganGhiNguonFabdem(map)` trong `ban-do/tao-ban-do.ts`).
+- Kiểm: `npm test` (`chon-nguon.test.ts`), `node scripts/kiem-fabdem.mjs` (cần build). Dữ liệu: `docs/mat-dat-tran.md`.
 
 ## 6. Ảnh vệ tinh và khóa Esri (`src/lop/ve-tinh.ts`)
 
@@ -109,8 +145,10 @@ const kq = await docCaoDo(lng, lat);
      lỗi HTTP (kể cả 404) và lỗi mạng đều tính là lỗi.
    - Đếm theo **thứ tự phản hồi mạng** trong giao thức, không theo sự kiện của MapLibre: ô lỗi về nhanh, ô tốt phải giải
      mã ảnh nên về sau → nếu đếm theo sự kiện, 3 lỗi luôn đứng liền nhau dù xen kẽ với ô tốt.
+   - Ô trả **200 nhưng không phải ảnh** (content-type không phải `image/*`, ví dụ JSON lỗi token 498) cũng tính là lỗi (P3).
+     Ô tốt giữ `cache-control`/`expires`; ô lỗi HTTP ném `AJAXError` kèm mã.
    - Kiểm: `VITE_ESRI_API_KEY=khoa-gia npm run build && node scripts/thu-du-phong-esri.mjs` (máy chủ Esri giả: 404 hết
-     → EOX; 200 hết → giữ Esri; xen kẽ → giữ Esri). Khi chuyển, `trangThai.nguonVeTinh = 'eox'` và `trangThai.thongBao` có câu giải thích.
+     → EOX; 200 hết → giữ Esri; xen kẽ → giữ Esri; 200 + JSON lỗi token → EOX). Khi chuyển, `trangThai.nguonVeTinh = 'eox'` và `trangThai.thongBao` có câu giải thích.
 4. CI chạy `scripts/kiem-tra-esri.ts` (dùng đúng hàm của app) mỗi lần push. Bước này `continue-on-error`: khóa lỗi
    chỉ hiện **cảnh báo** (vàng), **không chặn** triển khai – app tự dùng EOX.
 5. Thông báo chuyển nguồn (`thongBao`) hiện 6 giây rồi tự ẩn; tắt vệ tinh thì ẩn ngay.
@@ -125,8 +163,12 @@ interface TrangThai {
   dongMuc: boolean;         // mặc định true
   nuoc: boolean;            // mặc định true
   veTinh: boolean;          // mặc định false
+  khoangDongMuc: 'tu-dong' | 5 | 10 | 20 | 50; // mặc định 'tu-dong' (P3). Đường cái = 5 × khoảng
+  duong: boolean;           // mặc định true (P3)
+  khoiNha: boolean;         // mặc định true (P3); chỉ hiện ở 3D, zoom ≥ 15
   nguonVeTinh: 'esri' | 'eox'; // nguồn ảnh đang dùng thật (do lop/ve-tinh đặt)
   thongBao: string | null;  // thông báo ngắn cho người dùng
+  cheDoMau: 'tu-dong' | 'sang' | 'toi'; // giao diện sáng/tối, mặc định 'tu-dong' (P2 thêm)
 }
 layTrangThai(): Readonly<TrangThai>
 datTrangThai(thayDoi: Partial<TrangThai>): void   // chỉ báo người nghe khi có giá trị thực sự đổi
@@ -137,25 +179,116 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
   `ban-do/tao-ban-do.ts` nghe trạng thái và áp lên bản đồ.
 - Thêm trường mới (ví dụ khoảng cao đều đồng mức của P3, điểm đang chọn của P4): báo GM, thêm vào `TrangThai`
   kèm giá trị mặc định trong `TRANG_THAI_DAU`.
+- Cho P2 gắn nút chính thức (P3, 30/11/2026): `khoangDangVe(map)` trong `src/lop/ap-dung-lop.ts` trả khoảng đường con
+  **đang vẽ ở tâm bản đồ**; `theoDoiDongMuc(f)` báo khi khoảng có thể đã đổi. Khoảng thật = lớn nhất của (lựa chọn, mức tự
+  động theo zoom nếu chọn tay dày hơn 2 lần mức này, mức theo **độ dốc** khung nhìn để hai đường cách nhau ≥
+  `--ban-do-cach-dong-muc-toi-thieu`). Câu cho người dùng: `moTaKhoangDongMuc(map)`, ví dụ "Cao đều: 5 m → đang vẽ 50 m
+  (núi dốc, 5 m sẽ dính thành mảng)" (vòng 4: hàm trả `{ chu, troNang }`, ví dụ chu "Đồng mức 50 m (chọn 5 m, núi dốc)",
+  troNang là câu đầy đủ cho aria-label). Đổi ngưỡng = **gỡ và thêm lại nguồn `dong-muc`** (không dùng `setTiles`: ô đang tải
+  dở sẽ giữ ngưỡng cũ). Nút đồng mức và các công tắc lớp nằm trong bảng "Lớp ▾" của thanh công cụ (P2 tích hợp). Đo độ dốc: đánh số phiên (kết quả cũ về muộn bị bỏ), đo hỏng thì giữ khoảng cũ và thử
+  lại, ngưỡng trễ 25 %, không đo khi tắt đồng mức.
+  (Nút tạm `src/lop/nut-tam.ts` đã xoá khi tích hợp, người dùng đồng ý 01/12/2026.)
+- Ghi chú dữ liệu (P3, `src/lop/ghi-chu.ts`): một control MapLibre ở góc phải dưới, ngay trên ghi nguồn: "Ngoài vùng có dữ liệu mặt đất trần (FABDEM), cao độ là mặt trên
+  cùng (gồm nhà, cây)." chỉ hiện khi khung nhìn không có FABDEM; "Bản đồ không vẽ suối không có nghĩa là không có suối." hiện khi bật lớp nước. P2 được chuyển chỗ/đổi kiểu.
 - 2D: `setTerrain(null)`, `maxPitch = 0` (khóa nghiêng). 3D: terrain + `maxPitch = 85`, nghiêng/xoay bằng hai
-  ngón (mặc định của MapLibre), nút la bàn góc phải hiện độ nghiêng.
+  ngón (mặc định của MapLibre). Góc phải: nút zoom (la bàn sẵn của MapLibre đã tắt) + **mũi tên chỉ Bắc** của P2
+  (`chi-bac.ts`, chữ "B", xoay theo góc xoay bản đồ, bấm để xoay về Bắc và giữ nguyên góc nghiêng).
 - Vị trí bản đồ nằm trên URL (`#zoom/lat/lng/bearing/pitch`, `hash: true`).
+- **Nhớ trạng thái (N2, `nho-trang-thai.ts`):** localStorage khóa `tianliyan:trang-thai:v1` lưu `cheDo, phongDai, doBong,
+  dongMuc, nuoc, veTinh, cheDoMau` + vị trí (đủ 5 phần, luôn có góc nghiêng). Không lưu `nguonVeTinh`, `thongBao`.
+  Dữ liệu nhớ hỏng/sai kiểu thì bị bỏ (hoặc ghi lại bản sạch), app mở như lần đầu.
+- **Thứ tự ưu tiên khi mở app (và khi hash đổi ngay trong trang)** – hàm `quyetDinhMo()`, có test:
+
+  | Tình huống | Vị trí | Chế độ | Góc nghiêng |
+  |---|---|---|---|
+  | Không có hash, hoặc hash hỏng (thiếu phần như `#12//103`, ngoài phạm vi) | vị trí đã nhớ (không có thì mặc định); hash hỏng bị bỏ | đã nhớ | đã nhớ |
+  | Hash có góc nghiêng > 0 | theo hash | **3D** (kể cả máy đang nhớ 2D) | theo hash |
+  | Hash ghi rõ góc nghiêng 0 (`…/0/0`) | theo hash | **2D** | 0 |
+  | Hash thiếu góc nghiêng, chế độ 3D | theo hash | 3D | **45°** (không ra bản đồ phẳng) |
+  | Hash thiếu góc nghiêng, chế độ 2D | theo hash | 2D | 0 |
+
+  Phạm vi hợp lệ (`docHash()`, khớp MapLibre): zoom 0–22, vĩ độ ±90, kinh độ ±180, hướng ±180, nghiêng 0–85.
+  **Đổi hash ngay trong trang** áp cùng bảng; app tự nhảy đủ tâm/zoom/hướng/nghiêng (MapLibre bỏ qua hash có nghiêng >
+  maxPitch ở 2D); hash hỏng thì giữ nguyên vị trí cũ. Hash gốc đọc từ `HashChangeEvent.newURL` (MapLibre ghi lại
+  `location.hash` ngay sau khi nhảy).
+  Trường mới của P3/P4 muốn được nhớ: thêm tên vào `TRUONG_NHO` (báo P2/GM).
 
 ## 8. Token thiết kế (`src/giao-dien/token.css`)
 
 - **Nơi duy nhất** được viết mã màu, cỡ chữ, khoảng cách (B13). CSS dùng `var(--ten)`; mã TS (style MapLibre)
   đọc bằng `docToken('--ten')` / `docTokenSo('--ten')` trong `src/giao-dien/token.ts` – thiếu token thì báo lỗi ngay.
 - Nhóm tên: `--mau-*` (màu giao diện), `--ban-do-*` (màu lớp bản đồ), `--phong-chu`, `--dong-chu`, `--co-chu-*`,
-  `--khoang-*`, `--nut-toi-thieu` (44 px), `--bo-goc`, `--vien-mong`, `--bong-noi`, `--rong-thanh-truot`, và hai
-  kích thước bố cục: `--le-phai-khu-tren` (chừa cột nút zoom/la bàn), `--rong-cot-trai` (chừa cột thước tỉ lệ + mã commit,
-  ghi nguồn không lấn vào).
-- P2 tiếp nhận: được đổi giá trị, thêm token, thêm chế độ tối (ghi đè biến trong `@media (prefers-color-scheme: dark)`
-  hoặc `[data-theme]`). Đổi màu `--ban-do-*` khi đang chạy thì phải dựng lại style lớp (chưa làm ở P1).
+  `--dam-chu-nut`, `--khoang-1..4`, `--nut-toi-thieu` (44 px), `--bo-goc(-lon)`, `--vien-*`, `--bong-noi`, `--vong-focus`,
+  `--mo-tat`, `--thoi-gian-chuyen`, `--co-bieu-tuong(-nho)`, `--dong-ghi-nguon`, `--bo-loc-bieu-tuong`, và kích thước
+  bố cục: `--le-phai-khu-tren` (chừa cột nút zoom/chỉ Bắc), `--rong-cot-trai` (chừa cột thước tỉ lệ + mã commit, ghi nguồn
+  không lấn vào), `--cao-khu-duoi` (màn nhỏ: khu trên không lấn xuống hàng dưới), `--rong-o-tim-kiem`, `--cao-ds-ket-qua` (P4).
+- **Sáng/tối (N1):** `chu-de.ts` đặt `html[data-giao-dien="sang"|"toi"]` theo `cheDoMau` (tự động = theo máy).
+  Khối `:root[data-giao-dien='toi']` chỉ ghi đè nhóm `--mau-*`. **Màu `--ban-do-*` không đổi theo giao diện** (bản đồ là dữ
+  liệu; đổi màu sẽ làm đọc sai thế đất, và đổi khi đang chạy phải dựng lại style lớp).
+- **Ngoại lệ B13 có chủ đích:** `public/bieu-tuong.svg` và `public/manifest.webmanifest` (tệp tĩnh, trình duyệt không đọc được
+  biến CSS) ghi thẳng mã màu, lấy đúng giá trị token. `index.html` có `<meta name="theme-color">` rỗng, JS điền từ token.
+- Điểm ngắt màn nhỏ (CSS không dùng được biến trong `@media`): `(max-width: 40em), (max-height: 31.25em)` = 640 / 500 px.
 - Kiểm B13: `grep -rnE "#[0-9a-fA-F]{3,8}\b|rgba?\(|[0-9]+px" src --include=*.ts --include=*.css | grep -v token.css` phải rỗng.
-- Bố cục khung tạm: khu trên (thanh công cụ + thông báo ngay dưới) · cột phải trên (nút MapLibre) · cột trái dưới (thước
-  tỉ lệ, mã commit) · góc phải dưới (ghi nguồn, màn < 1024 px thì đóng về nút "i"). Kiểm: `scripts/kiem-bo-cuc.mjs`.
+- Bố cục: khu trên (tìm kiếm P4 · thanh công cụ · cao độ P4 · thông báo, xem mục 10) · cột phải trên (zoom + chỉ Bắc) ·
+  cột trái dưới (thước tỉ lệ, mã commit) · góc phải dưới (ghi nguồn, màn < 1024 px thì đóng về nút "i").
+- Màn nhỏ (≤ 640 px rộng hoặc ≤ 500 px cao): thanh công cụ thu về [Công cụ ▾] [2D|3D]; khu trên có trần chiều cao và
+  tự cuộn; "Công cụ" và ghi nguồn chỉ mở một cái một lúc.
+- Kiểm: `scripts/kiem-bo-cuc.mjs` (8 khung nhìn × sáng/tối × 2D/3D × ghi nguồn đóng/mở × công cụ gọn/mở: 0 chồng lấn,
+  0 ra ngoài màn, 0 tràn ngang, 0 phần tử bấm được < 44 px, 0 link ghi nguồn chồng vùng bấm, 0 nút lẻ một dòng trong nhóm,
+  tương phản chữ ≥ 4,5, không nhảy bố cục khi đổi 2D/3D).
+- **Ghi nguồn – một hành vi** (`ghi-nguon.ts`): lúc mở app, màn ≥ 1024 px mở sẵn, màn hẹp gọn về nút "i"; sau đó chỉ đổi khi
+  người dùng bấm "i" (MapLibre tự mở khi nguồn nạp xong / tự gọn khi kéo bản đồ → bị hoàn tác).
+- Nhãn trợ năng nút MapLibre tiếng Việt (`nhan-maplibre.ts`, truyền `locale`). Vòng focus chỉ hiện khi dùng bàn phím.
+  Thứ tự Tab: tìm kiếm → công cụ → bản đồ → zoom → chỉ Bắc → ghi nguồn (`#khu-tren` đứng trước `#ban-do` trong `index.html`,
+  lớp hiển thị bằng z-index). Kiểm: `scripts/kiem-ban-phim-ghi-nguon.mjs`.
+- Ghi nguồn khi mở: mỗi dòng cao 44 px (`--dong-ghi-nguon`) để link không chồng vùng bấm; nút "i" vẽ bằng mặt nạ CSS
+  tô màu chữ (không dùng `filter`, để vòng focus giữ đúng màu ở giao diện tối).
+- **PWA (N3):** `dist/sw.js` sinh lúc build từ `src/pwa/sw-mau.js`, kèm **danh sách cố định** tệp giao diện của bản build
+  (trang chính, JS/CSS mang mã băm, tệp trong `public/`). **Bộ đệm chỉ ghi lúc cài**, một bộ đệm cho mỗi bản build
+  (`tianliyan-<commit>-<thời điểm build>`): trang chính trong bộ đệm luôn khớp JS/CSS cùng bộ đệm. Lúc cài kiểm trang chính là
+  `text/html` và trỏ đúng JS/CSS của bản đó, sai thì bỏ cài (worker cũ chạy tiếp). Chỉ trả lời yêu cầu thuộc danh sách; mở thẳng
+  manifest/biểu tượng không lẫn với trang chính. "Mạng trước", hạn chờ 4 s áp cho cả nội dung; lỗi mạng/lỗi HTTP/quá hạn thì
+  dùng bản đã lưu; trong lúc chạy không ghi bộ đệm. Chỉ xoá bộ đệm có tiền tố `tianliyan-` (mọi dự án `*.github.io` dùng
+  chung tên miền). Chỉ đăng ký ở bản build, lỗi đăng ký không làm hỏng app.
+  Kiểm: `scripts/kiem-pwa.mjs`.
 
 ## 9. Cửa kiểm thử
 
 `window.__tianliyan = { map, docCaoDo, layTrangThai, datTrangThai, soLanMatNguCanh }` – chỉ cho script đo/chụp
 và fresher chấm; giao diện không dùng.
+
+## 10. Khe cắm giao diện cho P4 (P2 viết, 30/11/2026)
+
+Ví dụ đời thường: P2 xây sẵn "ổ cắm" trên tường, P4 chỉ cắm thiết bị vào, không đục tường.
+
+**Vị trí:** cả hai khe nằm trong `#khu-tren` (góc trái trên, cột dọc, tự xuống dòng, chừa bên phải cột nút
+MapLibre). Thứ tự từ trên xuống:
+
+```
+#khu-tren
+  #khe-tim-kiem    ← P4: ô tìm kiếm (+ danh sách kết quả)
+  #thanh-cong-cu   ← P2: 2D/3D, lớp, phóng đại, sáng/tối
+  #khe-cao-do      ← P4: cao độ + tọa độ tại điểm chạm/rê chuột
+  #thong-bao       ← chung (trangThai.thongBao)
+```
+
+| Khe | P4 làm | Kích thước | Ghi chú |
+|---|---|---|---|
+| `#khe-tim-kiem` | `document.getElementById('khe-tim-kiem')!.append(...)` | rộng tối đa `--rong-o-tim-kiem` (360 px), không vượt bề rộng khu trên; ô nhập cao `--nut-toi-thieu` (44 px) | Danh sách kết quả đặt **trong khe, nằm trong luồng** (đẩy các hàng dưới xuống, không đè lên), cao tối đa `--cao-ds-ket-qua` rồi cuộn. Mỗi kết quả là `<button class="nut">` hoặc có vùng chạm ≥ 44 px. |
+| `#khe-cao-do` | gắn một phần tử `.the` hiện "1.234,5 m · 22.30310° B, 103.77530° Đ" | 1 dòng, chữ `--co-chu-nho`, rộng theo nội dung, tối đa 100 % khu trên | Không bấm được thì không cần 44 px; nếu có nút (đóng, sao chép) thì dùng `.nut`. |
+
+- Khe rỗng thì tự ẩn (`:empty`), không để lại khoảng trống. P4 **không** đặt `position` tuyệt đối, không tự viết màu/px:
+  chỉ dùng token và các lớp CSS dùng chung dưới đây (trong `src/giao-dien/giao-dien.css`).
+- Lớp CSS dùng chung:
+  - `.nut`: nút (≥ 44 × 44 px; `aria-pressed="true"` = đang bật).
+  - `.o-nhap`: ô nhập chữ (cao 44 px, viền, focus rõ).
+  - `.the`: khung nổi (nền bề mặt, bo góc, bóng) cho ô cao độ, danh sách kết quả.
+  - `.chu-phu`: chữ phụ màu nhạt; `.chu-loi`: chữ báo lỗi (tọa độ sai phạm vi…).
+- Token sẵn cho P4: `--mau-loi` (chữ lỗi), `--ban-do-diem-chon` (màu điểm/marker đang chọn trên bản đồ),
+  `--ban-do-diem-chon-vien` (viền marker), `--ban-do-vi-tri`, `--ban-do-vi-tri-vien`, `--ban-do-vi-tri-vong`, `--ban-do-vi-tri-cu`
+  (chấm "vị trí của tôi" + vòng sai số; đã áp sẵn cho `.maplibregl-user-location-dot` / `-accuracy-circle` nếu P4 dùng
+  GeolocateControl), `--rong-o-tim-kiem`, `--cao-ds-ket-qua`. Cần token khác thì báo GM/P2,
+  không tự thêm vào `token.css` (tránh hai nhánh cùng sửa một file).
+- Sáng/tối: token tự đổi theo `html[data-giao-dien="toi"]`; P4 dùng `var(--…)` là tự đúng cả hai chế độ.
+- Kiểm bố cục `scripts/kiem-bo-cuc.mjs` đã gom `#khe-tim-kiem`, `#khe-cao-do` vào danh sách phần tử phải không chồng
+  lấn, không ra ngoài màn.

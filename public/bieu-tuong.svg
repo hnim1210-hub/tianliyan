@@ -1,0 +1,8 @@
+<!-- Biểu tượng app (PWA). Tệp tĩnh: trình duyệt đọc trực tiếp, không đọc được biến CSS, nên màu ghi thẳng ở đây
+     và lấy đúng giá trị token trong src/giao-dien/token.css (--mau-nhan, --mau-nen, --ban-do-nuoc-duong). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#8a5a00"/>
+  <path d="M64 368 L200 168 L262 258 L318 196 L448 368 Z" fill="#f5f3ee"/>
+  <path d="M64 368 L200 168 L232 215 L170 300 L210 300 L140 368 Z" fill="#efe9df"/>
+  <path d="M96 410 C176 380 256 440 336 410 S 432 392 448 400" fill="none" stroke="#3a87c8" stroke-width="22" stroke-linecap="round"/>
+</svg>
