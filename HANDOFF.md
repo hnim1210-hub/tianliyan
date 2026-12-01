@@ -14,6 +14,7 @@ _Cập nhật: 30/11/2026_
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
+- Xoá src/lop/nut-tam.ts (nút tạm P3, không còn dùng sau tích hợp)?
 - Thử bản web trên MatePad (G0.3/G0.4) ngay khi Pages chạy.
 - Tạo **secret** `ESRI_API_KEY` (cùng giá trị biến cũ); xóa biến `vars.ESRI_API_KEY` (hỏi người dùng). Workflow kiểm khóa của GM đã đổi sang secrets (commit cục bộ, push sau khi có secret).
 - Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
@@ -48,7 +49,7 @@ Giai đoạn 2–3 lập kế hoạch sau khi Giai đoạn 1 nghiệm thu.
 | Phiên | ID | Nhánh | Trạng thái | Vòng chấm |
 |---|---|---|---|---|
 | P1 Nền tảng (Opus) | session_017MdMehkGbH3zsWVMZGUwse | claude/p1-nen-tang | **Vòng 3: GM nghiệm thu có điều kiện** – mọi tiêu chí kỹ thuật/bố cục P1 đạt (fresher 6,7 + Codex). Chờ: người dùng đồng ý merge main + bật Pages (G0.1), thử MatePad (G0.3/G0.4), quyết B8. Phiên P1 chờ, chưa archive | 3 |
-| P2 Giao diện (Opus) | session_017MdMeiAvfVEdK8WoqD4Yqd | claude/p2-giao-dien | **NGHIỆM THU** vòng 3 (18775ed): 2 fresher đạt (SW nhất quán khi chạy thật), Codex High không tái hiện được. Đang dọn nhỏ + **tích hợp** P3/P4/P5 (GM đã gộp sẵn P5+P3+P4 ở nhánh GM ecabf05, 63 test đạt) | 3 |
+| P2 Giao diện (Opus) | session_017MdMeiAvfVEdK8WoqD4Yqd | claude/p2-giao-dien | **NGHIỆM THU**; **TÍCH HỢP xong** (294a365): gộp P3+P4+P5, thanh công cụ thật + bảng 'Lớp ▾', ô tìm/cao độ đúng khe, ghi chú FABDEM; 70 test, mọi script đạt trừ 3 lỗi có sẵn (giao P3: thu-dong-muc ca 2, 6b; P4: kiem-cham-3d đồng bằng 80–85°) | 3 |
 | P4 Tìm & đo (Sonnet) | session_017MdMef29UbMp3u9jQdeQ9s | claude/p4-tim-va-do | **NGHIỆM THU**, đã dọn xong (6da6497/7f53e38). Chờ gộp | 4 |
 | P3 Lớp dữ liệu (Opus) | session_017MdMegj4dYqLjgjur4KRVx | claude/p3-lop-du-lieu | **NGHIỆM THU**, đã dọn xong (8fab34d). Chờ gộp | 4 |
 | P5 Mặt đất trần (Opus) | session_017MdMei8t8gseSJGhg5pjqS | claude/p5-mat-dat-tran | **NGHIỆM THU** vòng 2 (ac57d8c): 2 fresher đạt + Codex không High; R2 dọn xong (fabdem-v1-2/, thu/ xoá; fabdem-v1-2-r2/ 6.735 đối tượng). Đang dọn nhỏ (workflow xoá dừng khi liệt kê lỗi, content-type chặt, vung-phu sai cấu trúc). Chờ gộp chung | 2 |
