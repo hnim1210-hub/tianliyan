@@ -1,0 +1,7 @@
+# Thư viện cho script FABDEM (đã chạy thử 30/11/2026, Python 3.13)
+rasterio==1.5.2
+numpy==2.5.3
+pillow==13.0.0
+mercantile==1.2.1
+matplotlib==3.11.2
+shapely==2.2.0

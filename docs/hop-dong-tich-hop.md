@@ -50,9 +50,10 @@ docs/                     tài liệu, ảnh chụp (docs/anh/)
 |---|---|---|---|---|
 | `dem-dia-hinh` | raster-dem | Mapterhorn terrarium `https://tiles.mapterhorn.com/{z}/{x}/{y}.webp`, ô 512 px, maxzoom 12 | © Mapterhorn · Copernicus GLO-30 | Dùng cho địa hình 3D |
 | `dem-do-bong` | raster-dem | như trên | như trên | Tách nguồn cho đổ bóng (MapLibre khuyên không dùng chung một nguồn cho cả 3D và hillshade) |
-| `dong-muc` | vector (sinh trong trình duyệt) | `maplibre-contour`, lớp `dong-muc`, thuộc tính `ele` (m), `level` (0 = đường con, 1 = đường cái) | như trên | Ngưỡng: `NGUONG_DONG_MUC` trong `src/lop/cac-lop.ts` |
-| `osm` | vector | OpenFreeMap `https://tiles.openfreemap.org/planet` (lược đồ OpenMapTiles: lớp `water`, `waterway`) | OpenFreeMap · © OpenStreetMap | Chữ: glyph OpenFreeMap, font `Noto Sans Regular` |
+| `dong-muc` | vector (sinh trong trình duyệt) | `maplibre-contour`, lớp `dong-muc`, thuộc tính `ele` (m), `level` (0 = đường con, 1 = đường cái) | như trên | **Thêm sau** khi ô DEM khung nhìn đầu đã tải (P3, `src/lop/ap-dung-lop.ts`). Ngưỡng: `nguongDongMuc()` trong `src/lop/nguong-dong-muc.ts`, theo `trangThai.khoangDongMuc` |
+| `osm` | vector | OpenFreeMap `https://tiles.openfreemap.org/planet` (lược đồ OpenMapTiles: lớp `water`, `waterway`, `transportation`, `transportation_name`, `building`) | OpenFreeMap · © OpenStreetMap | Chữ: glyph OpenFreeMap, font `Noto Sans Regular` |
 | `ve-tinh` | raster | Esri World Imagery (có khóa) **hoặc** EOX Sentinel-2 cloudless 2025 | Esri… / EOX… (đổi theo nguồn đang dùng) | Xem mục 6 |
+| `ghi-nguon-fabdem` | geojson rỗng | – (chỉ mang dòng ghi nguồn FABDEM) | FABDEM V1-2 (CC BY-NC-SA 4.0) · Copernicus WorldDEM-30 © DLR… | P5, xem mục 5a |
 
 **Không tải DEM hai lần:** cả 3 nguồn DEM đi qua giao thức `nguonDem.sharedDemProtocolUrl` của
 `maplibre-contour` → mọi ô DEM nằm trong **một bộ đệm** (200 ô) chạy trong web worker. Hàm đọc cao độ cũng
@@ -71,10 +72,23 @@ lấy ô từ bộ đệm này.
 | 1 | `nen` | – (màu nền) | luôn bật |
 | 2 | `ve-tinh` | `ve-tinh` | `veTinh` (lớp chỉ được thêm lần đầu bật vệ tinh) |
 | 3 | `do-bong` | `dem-do-bong` | `doBong` |
-| 4 | `nuoc-vung` | `osm` / `water` | `nuoc` |
-| 5 | `nuoc-duong` | `osm` / `waterway` | `nuoc` |
-| 6 | `dong-muc-duong` | `dong-muc` | `dongMuc` |
-| 7 | `dong-muc-nhan` | `dong-muc` | `dongMuc` |
+| 4 | `duong` | `osm` / `transportation` | `duong` (P3) |
+| 5 | `dong-muc-duong` | `dong-muc` (chỉ đường > 0 m) | `dongMuc` (lớp được thêm sau khi địa hình đầu tải) |
+| 6 | `nuoc-duong` | `osm` / `waterway` | `nuoc` |
+| 7 | `nuoc-vung` | `osm` / `water` | `nuoc` |
+| 8 | `duong-cau` | `osm` / `transportation`, chỉ `brunnel = bridge` | `duong` (P3) |
+| 9 | `khoi-nha` | `osm` / `building` (fill-extrusion, zoom ≥ 15) | `khoiNha` **và** `cheDo = '3d'` **và** `phongDai ≤ 1,5` (P3) |
+| 10 | `duong-ten` | `osm` / `transportation_name` (zoom ≥ 14) | `duong` (P3) |
+| 11 | `dong-muc-nhan` | `dong-muc` | `dongMuc` |
+| 12 | `ghi-nguon-fabdem` | `ghi-nguon-fabdem` | không: tự bật khi khung nhìn có ô FABDEM (P5, GM duyệt 30/11/2026) |
+
+Đường nằm **dưới** nước và đồng mức để không che hai lớp này; riêng **cầu** (`duong-cau`) nằm trên nước. Vùng nước nằm
+**trên** đường đồng mức và tim sông, vẽ **đặc** cả khi bật vệ tinh (P3 vòng 2, 4): mặt nước phẳng nên đồng mức cắt ngang sông/đầm là nhiễu DEM; tim sông
+rộng bị vùng sông che, suối nhỏ không có vùng vẫn hiện. Đồng mức ≤ 0 m không vẽ (nhiễu ở cửa sông, bờ biển). Nhãn đồng
+mức: 3D nằm ngang theo màn hình (`text-rotation-alignment: viewport`, không lộn ngược), 2D chạy dọc theo đường. Đoạn đường và
+sông suối đi ngầm (`brunnel = tunnel`) vẽ mờ. Lớp của P3 (`duong`, `duong-ten`, `khoi-nha`,
+`dong-muc-*`, làm nhạt khi bật vệ tinh, đổi khoảng đồng mức) được áp trong `src/lop/ap-dung-lop.ts`
+(`khoiTaoLop` lúc `load`, `apDungLop` mỗi khi trạng thái đổi), gọi từ `tao-ban-do.ts`.
 
 Địa hình 3D không phải là lớp: `map.setTerrain({ source: 'dem-dia-hinh', exaggeration })` khi `cheDo = '3d'`.
 Thêm lớp mới: chèn id vào đúng vị trí trong `THU_TU_LOP`, rồi `map.addLayer(lop, idLopNgayTren)` (xem hàm
@@ -96,6 +110,24 @@ const kq = await docCaoDo(lng, lat);
 - Phần tính toán thuần (`toaDoO`, `noiSuySongTuyen`, `toaDoHopLe`, `taoBoDocCaoDo`) ở `doc-cao-do.ts`, không phụ
   thuộc MapLibre, có test: `src/cao-do/doc-cao-do.test.ts` (dữ liệu thật quanh Fansipan trong `du-lieu-test/`).
 - **Không dùng** `map.queryTerrainElevation()` để hiện số cao độ: hàm đó chỉ có ở 3D và đã nhân phóng đại.
+- **P4 bọc bộ đọc chung để phân biệt lỗi** (`src/tim-kiem/cao-do-diem.ts`, `docChiTiet`): `docCaoDo` trả `null` cho cả "tọa độ ngoài lưới",
+  "không tải được ô" và "điểm không có giá trị". Ô cao độ cần nói rõ lý do nên P4 gọi **`taoBoDocCaoDo` (cùng logic) với `nguonDem.getDemTile`**
+  (cùng nguồn, cùng bộ đệm ô) và bắt lỗi tải ô: kết quả `ok` / `khong-co-du-lieu` / `loi-tai` / `ngoai-pham-vi`.
+  **Ai đổi nguồn DEM (ví dụ P5 chuyển sang FABDEM cho Việt Nam) phải giữ nguyên các điều kiện:** (1) `nguonDem.getDemTile(z, x, y)` vẫn
+  trả ô giải mã được (hoặc ném lỗi khi không tải được); (2) `DEM.maxzoom` trong `cau-hinh/nguon.ts` là mức zoom ô gốc để đọc; (3) `taoBoDocCaoDo`
+  giữ chữ ký `(layO, maxzoom)`. Đổi một trong ba thì sửa `docChiTiet` cùng lúc (test: `src/tim-kiem/doc-moi-nhat.test.ts`, kịch bản:
+  `scripts/kiem-cham-3d.mjs`, `scripts/kiem-dinh-vi.mjs`).
+
+## 5a. Mặt đất trần FABDEM ở Việt Nam (P5, GM duyệt 30/11/2026)
+
+- Ô FABDEM (terrarium, cùng định dạng Mapterhorn) ở R2: `FABDEM.goc` trong `src/cau-hinh/nguon.ts`
+  (`…r2.dev/fabdem-v1-2/{z}/{x}/{y}.webp`, z8–z12, danh mục ô `vung-phu.json`). Phạm vi: Việt Nam + lề 0,1°, Hoàng Sa, Trường Sa.
+- **API không đổi:** `nguonDem`, `docCaoDo`, `taoBoDocCaoDo`, `DEM.url` giữ nguyên. Việc chọn nguồn nằm trong worker của
+  `maplibre-contour`, được bọc lại (`src/cao-do/chon-nguon.ts`): URL ô Mapterhorn nào có trong `vung-phu.json` thì tải
+  FABDEM thay; FABDEM lỗi → Mapterhorn. Mọi người dùng ô DEM (3D, đổ bóng, đồng mức, cao độ khi chạm) tự được FABDEM.
+- Ghi nguồn: lớp rỗng `ghi-nguon-fabdem` (cuối `THU_TU_LOP`) bật/tắt theo khung nhìn (`src/cao-do/ghi-nguon-fabdem.ts`,
+  gọi một dòng `ganGhiNguonFabdem(map)` trong `ban-do/tao-ban-do.ts`).
+- Kiểm: `npm test` (`chon-nguon.test.ts`), `node scripts/kiem-fabdem.mjs` (cần build). Dữ liệu: `docs/mat-dat-tran.md`.
 
 ## 6. Ảnh vệ tinh và khóa Esri (`src/lop/ve-tinh.ts`)
 
@@ -113,8 +145,10 @@ const kq = await docCaoDo(lng, lat);
      lỗi HTTP (kể cả 404) và lỗi mạng đều tính là lỗi.
    - Đếm theo **thứ tự phản hồi mạng** trong giao thức, không theo sự kiện của MapLibre: ô lỗi về nhanh, ô tốt phải giải
      mã ảnh nên về sau → nếu đếm theo sự kiện, 3 lỗi luôn đứng liền nhau dù xen kẽ với ô tốt.
+   - Ô trả **200 nhưng không phải ảnh** (content-type không phải `image/*`, ví dụ JSON lỗi token 498) cũng tính là lỗi (P3).
+     Ô tốt giữ `cache-control`/`expires`; ô lỗi HTTP ném `AJAXError` kèm mã.
    - Kiểm: `VITE_ESRI_API_KEY=khoa-gia npm run build && node scripts/thu-du-phong-esri.mjs` (máy chủ Esri giả: 404 hết
-     → EOX; 200 hết → giữ Esri; xen kẽ → giữ Esri). Khi chuyển, `trangThai.nguonVeTinh = 'eox'` và `trangThai.thongBao` có câu giải thích.
+     → EOX; 200 hết → giữ Esri; xen kẽ → giữ Esri; 200 + JSON lỗi token → EOX). Khi chuyển, `trangThai.nguonVeTinh = 'eox'` và `trangThai.thongBao` có câu giải thích.
 4. CI chạy `scripts/kiem-tra-esri.ts` (dùng đúng hàm của app) mỗi lần push. Bước này `continue-on-error`: khóa lỗi
    chỉ hiện **cảnh báo** (vàng), **không chặn** triển khai – app tự dùng EOX.
 5. Thông báo chuyển nguồn (`thongBao`) hiện 6 giây rồi tự ẩn; tắt vệ tinh thì ẩn ngay.
@@ -129,6 +163,9 @@ interface TrangThai {
   dongMuc: boolean;         // mặc định true
   nuoc: boolean;            // mặc định true
   veTinh: boolean;          // mặc định false
+  khoangDongMuc: 'tu-dong' | 5 | 10 | 20 | 50; // mặc định 'tu-dong' (P3). Đường cái = 5 × khoảng
+  duong: boolean;           // mặc định true (P3)
+  khoiNha: boolean;         // mặc định true (P3); chỉ hiện ở 3D, zoom ≥ 15
   nguonVeTinh: 'esri' | 'eox'; // nguồn ảnh đang dùng thật (do lop/ve-tinh đặt)
   thongBao: string | null;  // thông báo ngắn cho người dùng
   cheDoMau: 'tu-dong' | 'sang' | 'toi'; // giao diện sáng/tối, mặc định 'tu-dong' (P2 thêm)
@@ -142,6 +179,17 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
   `ban-do/tao-ban-do.ts` nghe trạng thái và áp lên bản đồ.
 - Thêm trường mới (ví dụ khoảng cao đều đồng mức của P3, điểm đang chọn của P4): báo GM, thêm vào `TrangThai`
   kèm giá trị mặc định trong `TRANG_THAI_DAU`.
+- Cho P2 gắn nút chính thức (P3, 30/11/2026): `khoangDangVe(map)` trong `src/lop/ap-dung-lop.ts` trả khoảng đường con
+  **đang vẽ ở tâm bản đồ**; `theoDoiDongMuc(f)` báo khi khoảng có thể đã đổi. Khoảng thật = lớn nhất của (lựa chọn, mức tự
+  động theo zoom nếu chọn tay dày hơn 2 lần mức này, mức theo **độ dốc** khung nhìn để hai đường cách nhau ≥
+  `--ban-do-cach-dong-muc-toi-thieu`). Câu cho người dùng: `moTaKhoangDongMuc(map)`, ví dụ "Cao đều: 5 m → đang vẽ 50 m
+  (núi dốc, 5 m sẽ dính thành mảng)" (vòng 4: hàm trả `{ chu, troNang }`, ví dụ chu "Đồng mức 50 m (chọn 5 m, núi dốc)",
+  troNang là câu đầy đủ cho aria-label). Đổi ngưỡng = **gỡ và thêm lại nguồn `dong-muc`** (không dùng `setTiles`: ô đang tải
+  dở sẽ giữ ngưỡng cũ). Nút tạm P3 gộp trong một nút "Lớp ▾" mở bảng nhỏ dưới thanh công cụ. Đo độ dốc: đánh số phiên (kết quả cũ về muộn bị bỏ), đo hỏng thì giữ khoảng cũ và thử
+  lại, ngưỡng trễ 25 %, không đo khi tắt đồng mức. Nút tạm của P3 ở `src/lop/nut-tam.ts` (gọi trong
+  `main.ts`): P2 thay thì bỏ dòng gọi và file đó.
+- Ghi chú dữ liệu (P3, `src/lop/ghi-chu.ts`): một control MapLibre ở góc phải dưới, ngay trên ghi nguồn: "Cao độ là mặt trên
+  cùng (gồm nhà, cây)…" luôn hiện; "Bản đồ không vẽ suối không có nghĩa là không có suối." hiện khi bật lớp nước. P2 được chuyển chỗ/đổi kiểu.
 - 2D: `setTerrain(null)`, `maxPitch = 0` (khóa nghiêng). 3D: terrain + `maxPitch = 85`, nghiêng/xoay bằng hai
   ngón (mặc định của MapLibre). Góc phải: nút zoom (la bàn sẵn của MapLibre đã tắt) + **mũi tên chỉ Bắc** của P2
   (`chi-bac.ts`, chữ "B", xoay theo góc xoay bản đồ, bấm để xoay về Bắc và giữ nguyên góc nghiêng).

@@ -61,7 +61,7 @@ for (const [w, h] of KHUNG) {
           const chon = {
             'tim-kiem': '#khe-tim-kiem', 'thanh-cong-cu': '#thanh-cong-cu', 'cao-do': '#khe-cao-do',
             'thong-bao': '#thong-bao', 'cot-phai': '.maplibregl-ctrl-top-right', 'ghi-nguon': '.maplibregl-ctrl-attrib',
-            'thuoc': '.maplibregl-ctrl-scale', 'ma-commit': '#phien-ban',
+            'thuoc': '.maplibregl-ctrl-scale', 'ma-commit': '#phien-ban', 'ghi-chu': '.ghi-chu-du-lieu',
           };
           // Khối trong #khu-tren: chỉ tính phần nhìn thấy (màn nhỏ khu trên có thể cuộn, phần khuất bị cắt).
           const khuTren = document.getElementById('khu-tren').getBoundingClientRect();

@@ -1,0 +1,30 @@
+/* Ghi chú dữ liệu (P3), nằm trên ghi nguồn ở góc phải dưới. Chỉ dùng token (B13). */
+.maplibregl-ctrl.ghi-chu-du-lieu {
+  padding: var(--khoang-1) var(--khoang-2);
+  border-radius: var(--bo-goc);
+  background: var(--mau-be-mat);
+  color: var(--mau-chu-phu);
+  font-size: var(--co-chu-nho);
+  line-height: var(--dong-chu);
+  box-shadow: var(--bong-noi);
+  pointer-events: none;
+}
+
+/* Bảng nút tạm của P3 (mở từ nút "Lớp ▾"), nằm ngay dưới thanh công cụ. */
+.bang-lop-p3 {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--khoang-1);
+  padding: var(--khoang-1);
+  border-radius: var(--bo-goc);
+  background: var(--mau-be-mat);
+  box-shadow: var(--bong-noi);
+}
+/* Nút "Lớp ▾" khi bảng đang mở: cùng kiểu nút đang bật của thanh công cụ. */
+.nut[aria-expanded='true'] {
+  background: var(--mau-nhan);
+  border-color: var(--mau-nhan);
+  color: var(--mau-nhan-chu);
+}
