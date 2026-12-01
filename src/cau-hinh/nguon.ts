@@ -13,6 +13,18 @@ export const DEM = {
     '<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">© Mapterhorn</a> · Copernicus GLO-30',
 };
 
+/**
+ * Mặt đất trần FABDEM V1-2 cho Việt Nam (+ lề 0,1°, Hoàng Sa, Trường Sa): ô terrarium cùng định dạng Mapterhorn,
+ * dựng bằng scripts/fabdem/ (workflow du-lieu-fabdem.yml), lưu trên Cloudflare R2 (URL r2.dev công khai, không bí mật).
+ * Ô nào có FABDEM thì app dùng FABDEM, còn lại dùng Mapterhorn (src/cao-do/chon-nguon.ts). Chi tiết: docs/mat-dat-tran.md
+ */
+export const FABDEM = {
+  /** Thư mục phiên bản trên R2 = THU_MUC_PHIEN_BAN trong scripts/fabdem/xay_ca_nuoc.py (test kiểm khớp). */
+  goc: 'https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev/fabdem-v1-2-r2',
+  ghiNguon:
+    '<a href="https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev/fabdem-v1-2-r2/LICENSE.txt" target="_blank" rel="noopener">FABDEM V1-2</a> (Univ. Bristol/Fathom, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>) · produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA',
+};
+
 /** Vector tile OpenStreetMap qua OpenFreeMap (lớp water, waterway). */
 export const OSM = {
   tilejson: 'https://tiles.openfreemap.org/planet',
@@ -47,6 +59,8 @@ export const ID_NGUON = {
   dongMuc: 'dong-muc',
   osm: 'osm',
   veTinh: 've-tinh',
+  /** GeoJSON rỗng chỉ để mang dòng ghi nguồn FABDEM; lớp của nó bật khi khung nhìn có ô FABDEM. */
+  ghiNguonFabdem: 'ghi-nguon-fabdem',
 } as const;
 
 /** Id lớp, xếp từ dưới lên trên. Thêm lớp mới phải chèn đúng vị trí trong mảng này. */
@@ -58,6 +72,7 @@ export const THU_TU_LOP = [
   'nuoc-duong',
   'dong-muc-duong',
   'dong-muc-nhan',
+  'ghi-nguon-fabdem',
 ] as const;
 
 export type IdLop = (typeof THU_TU_LOP)[number];

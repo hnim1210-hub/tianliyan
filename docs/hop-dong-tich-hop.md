@@ -49,6 +49,7 @@ miễn là chỉ đổi trạng thái qua `datTrangThai()`.
 | `dong-muc` | vector (sinh trong trình duyệt) | `maplibre-contour`, lớp `dong-muc`, thuộc tính `ele` (m), `level` (0 = đường con, 1 = đường cái) | như trên | Ngưỡng: `NGUONG_DONG_MUC` trong `src/lop/cac-lop.ts` |
 | `osm` | vector | OpenFreeMap `https://tiles.openfreemap.org/planet` (lược đồ OpenMapTiles: lớp `water`, `waterway`) | OpenFreeMap · © OpenStreetMap | Chữ: glyph OpenFreeMap, font `Noto Sans Regular` |
 | `ve-tinh` | raster | Esri World Imagery (có khóa) **hoặc** EOX Sentinel-2 cloudless 2025 | Esri… / EOX… (đổi theo nguồn đang dùng) | Xem mục 6 |
+| `ghi-nguon-fabdem` | geojson rỗng | – (chỉ mang dòng ghi nguồn FABDEM) | FABDEM V1-2 (CC BY-NC-SA 4.0) · Copernicus WorldDEM-30 © DLR… | P5, xem mục 5a |
 
 **Không tải DEM hai lần:** cả 3 nguồn DEM đi qua giao thức `nguonDem.sharedDemProtocolUrl` của
 `maplibre-contour` → mọi ô DEM nằm trong **một bộ đệm** (200 ô) chạy trong web worker. Hàm đọc cao độ cũng
@@ -71,6 +72,7 @@ lấy ô từ bộ đệm này.
 | 5 | `nuoc-duong` | `osm` / `waterway` | `nuoc` |
 | 6 | `dong-muc-duong` | `dong-muc` | `dongMuc` |
 | 7 | `dong-muc-nhan` | `dong-muc` | `dongMuc` |
+| 8 | `ghi-nguon-fabdem` | `ghi-nguon-fabdem` | không: tự bật khi khung nhìn có ô FABDEM (P5, GM duyệt 30/11/2026) |
 
 Địa hình 3D không phải là lớp: `map.setTerrain({ source: 'dem-dia-hinh', exaggeration })` khi `cheDo = '3d'`.
 Thêm lớp mới: chèn id vào đúng vị trí trong `THU_TU_LOP`, rồi `map.addLayer(lop, idLopNgayTren)` (xem hàm
@@ -92,6 +94,17 @@ const kq = await docCaoDo(lng, lat);
 - Phần tính toán thuần (`toaDoO`, `noiSuySongTuyen`, `toaDoHopLe`, `taoBoDocCaoDo`) ở `doc-cao-do.ts`, không phụ
   thuộc MapLibre, có test: `src/cao-do/doc-cao-do.test.ts` (dữ liệu thật quanh Fansipan trong `du-lieu-test/`).
 - **Không dùng** `map.queryTerrainElevation()` để hiện số cao độ: hàm đó chỉ có ở 3D và đã nhân phóng đại.
+
+## 5a. Mặt đất trần FABDEM ở Việt Nam (P5, GM duyệt 30/11/2026)
+
+- Ô FABDEM (terrarium, cùng định dạng Mapterhorn) ở R2: `FABDEM.goc` trong `src/cau-hinh/nguon.ts`
+  (`…r2.dev/fabdem-v1-2/{z}/{x}/{y}.webp`, z8–z12, danh mục ô `vung-phu.json`). Phạm vi: Việt Nam + lề 0,1°, Hoàng Sa, Trường Sa.
+- **API không đổi:** `nguonDem`, `docCaoDo`, `taoBoDocCaoDo`, `DEM.url` giữ nguyên. Việc chọn nguồn nằm trong worker của
+  `maplibre-contour`, được bọc lại (`src/cao-do/chon-nguon.ts`): URL ô Mapterhorn nào có trong `vung-phu.json` thì tải
+  FABDEM thay; FABDEM lỗi → Mapterhorn. Mọi người dùng ô DEM (3D, đổ bóng, đồng mức, cao độ khi chạm) tự được FABDEM.
+- Ghi nguồn: lớp rỗng `ghi-nguon-fabdem` (cuối `THU_TU_LOP`) bật/tắt theo khung nhìn (`src/cao-do/ghi-nguon-fabdem.ts`,
+  gọi một dòng `ganGhiNguonFabdem(map)` trong `ban-do/tao-ban-do.ts`).
+- Kiểm: `npm test` (`chon-nguon.test.ts`), `node scripts/kiem-fabdem.mjs` (cần build). Dữ liệu: `docs/mat-dat-tran.md`.
 
 ## 6. Ảnh vệ tinh và khóa Esri (`src/lop/ve-tinh.ts`)
 
