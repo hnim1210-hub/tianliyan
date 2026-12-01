@@ -102,6 +102,7 @@ bắc từ và bắc thật có nút chuyển; điểm khảo sát lưu trên m�
 - [ ] **C6.** Đạt lại B9 (tablet, ≥ 44 px, không chồng lấn), B13 (token), không hồi quy giai đoạn 1.
 
 ### Góp ý Codex soi (01/12, GM sẽ cân nhắc khi trình duyệt)
+- **ĐÃ CHỐT 01/12 (người dùng chọn a):** bản xuất PNG/PDF chỉ dùng nguồn được phép thương mại (Copernicus/Mapterhorn, OSM; Esri chỉ khi điều khoản xuất ảnh tĩnh cho phép – GM kiểm trước). Xem trên màn hình vẫn dùng đủ nguồn (FABDEM, EOX).
 - **Cao – giấy phép khi xuất cho thân chủ:** làm báo cáo cho thân chủ có thu phí = dùng **thương mại**. FABDEM (CC BY-NC-SA) và EOX (phi thương mại) **không cho phép**; Esri cần kiểm điều khoản bản đồ tĩnh. Cần người dùng quyết: (a) PDF/PNG cho thân chủ chỉ dùng nguồn được phép thương mại (Mapterhorn/Copernicus, OSM, Esri nếu điều khoản cho phép), (b) mua giấy phép FABDEM (Fathom), hoặc (c) chỉ dùng nội bộ.
 - **La bàn:** nửa khoảng [a,b), phân loại trước khi làm tròn, test hai phía mọi ranh giới, vòng 360°, đảo tọa/hướng 180°, đọc giống nhau khi xoay/nghiêng bản đồ; đối chiếu với la bàn thật của người dùng.
 - **Độ lệch từ:** thật = từ + độ lệch (đông dương); lưu loại bắc, ngày, độ lệch, phiên bản WMM2025 (hết hạn 31/12/2029) vào điểm lưu và bản xuất; cảnh báo nhiễu từ thực địa.

@@ -1,12 +1,13 @@
 # HANDOFF: sổ giao ca GM
 
-_Cập nhật: 30/11/2026_
+_Cập nhật: 01/12/2026_
 
 ## Đã xong
 - Nghiên cứu công nghệ, chốt MapLibre + Mapterhorn + maplibre-contour + OSM + Esri imagery (xem `GOAL.md`).
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- **01/12 – GM ca 2 nhận ca.** Người dùng chọn (a): bản xuất chỉ dùng nguồn được phép thương mại. Bước tiếp: kiểm điều khoản Esri xuất ảnh tĩnh → chỉnh C5 → trình duyệt tiêu chuẩn GĐ2 + phiên con.
 - **01/12 ~15:00 UTC – ĐỔI CA GM (phiên GM cũ đầy context).** Giai đoạn 1 xong và người dùng nghiệm thu; 5 phiên con P1–P5 đã archive (người dùng đồng ý). Đang: **soạn tiêu chuẩn Giai đoạn 2** (`GOAL.md`, bản nháp + góp ý Codex). Bước tiếp cho GM mới: (1) hỏi người dùng quyết **giấy phép khi xuất cho thân chủ** (xem GOAL mục Góp ý Codex); (2) chỉnh tiêu chuẩn theo góp ý hợp lý; (3) trình người dùng duyệt tiêu chuẩn + phiên con (đề xuất: Q1 La bàn – Opus; Q2 Mặt cắt + độ dốc – Opus; sau đó Q3 Lưu điểm + xuất PNG/PDF; **tối đa 2 phiên chạy cùng lúc**, chấm lần lượt).
 - Quy tắc báo cáo ngắn (CLAUDE.md) – báo 1–3 dòng.
 - 01/12 ~14:40 UTC: **Giai đoạn 1 (P1–P5) đã gộp vào main** sau vòng chấm tích hợp (2 fresher + Codex, không High; sửa N2 nhớ lớp Đường/Nhà 3D/khoảng đồng mức). Còn ghi nhận: nút định vị 1 lần hết giờ trong máy ảo (cần thử MatePad); ghi nguồn thu gọn < 1024 px (đã chấp nhận); geolocation race nhỏ.
