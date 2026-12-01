@@ -1,0 +1,87 @@
+# Xoá thư mục dữ liệu CŨ trên R2 (người dùng đã đồng ý 01/12/2026, qua GM). CHỈ CHẠY TAY.
+# Chỉ cho phép xoá đúng hai thư mục: `fabdem-v1-2/` (lần dựng 1, app không còn đọc) và `thu/` (chạy thử).
+# Không bao giờ xoá thư mục app đang dùng (FABDEM.goc = THU_MUC_PHIEN_BAN, hiện `fabdem-v1-2-r2/`).
+# Mặc định chỉ liệt kê (chạy khô); bỏ chọn "chay_kho" mới xoá thật. Khóa R2 lấy từ Secrets, che trong log.
+name: Xoa du lieu cu R2
+on:
+  workflow_dispatch:
+    inputs:
+      thu_muc:
+        description: 'Gõ đúng tên thư mục cần xoá: fabdem-v1-2 hoặc thu'
+        required: true
+      xac_nhan:
+        description: 'Gõ lại tên thư mục một lần nữa để xác nhận'
+        required: true
+      chay_kho:
+        description: 'Chạy khô: chỉ liệt kê, không xoá (bỏ chọn để xoá thật)'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: du-lieu-fabdem
+  cancel-in-progress: false
+env:
+  BUCKET: tianliyan-dem
+  GOC_R2_DEV: https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev
+jobs:
+  xoa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Che khoa R2 trong log
+        env:
+          K1: ${{ secrets.R2_ACCOUNT_ID }}
+          K2: ${{ secrets.R2_ACCESS_KEY_ID }}
+          K3: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          for k in "$K1" "$K2" "$K3"; do [ -n "$k" ] && echo "::add-mask::$k"; done
+          { [ -n "$K1" ] && [ -n "$K2" ] && [ -n "$K3" ]; } || { echo "::error::Thieu secret R2"; exit 1; }
+      - name: Kiem tra ten thu muc (chi cho phep fabdem-v1-2 hoac thu)
+        env:
+          THU_MUC: ${{ inputs.thu_muc }}
+          XAC_NHAN: ${{ inputs.xac_nhan }}
+        run: |
+          DANG_DUNG=$(sed -n 's/^THU_MUC_PHIEN_BAN = "\(.*\)"$/\1/p' scripts/fabdem/xay_ca_nuoc.py)
+          [ -n "$DANG_DUNG" ] || { echo "::error::Khong doc duoc thu muc app dang dung"; exit 1; }
+          [ "$THU_MUC" = "$XAC_NHAN" ] || { echo "::error::Hai lan go ten thu muc khong khop"; exit 1; }
+          case "$THU_MUC" in
+            fabdem-v1-2|thu) ;;
+            *) echo "::error::Chi duoc xoa 'fabdem-v1-2' hoac 'thu' (nhan duoc: '$THU_MUC')"; exit 1;;
+          esac
+          [ "$THU_MUC" != "$DANG_DUNG" ] || { echo "::error::Khong duoc xoa thu muc app dang dung ($DANG_DUNG)"; exit 1; }
+          echo "Thu muc app dang dung (giu nguyen): $DANG_DUNG"
+          echo "DANG_DUNG=$DANG_DUNG" >> "$GITHUB_ENV"
+          # Dấu / ở cuối là bắt buộc: "fabdem-v1-2/" KHÔNG khớp "fabdem-v1-2-r2/".
+          echo "TIEN_TO=$THU_MUC/" >> "$GITHUB_ENV"
+      - name: Ban moi phai doc duoc truoc khi xoa ban cu
+        run: |
+          MA=$(curl -sS -o /dev/null -w '%{http_code}' "$GOC_R2_DEV/$DANG_DUNG/vung-phu.json")
+          [ "$MA" = 200 ] || { echo "::error::$DANG_DUNG/vung-phu.json tra $MA - khong xoa"; exit 1; }
+          echo "$DANG_DUNG/vung-phu.json 200"
+      - name: Liet ke / xoa
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          CHAY_KHO: ${{ inputs.chay_kho }}
+        run: |
+          DIEM="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          aws s3 ls "s3://$BUCKET/$TIEN_TO" --recursive --endpoint-url "$DIEM" > ds.txt || true
+          echo "So doi tuong trong $TIEN_TO: $(wc -l < ds.txt)"
+          sed -n '1,5p' ds.txt
+          # Rào chắn cuối: mọi đối tượng phải nằm trong $TIEN_TO, không đối tượng nào thuộc thư mục app đang dùng
+          SAI=$(awk -v t="$TIEN_TO" -v d="$DANG_DUNG/" '{k=$4} index(k,t)!=1 || index(k,d)==1 {n++} END {print n+0}' ds.txt)
+          [ "$SAI" = 0 ] || { echo "::error::$SAI doi tuong ngoai pham vi xoa - dung"; exit 1; }
+          if [ "$CHAY_KHO" = "true" ]; then
+            echo "Chay kho: KHONG xoa. Bo chon chay_kho de xoa that."
+          else
+            aws s3 rm "s3://$BUCKET/$TIEN_TO" --recursive --endpoint-url "$DIEM" --only-show-errors
+            CON=$(aws s3 ls "s3://$BUCKET/$TIEN_TO" --recursive --endpoint-url "$DIEM" | wc -l)
+            echo "Da xoa. Con lai trong $TIEN_TO: $CON"
+          fi
+          echo "Thu muc app $DANG_DUNG/: $(aws s3 ls "s3://$BUCKET/$DANG_DUNG/" --recursive --endpoint-url "$DIEM" | wc -l) doi tuong"
