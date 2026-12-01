@@ -247,7 +247,7 @@ export function khoiTaoCaoDoDiem(map: BanDo, o: HTMLElement, tuyChon: TuyChonCao
 }
 
 /** Dung sai (điểm ảnh) giữa chỗ chạm và hình chiếu ngược của điểm đo được; vượt quá thì đó là bầu trời. */
-const DUNG_SAI_TROI_PX = 32;
+const DUNG_SAI_TROI_PX = 12; // mặt đất thật lệch 0–1 điểm ảnh; bầu trời lệch hàng nghìn
 
 /** Đang ở 3D mà nghiêng ≥ 60° hoặc phóng đại > 1.5: số đo từ chạm/rê kém chắc chắn hơn → nhắc dùng 2D. */
 function canNhac2D(map: BanDo): boolean {

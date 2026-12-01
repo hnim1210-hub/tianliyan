@@ -20,7 +20,9 @@ const doiSo = (p) =>
     .waitForFunction(() => { const o = document.querySelector('.tk-cao-do'); return o && !o.hidden && !/Đang đọc/.test(o.innerText); }, null, { timeout: 30_000 })
     .catch(() => {})
     .then(() => p.waitForTimeout(250));
-const xoaCu = (p) => p.evaluate(() => { const o = document.querySelector('.tk-cao-do'); if (o) { delete o.dataset.lng; o.hidden = true; } });
+const xoaCu = (p) => p.evaluate(() => { const o = document.querySelector('.tk-cao-do'); if (o) { delete o.dataset.lng; delete o.dataset.lat; o.hidden = true; } });
+// Chỗ chạm bị ô giao diện (ghi nguồn, nút…) che thì cú chạm không tới bản đồ: bỏ qua (không phải lỗi chọn điểm).
+const biChe = (p, x, y) => p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName !== 'CANVAS', [x, y]);
 
 // ── 1. Đỉnh Fansipan ──
 {
@@ -74,6 +76,7 @@ const xoaCu = (p) => p.evaluate(() => { const o = document.querySelector('.tk-ca
     await p.waitForTimeout(1500);
     const kq = { troi: 0, quaXa: 0, doc: 0, sai: [] };
     for (const y of [10, 60, 120, 180, 230, 260, 280, 300, 330, 380, 450, 550, 650, 750]) {
+      if (await biChe(p, 640, y)) { kq.che = (kq.che ?? 0) + 1; continue; }
       await xoaCu(p);
       await p.mouse.click(640, y);
       await doiSo(p);

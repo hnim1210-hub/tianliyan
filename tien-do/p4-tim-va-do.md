@@ -116,6 +116,12 @@ Trạng thái: **ĐÃ XONG DỌN**. Script: `kiem-cham-3d` (0 lỗi), `kiem-vong
 2. **Ngưỡng "quá xa"**: đổi từ khoảng cách tới tâm sang **độ phủ điểm ảnh** (mỗi điểm ảnh rộng bao nhiêu lần so với nhìn thẳng từ trên xuống, lấy phía nhỏ hơn trong ±2 điểm ảnh) > 40, cộng chặn phòng hờ khi cách tâm > 15 lần bán kính khung nhìn. Đo thực ở đồng bằng: 70° dải 10–50 % chiều cao màn hình có độ phủ 3–34 (cho đo); sát chân trời 57–15 000 (chặn). Script: Fansipan ×3 nghiêng 70°, chạm ở 25/30/40/50/65 % chiều cao màn hình → đều ra số + dòng nhắc; đồng bằng 80°/85° vẫn chặn đúng dải chân trời (không số, không dấu).
 3. **Dòng nhắc 2D** cập nhật ngay khi đổi chế độ/nghiêng/phóng đại (nghe `theoDoi` và sự kiện `pitch`): script hạ nghiêng 30° + ×1 → biến mất; ×3 → hiện lại; 2D → biến mất.
 
+## Sửa tích hợp (1/12/2026, sau khi P2 ráp 4 phần)
+Trạng thái: **ĐÃ XONG SỬA TÍCH HỢP**. Đã merge `origin/claude/p2-giao-dien` (294a365) vào nhánh P4 (không xung đột). `npm test` 70/70, build sạch; `kiem-cham-3d`, `kiem-vong-2`, `kiem-tim-kiem`, `kiem-dinh-vi` đều 0 lỗi trên bản đã gộp.
+- **Nguyên nhân báo "3 m" sai chỗ ở đồng bằng nghiêng 80–85°: lỗi của script kiểm, không phải của ứng dụng.** Ở bản gộp, thanh ghi nguồn (P2) rộng ra và phủ lên điểm chạm (640, 750) của script: cú chạm không tới bản đồ (không có sự kiện `click`), ô cao độ không đổi; script chỉ ẩn ô và xoá `data-lng` nhưng để lại `data-lat` và chữ cũ, rồi đọc `innerText` của ô ẩn → nhận lại số của lần chạm trước (3 m tại 9.5534°N = điểm chạm ở y=650). Đã kiểm trực tiếp: `unproject`→`project` ở y=750 lệch 0,0 px (đúng chỗ), FABDEM/Mapterhorn không liên quan, ngưỡng "quá xa" không liên quan.
+- Đã sửa script: bỏ qua cú chạm bị giao diện che (`elementFromPoint` ≠ canvas, ghi số ca "che"), xoá cả `data-lat` khi làm sạch ô.
+- Siết thêm phía ứng dụng cho chắc: dung sai nhận diện "bầu trời" hạ 32 → 12 điểm ảnh (mặt đất thật lệch chiếu ngược 0–1 px, trời lệch hàng nghìn), nên điểm đọc luôn khớp chỗ chạm trong ≤ 12 px hoặc không có số.
+
 ## Quyết định đã chốt
 - Tọa độ không chữ hướng: luôn vĩ trước kinh sau; dấu phẩy thập phân chỉ hiểu khi phân tách bằng `;` hoặc khoảng trắng/", ".
 - Giới hạn vĩ độ lấy `VI_DO_TOI_DA` (85,05°) của hàm cao độ chung, không phải 90°, vì bản đồ và DEM không phủ cực.
