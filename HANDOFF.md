@@ -13,14 +13,12 @@ _Cập nhật: 30/11/2026_
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
-- P3 quá 3 vòng: đề xuất thêm 1 vòng tập trung (A ô đồng mức cũ, B tim sông, nhãn nút).
-- Xoá thư mục R2 cũ fabdem-v1-2 (~650 MB) + thu/ sau khi bản mới chạy tốt?
-- P4 quá 3 vòng: quyết (a) nhận + để tồn đọng, hay (b) cho thêm 1 vòng với cách đơn giản hoá (bỏ suy đoán viền núi; 3D nghiêng/phóng đại cao thì ghi chú 'đo chính xác nhất ở 2D'; sát chân trời không hiện số). GM đề xuất (b).
 - Thử bản web trên MatePad (G0.3/G0.4) ngay khi Pages chạy.
 - Tạo **secret** `ESRI_API_KEY` (cùng giá trị biến cũ); xóa biến `vars.ESRI_API_KEY` (hỏi người dùng). Workflow kiểm khóa của GM đã đổi sang secrets (commit cục bộ, push sau khi có secret).
 - Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
 
 ## Đã chốt thêm
+- 01/12 (người dùng duyệt): P4 chọn (b) → vòng 4 đơn giản hoá (bỏ suy đoán viền núi, nhắc 'Đo chính xác nhất ở 2D', điểm quá xa không hiện số). P3 thêm vòng 4 (ô đồng mức cũ không thay, tim sông, chữ nút). R2: xoá fabdem-v1-2/ + thu/ SAU khi bản fabdem-v1-2-r2 kiểm tốt (P5 làm qua Actions, chỉ chạy tay).
 - GM quyết: link có pitch 0 ghi rõ → mở 2D. Nhãn đồng mức cùng định dạng số với ô cao độ ("2 600 m").
 - 30/11: R2 sẵn sàng: bucket tianliyan-dem, r2.dev https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev, CORS, 3 GitHub Secrets (người dùng báo). P5 chạy workflow dữ liệu.
 - GM quyết định dạng số: tọa độ 4 số lẻ kiểu quốc tế (22.3031°N); cao độ số mét nguyên, ngăn nghìn bằng khoảng trắng hẹp (3 104 m); thông báo dùng dấu chấm thập phân.
