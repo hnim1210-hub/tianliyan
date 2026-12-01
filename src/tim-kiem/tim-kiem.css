@@ -111,3 +111,10 @@
 .tk-canh-bao {
   margin-top: var(--khoang-1);
 }
+/* Nút "Tìm" đứng riêng (không nằm trong nhóm nút có nền): khung nổi như ô nhập bên cạnh. */
+.tk-nut {
+  background: var(--mau-be-mat);
+  border: var(--vien-mong) solid var(--mau-vien);
+  border-radius: var(--bo-goc);
+  box-shadow: var(--bong-noi);
+}
