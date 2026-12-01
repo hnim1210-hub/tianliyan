@@ -301,3 +301,18 @@ và in cảnh báo `[Tianliyan] Không tải được …/vung-phu.json …` tro
 
 Ghi chú: bước "Kiem tra doc cong khai" trong workflow không in header CORS (chạy từ máy GitHub), còn kiểm từ container và
 trình duyệt thì có – không ảnh hưởng app.
+
+### 8.6 Sau sửa lỗi vòng 1 (lần dựng 2, thư mục `fabdem-v1-2-r2`, run 46510627006)
+
+| Mục | Lần dựng 1 | Lần dựng 2 |
+|---|---|---|
+| Ô | 6.618 (z8 25 · z9 107 · z10 382 · z11 1.314 · z12 4.790), 664 MB | **6.733** (z8 51 · z9 134 · z10 401 · z11 1.330 · z12 4.817), **675 MB** |
+| Đảo ven bờ | thiếu Bạch Long Vĩ, Thổ Chu, Nam Du; Lý Sơn, Cồn Cỏ thiếu z12 | đủ z8/z10/z12 (bảng ở sổ P5) |
+| Chỗ FABDEM thiếu dữ liệu | đặt 0 m (có thể thành hố giả) / bỏ ô | lấy Mapterhorn cùng z/x/y (1.709 ô có lấp) |
+| Chạy thử (chi_o) | ghi đè `vung-phu.json` của app | ghi vào `thu/…`, app không đọc |
+| Kiểm sau tải lên | chỉ in, không bắt lỗi | bắt buộc 200 + content-type + CORS |
+| Thời gian Actions | 26 phút | 35 phút (thêm tải ô Mapterhorn để lấp) |
+
+Kiểm lại với R2 thật (`node scripts/kiem-fabdem.mjs`): Tam Đảo, Hà Nội, Sơn Trà, Lào Cai, Bạch Long Vĩ, Thổ Chu, Fansipan
+đều tải ô FABDEM + ghi nguồn FABDEM; Bangkok không; B8 Fansipan 3.104,4 m (lệch 38,6 m) – **tất cả ĐẠT**. `npm test` 17/17.
+Chạy app ở cổng lạ (4199): console in cảnh báo `[Tianliyan] Không tải được …/vung-phu.json …`, app dùng Mapterhorn.

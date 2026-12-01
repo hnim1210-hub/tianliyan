@@ -71,6 +71,7 @@
    console in cảnh báo `[Tianliyan] Không tải được …/vung-phu.json …` khi bị chặn.
 - Thư mục phiên bản mới **`fabdem-v1-2-r2`** (ô cũ có Cache-Control 30 ngày). `fabdem-v1-2/` cũ vẫn trên R2 – xoá hay giữ: chờ GM hỏi người dùng.
 - Workflow đổi → GM cần cập nhật bản trên main cho giống nhánh.
+- 21:27 Workflow cả nước lần dựng 2 ĐẠT (run 46510627006, 6.733 ô, 675 MB). kiem-fabdem với R2 thật: tất cả ĐẠT. **ĐÃ XONG VÒNG 1.**
 
 ## Quyết định đã chốt
 - Định dạng ô giống hệt Mapterhorn: terrarium, WebP lossless, 512 px, z12 làm tròn 0,5 m, z ≤ 11 làm tròn 1 m.
