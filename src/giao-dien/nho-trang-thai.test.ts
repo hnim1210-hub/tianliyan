@@ -78,3 +78,13 @@ test('docHash: đủ phạm vi như MapLibre, hash thiếu phần là hỏng', (
 test('docDuLieuLuu: chuỗi rỗng là dữ liệu hỏng', () => {
   assert.equal(docDuLieuLuu(''), null);
 });
+
+test('locTrangThai: nhớ lớp Đường, Nhà 3D và khoảng đồng mức (chữ hoặc số hợp lệ)', () => {
+  assert.deepEqual(locTrangThai({ duong: false, khoiNha: false, khoangDongMuc: 10 }), {
+    duong: false,
+    khoiNha: false,
+    khoangDongMuc: 10,
+  });
+  assert.deepEqual(locTrangThai({ khoangDongMuc: 'tu-dong' }), { khoangDongMuc: 'tu-dong' });
+  assert.deepEqual(locTrangThai({ khoangDongMuc: 7, duong: 'co' }), {});
+});

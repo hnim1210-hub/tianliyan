@@ -35,7 +35,7 @@ src/
                           chu-de.ts (sáng/tối), nho-trang-thai.ts (nhớ trạng thái) — P2
 public/                   manifest.webmanifest, biểu tượng (PWA, P2)
 src/pwa/sw-mau.js         bản mẫu service worker; vite.config.ts điền danh sách tệp → dist/sw.js (P2)
-  tim-kiem/               (chưa có) tìm địa điểm, hiện cao độ tại điểm   — P4
+  tim-kiem/               tìm địa điểm, cao độ tại điểm, định vị        — P4
 scripts/                  đo hiệu năng, chụp ảnh, kiểm tra khóa Esri
 docs/                     tài liệu, ảnh chụp (docs/anh/)
 ```
@@ -121,7 +121,7 @@ const kq = await docCaoDo(lng, lat);
 ## 5a. Mặt đất trần FABDEM ở Việt Nam (P5, GM duyệt 30/11/2026)
 
 - Ô FABDEM (terrarium, cùng định dạng Mapterhorn) ở R2: `FABDEM.goc` trong `src/cau-hinh/nguon.ts`
-  (`…r2.dev/fabdem-v1-2/{z}/{x}/{y}.webp`, z8–z12, danh mục ô `vung-phu.json`). Phạm vi: Việt Nam + lề 0,1°, Hoàng Sa, Trường Sa.
+  (`…r2.dev/fabdem-v1-2-r2/{z}/{x}/{y}.webp`, z8–z12, danh mục ô `vung-phu.json`). Phạm vi: Việt Nam + lề 0,1°, Hoàng Sa, Trường Sa.
 - **API không đổi:** `nguonDem`, `docCaoDo`, `taoBoDocCaoDo`, `DEM.url` giữ nguyên. Việc chọn nguồn nằm trong worker của
   `maplibre-contour`, được bọc lại (`src/cao-do/chon-nguon.ts`): URL ô Mapterhorn nào có trong `vung-phu.json` thì tải
   FABDEM thay; FABDEM lỗi → Mapterhorn. Mọi người dùng ô DEM (3D, đổ bóng, đồng mức, cao độ khi chạm) tự được FABDEM.
@@ -188,8 +188,8 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
   dở sẽ giữ ngưỡng cũ). Nút đồng mức và các công tắc lớp nằm trong bảng "Lớp ▾" của thanh công cụ (P2 tích hợp). Đo độ dốc: đánh số phiên (kết quả cũ về muộn bị bỏ), đo hỏng thì giữ khoảng cũ và thử
   lại, ngưỡng trễ 25 %, không đo khi tắt đồng mức.
   (Nút tạm `src/lop/nut-tam.ts` đã xoá khi tích hợp, người dùng đồng ý 01/12/2026.)
-- Ghi chú dữ liệu (P3, `src/lop/ghi-chu.ts`): một control MapLibre ở góc phải dưới, ngay trên ghi nguồn: "Cao độ là mặt trên
-  cùng (gồm nhà, cây)…" luôn hiện; "Bản đồ không vẽ suối không có nghĩa là không có suối." hiện khi bật lớp nước. P2 được chuyển chỗ/đổi kiểu.
+- Ghi chú dữ liệu (P3, `src/lop/ghi-chu.ts`): một control MapLibre ở góc phải dưới, ngay trên ghi nguồn: "Ngoài vùng có dữ liệu mặt đất trần (FABDEM), cao độ là mặt trên
+  cùng (gồm nhà, cây)." chỉ hiện khi khung nhìn không có FABDEM; "Bản đồ không vẽ suối không có nghĩa là không có suối." hiện khi bật lớp nước. P2 được chuyển chỗ/đổi kiểu.
 - 2D: `setTerrain(null)`, `maxPitch = 0` (khóa nghiêng). 3D: terrain + `maxPitch = 85`, nghiêng/xoay bằng hai
   ngón (mặc định của MapLibre). Góc phải: nút zoom (la bàn sẵn của MapLibre đã tắt) + **mũi tên chỉ Bắc** của P2
   (`chi-bac.ts`, chữ "B", xoay theo góc xoay bản đồ, bấm để xoay về Bắc và giữ nguyên góc nghiêng).
