@@ -36,6 +36,14 @@ Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ
 ## Trạng thái
 **GM ĐÃ NGHIỆM THU (vòng 4). ĐÃ XONG DỌN** – chờ GM gộp với P2, P4, P5 (01/12/2026).
 
+### Sửa sau tích hợp (01/12/2026, trên nhánh đã gộp `claude/p2-giao-dien` 294a365)
+- Ca 2 thu-dong-muc: Hội An z13 không có nét là **đúng thực tế**: mặt đất trần FABDEM ở đây cao nhất ~6,5 m (đo lưới 12×12),
+  thấp hơn khoảng 10 m, và nét ≤ 0 m bị ẩn. Sửa phép thử: 2a Hội An chỉ kiểm không có nét ≤ 0 m + thứ tự lớp; thêm 2b Ngũ Hành
+  Sơn z13,5 (đồi sát biển, có sông): 15 nét, 0 nét ≤ 0 m.
+- Ca 6b (và ca 1 làm trễ ô): script chỉ chặn/đếm ô Mapterhorn, nay ô Việt Nam lấy từ FABDEM trên R2 (P5) → chặn cả hai nguồn,
+  chỉ đếm file ô `/{z}/{x}/{y}.webp` (không tính `vung-phu.json`).
+- Kết quả: thu-dong-muc **19/19 ĐẠT**, thu-du-phong-esri 6/6 ĐẠT, test 70/70. Không sửa mã `src/lop/`.
+
 ### Dọn sau nghiệm thu (GM đọc diff, không chấm vòng)
 | # | Việc | Đã làm | Chứng minh (`thu-dong-muc.mjs`, 18/18 ĐẠT) |
 |---|---|---|---|

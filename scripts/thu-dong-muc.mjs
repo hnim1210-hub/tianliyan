@@ -23,9 +23,13 @@ const nguong = (p) =>
 const khoangZ13 = (s) => Number(s?.match(/13\*(\d+)/)?.[1]);
 const nut = (p) => p.evaluate(() => document.querySelector('[data-id=khoangDongMuc]')?.textContent);
 
+const NGUON_DEM = /^https:\/\/(tiles\.mapterhorn\.com|pub-[0-9a-f]+\.r2\.dev)\//;
+const laODem = (url) => /\/\d+\/\d+\/\d+\.webp(\?|$)/.test(url);
+
 async function moTrang(hash, tt, chan) {
   const ctx = await b.newContext({ viewport: { width: 1000, height: 700 } });
-  if (chan) await ctx.route('https://tiles.mapterhorn.com/**', chan);
+  // Ô DEM đến từ 2 nguồn: FABDEM trên R2 (Việt Nam, P5) và Mapterhorn (còn lại); cùng dạng /{z}/{x}/{y}.webp.
+  if (chan) await ctx.route(NGUON_DEM, chan);
   const p = await ctx.newPage();
   await p.goto(GOC + hash);
   await p.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 60_000 });
@@ -64,9 +68,14 @@ const nhay = (p, z, lat, lng, extra = {}) =>
   await ctx.close();
 }
 
-// --- 2. Không vẽ đồng mức ≤ 0 m; thứ tự nước trên đồng mức
-{
-  const { ctx, p } = await moTrang('#13/15.8800/108.3700/0/0', { cheDo: '2d' });
+// --- 2. Không vẽ đồng mức ≤ 0 m; thứ tự nước trên đồng mức.
+//     Hội An z13 (mặt đất trần FABDEM): vùng phẳng, cao nhất ~6,5 m < khoảng 10 m → đúng thực tế là không có nét nào;
+//     chỉ kiểm không có nét ≤ 0 m. Ngũ Hành Sơn z13,5 (đồi sát biển, có sông): phải có nét và không có nét ≤ 0 m.
+for (const [ten, hash, canCoNet] of [
+  ['2a. Hội An z13', '#13/15.8800/108.3700/0/0', false],
+  ['2b. Ngũ Hành Sơn z13,5', '#13.5/16.0040/108.2630/0/0', true],
+]) {
+  const { ctx, p } = await moTrang(hash, { cheDo: '2d' });
   const kq = await p.evaluate(() => {
     const m = window.__tianliyan.map;
     const ds = m.queryRenderedFeatures({ layers: ['dong-muc-duong', 'dong-muc-nhan'] });
@@ -77,7 +86,7 @@ const nhay = (p, z, lat, lng, extra = {}) =>
       thuTu: ids.indexOf('dong-muc-duong') < ids.indexOf('nuoc-vung') && ids.indexOf('nuoc-duong') < ids.indexOf('nuoc-vung'),
     };
   });
-  ghi(kq.tong > 0 && kq.amHoac0 === 0 && kq.thuTu, '2. Hội An z13', `${kq.tong} nét/nhãn đồng mức, ${kq.amHoac0} cái ≤ 0 m; nước trên đồng mức và tim sông: ${kq.thuTu}`);
+  ghi((!canCoNet || kq.tong > 0) && kq.amHoac0 === 0 && kq.thuTu, ten, `${kq.tong} nét/nhãn đồng mức, ${kq.amHoac0} cái ≤ 0 m; nước trên đồng mức và tim sông: ${kq.thuTu}`);
   await ctx.close();
 }
 
@@ -109,7 +118,7 @@ const nhay = (p, z, lat, lng, extra = {}) =>
 {
   let soODem = 0;
   const { ctx, p } = await moTrang('#13/22.3031/103.7753/0/0', { cheDo: '2d' }, (r) => {
-    soODem++;
+    if (laODem(r.request().url())) soODem++;
     return r.continue().catch(() => {});
   });
   // Kéo nhẹ 3 lần quanh Fansipan: ngưỡng không đổi → không setTiles.
