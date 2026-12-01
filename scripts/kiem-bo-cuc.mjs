@@ -148,6 +148,36 @@ for (const [w, h] of KHUNG) {
     }
   }
   }
+  // Tablet trở lên (≥ 800 px): thanh công cụ đúng MỘT dòng.
+  if (w >= 800) {
+    const dong = await p.evaluate(() => new Set([...document.querySelectorAll('#thanh-cong-cu .nut, #thanh-cong-cu input')]
+      .filter((e) => e.offsetParent !== null).map((e) => Math.round(e.getBoundingClientRect().top))).size);
+    if (dong !== 1) { loiTong++; console.log(`${w}x${h}: LỖI thanh công cụ ${dong} dòng (phải 1)`); }
+  }
+  // Mở bảng "Lớp ▾" (màn nhỏ: mở "Công cụ" trước): bảng không chồng khối khác, không ra ngoài màn, nút ≥ 44 px.
+  {
+    if (coNutGon && (await p.getAttribute('[data-id=cong-cu]', 'aria-expanded')) !== 'true') await p.click('[data-id=cong-cu]');
+    await p.click('[data-id=lop]');
+    await p.waitForTimeout(400);
+    const kq = await p.evaluate(() => {
+      const khuTren = document.getElementById('khu-tren').getBoundingClientRect();
+      const bang = document.getElementById('bang-lop').getBoundingClientRect();
+      const top = Math.max(bang.top, khuTren.top), bottom = Math.min(bang.bottom, khuTren.bottom);
+      const khac = { 'cot-phai': '.maplibregl-ctrl-top-right', 'ghi-nguon': '.maplibregl-ctrl-attrib', 'thuoc': '.maplibregl-ctrl-scale', 'ma-commit': '#phien-ban', 'ghi-chu': '.ghi-chu-du-lieu' };
+      const cham = Object.entries(khac).flatMap(([k, sel]) => {
+        const e = document.querySelector(sel);
+        if (!e || e.offsetParent === null || e.hidden) return [];
+        const r = e.getBoundingClientRect();
+        const x = Math.min(r.right, bang.right) - Math.max(r.left, bang.left), y = Math.min(r.bottom, bottom) - Math.max(r.top, top);
+        return x > 0 && y > 0 ? [`bang-lop×${k}`] : [];
+      });
+      const nho = [...document.querySelectorAll('#bang-lop .nut')].map((b) => b.getBoundingClientRect()).filter((r) => r.width < 43.5 || r.height < 43.5).length;
+      return { mo: !document.getElementById('bang-lop').hidden, cham, nho, ngoai: bang.left < 0 || bang.right > innerWidth + 0.5, rong: Math.round(bang.width) };
+    });
+    const loi = (kq.mo ? 0 : 1) + kq.cham.length + kq.nho + (kq.ngoai ? 1 : 0);
+    loiTong += loi; soO++;
+    console.log(`${w}x${h} bảng Lớp mở: ${loi ? 'LỖI' : 'ok'} mở=${kq.mo} chồng=[${kq.cham}] nút<44=${kq.nho} ngoài=${kq.ngoai} rộng=${kq.rong}`);
+  }
   await p.close();
 }
 console.log(`SỐ Ô KIỂM ${soO} · TỔNG LỖI ${loiTong}`);

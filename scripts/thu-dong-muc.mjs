@@ -210,12 +210,12 @@ const nhay = (p, z, lat, lng, extra = {}) =>
   await p.waitForFunction(() => window.__tianliyan?.map.getSource('dong-muc'), null, { timeout: 120_000 });
   await p.evaluate(() => window.__tianliyan.datTrangThai({ cheDo: '3d', khoangDongMuc: 5 }));
   await p.waitForTimeout(3000);
-  await p.click('[data-id=mo-lop-p3]');
+  await p.click('[data-id=lop]');
   const docNut = () =>
     p.evaluate(() => {
       const n = document.querySelector('[data-id=khoangDongMuc]');
       const k = document.getElementById('thanh-cong-cu');
-      const hang = new Set([...k.children].filter((e) => !e.hidden).map((e) => e.offsetTop)).size;
+      const hang = new Set([...k.querySelectorAll('.nut, input')].filter((e) => e.offsetParent !== null).map((e) => e.offsetTop)).size;
       return { chu: n.textContent, aria: n.getAttribute('aria-label'), hang };
     });
   const bat = await docNut();
@@ -257,11 +257,11 @@ const nhay = (p, z, lat, lng, extra = {}) =>
   const okGan = gan.buoc < giua && gan.chu.includes(`gần hơn: ${gan.buoc} m`);
   ghi(okGan, '10a. Nút nói đúng phần gần camera (Fansipan 3D z12,9 nghiêng 70°, 1920 px)', `nút "${gan.chu}"; bước thực ở 1/3 dưới màn hình ${gan.buoc} m (${gan.so} mức)`);
 
-  const nutMo = '[data-id=mo-lop-p3]';
+  const nutMo = '[data-id=lop]';
   const trang = () =>
     p.evaluate(() => {
-      const n = document.querySelector('[data-id=mo-lop-p3]');
-      return { mo: !document.getElementById('bang-lop-p3').hidden, aria: n.getAttribute('aria-expanded'), nen: getComputedStyle(n).backgroundColor, focus: document.activeElement === n };
+      const n = document.querySelector('[data-id=lop]');
+      return { mo: !document.getElementById('bang-lop').hidden, aria: n.getAttribute('aria-expanded'), nen: getComputedStyle(n).backgroundColor, focus: document.activeElement === n };
     });
   const dau = await trang();
   await p.click(nutMo);

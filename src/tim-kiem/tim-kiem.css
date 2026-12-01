@@ -1,6 +1,5 @@
-/* LƯU Ý: các lớp dùng chung (.the .o-nhap .chu-phu .chu-loi) và token --mau-loi, --ban-do-diem-chon(-vien), --rong-o-tim-kiem,
-   --cao-ds-ket-qua do P2 định nghĩa (nhánh claude/p2-giao-dien). Phần giá trị dự phòng dưới đây (var(--x, …)) và các
-   quy tắc tk-* mang tính hình thức chỉ để chạy trên main trước khi gộp; sau khi gộp P2 thì xoá phần trùng. */
+/* Lớp dùng chung (.chu-loi, .chu-phu…) và token --mau-loi, --ban-do-diem-chon(-vien), --rong-o-tim-kiem, --cao-ds-ket-qua
+   do P2 định nghĩa (giao-dien.css, token.css); đã gộp, bỏ giá trị dự phòng. */
 /* Giao diện ô tìm kiếm + ô cao độ. Chỉ dùng token (B13), vùng chạm ≥ --nut-toi-thieu (B9). */
 .tk-hop,
 .tk-cao-do {
@@ -12,7 +11,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--khoang-1);
-  width: var(--rong-o-tim-kiem, calc(var(--rong-thanh-truot) * 4));
+  width: var(--rong-o-tim-kiem);
 }
 .tk-form {
   display: flex;
@@ -41,11 +40,8 @@
   box-shadow: var(--bong-noi);
   font-size: var(--co-chu-nho);
 }
-.chu-loi {
-  color: var(--mau-loi, var(--mau-nhan));
-}
 .tk-tin.chu-loi {
-  border: var(--vien-mong) solid var(--mau-loi, var(--mau-nhan));
+  border: var(--vien-mong) solid var(--mau-loi);
 }
 .tk-nguon {
   color: var(--mau-chu-phu);
@@ -54,7 +50,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: var(--cao-ds-ket-qua, calc(var(--nut-toi-thieu) * 5));
+  max-height: var(--cao-ds-ket-qua);
   overflow-y: auto;
   border-radius: var(--bo-goc);
   background: var(--mau-be-mat);
@@ -87,8 +83,8 @@
   width: var(--khoang-3);
   height: var(--khoang-3);
   border-radius: 50%;
-  background: var(--ban-do-diem-chon, var(--mau-nhan));
-  border: var(--khoang-1) solid var(--ban-do-diem-chon-vien, var(--mau-nhan-chu));
+  background: var(--ban-do-diem-chon);
+  border: var(--khoang-1) solid var(--ban-do-diem-chon-vien);
   box-shadow: var(--bong-noi);
   pointer-events: none;
 }
@@ -96,7 +92,7 @@
 /* Ô cao độ: hàng nhãn + nút đóng, thân bên dưới. */
 .tk-cao-do {
   width: fit-content;
-  max-width: min(100%, var(--rong-o-tim-kiem, calc(var(--rong-thanh-truot) * 4)));
+  max-width: min(100%, var(--rong-o-tim-kiem));
 }
 .tk-cao-do-dau {
   display: flex;
