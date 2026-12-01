@@ -135,7 +135,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: var(--khoang-1);
-  transition: background-color var(--thoi-gian-chuyen);
+  /* Không chuyển màu dần: chữ và nền phải đổi cùng lúc (đổi dần thì có lúc chữ tối trên nền tối). */
   -webkit-tap-highlight-color: transparent;
 }
 .nhom > .nut + .nut {

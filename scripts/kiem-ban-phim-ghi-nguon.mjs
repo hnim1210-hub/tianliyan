@@ -130,7 +130,7 @@ for (const [w, h, moSan] of [[1280, 800, true], [800, 1280, false], [375, 700, f
 // 8. Vòng focus bàn phím trên nút trong nhóm bo góc: vẽ vào trong (inset) để khung nhóm không cắt mất.
 {
   const p = await mo(1280, 800);
-  await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); // → nút 3D (nằm trong nhóm 2D|3D)
+  for (let i = 0; i < 8 && (await p.evaluate(() => document.activeElement.dataset.id)) !== '3d'; i++) await p.keyboard.press('Tab'); // → nút 3D (trong nhóm 2D|3D)
   const kq = await p.evaluate(() => ({ id: document.activeElement.dataset.id, bong: getComputedStyle(document.activeElement).boxShadow }));
   kiem(`vòng focus nút ${kq.id} trong nhóm: ${kq.bong}`, kq.id === '3d' && kq.bong.includes('inset'));
   await p.close();

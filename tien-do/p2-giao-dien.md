@@ -97,6 +97,32 @@ Thay đổi file chung (ghi để GM biết): `src/cau-hinh/nguon.ts` (chỉ đ�
 
 Kết quả: `npm test` 15/15, B13 rỗng, `kiem-bo-cuc` 80 ô 0 lỗi, `kiem-nho-trang-thai`, `kiem-ban-phim-ghi-nguon`, `kiem-pwa` tất cả đạt.
 
+## Tích hợp P3 + P4 + P5 (GM giao 01/12/2026)
+- Gộp `origin/claude/gracious-planck-xjydm0` (ecabf05) vào nhánh P2. Xung đột 4 tệp, giữ đủ cả hai phía:
+  - `trang-thai.ts`: `CheDoMau` (P2) + `KhoangDongMuc`, `duong`, `khoiNha` (P3).
+  - `token.css`: token P2 + P3 (P3 thắng `--co-chu-nhan-dong-muc` 12 px).
+  - `tao-ban-do.ts`: `ganGhiNguonFabdem` + `khoiTaoLop` + `locale`.
+  - `kiem-bo-cuc.mjs`: bản P2, thêm `.ghi-chu-du-lieu` vào danh sách kiểm.
+- **Thanh công cụ thật:** [Công cụ ▾ (màn nhỏ)] [2D|3D] [Lớp ▾] [Phóng đại độ cao] [Giao diện].
+  - "Lớp ▾" mở bảng ngay dưới thanh công cụ: 6 công tắc (Đổ bóng, Đồng mức, Nước, Vệ tinh, Đường, Nhà 3D; lưới 3×2, màn nhỏ 2×3) và nút khoảng đồng mức của P3 (chữ từ `moTaKhoangDongMuc`).
+  - Esc hoặc chạm ra ngoài thì đóng bảng.
+  - Thanh công cụ 1 dòng ở ≥ 800 px (kiem-bo-cuc có kiểm).
+  - `main.ts` thôi gọi `taoNutTamP3`. Tệp `src/lop/nut-tam.ts` không còn dùng nhưng **chưa xoá (chờ GM/người dùng đồng ý)**.
+- P4: ô tìm kiếm và ô cao độ nằm đúng khe. Nút "Tìm" thêm khung nổi. Đã bỏ giá trị dự phòng `var(--x, …)` trùng trong `tim-kiem.css`.
+- Ghi chú dữ liệu (P3, `ghi-chu.ts`):
+  - Câu "bề mặt" chỉ hiện khi khung nhìn không có ô FABDEM (theo lớp ghi nguồn FABDEM đang bật).
+  - Màn thấp: ghi chú chừa cột nút phải.
+  - Màn nhỏ: ghi chú tạm ẩn khi ghi nguồn đang mở.
+- Ghi nguồn:
+  - Cụm "·" chỉ gói từ kề bên, nên ghi nguồn FABDEM dài vẫn xuống dòng được.
+  - Khi mở, cao tối đa tới dưới cột nút phải (`--cao-cot-phai`), dài hơn thì cuộn bên trong.
+- Script P3 `thu-dong-muc.mjs`: đổi id nút sang `lop` / `bang-lop`; đếm dòng thanh công cụ theo nút hiện; chờ hiệu ứng đổi màu 300 ms.
+- **Lỗi có sẵn, không do P2** (chạy đối chứng trên nhánh gốc gracious-planck của GM cho cùng kết quả):
+  - `thu-dong-muc` ca 2: Hội An không có nét đồng mức.
+  - `thu-dong-muc` ca 6b: đếm ô DEM = 0, có lẽ vì ở Việt Nam nay dùng ô FABDEM, script P3 chỉ đếm ô Mapterhorn.
+  - `kiem-cham-3d`: chạm đồng bằng nghiêng 80–85° đọc sai chỗ.
+  - → báo GM giao P3/P4/P5.
+
 ## Quyết định đã chốt
 - **Màu bản đồ không đổi theo sáng/tối**: chỉ khung giao diện đổi; bản đồ là dữ liệu, đổi màu dễ đọc sai thế đất.
 - **Chỉ Bắc tự làm** (chữ "B", không nghiêng theo 3D cho dễ đọc) thay la bàn sẵn của MapLibre; bấm chỉ xoay về Bắc, giữ góc nghiêng.

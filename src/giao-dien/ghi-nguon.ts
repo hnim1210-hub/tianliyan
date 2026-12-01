@@ -52,7 +52,7 @@ export function giuHanhViGhiNguon(khungBanDo: HTMLElement): void {
           // Tách từ cuối của phần trước và từ đầu của phần sau ra để gói cùng dấu "·".
           let truocGoi: string | Node | null = truoc;
           if (typeof truoc === 'string') {
-            const m = truoc.match(/^([\s\S]*?)(\S*)$/)!;
+            const m = truoc.match(/^([\s\S]*?)([^ \t\n]*)$/)!; // \u00a0 (không ngắt) tính là một phần của từ
             if (m[1]) thay.push(m[1]);
             truocGoi = m[2] || null;
           }
@@ -63,7 +63,7 @@ export function giuHanhViGhiNguon(khungBanDo: HTMLElement): void {
             sauGoi = n.nextSibling;
             if (sauGoi) (sauGoi as ChildNode).remove();
           } else {
-            const m = (sau as string).match(/^(\S*)([\s\S]*)$/)!;
+            const m = (sau as string).match(/^([^ \t\n]*)([\s\S]*)$/)!;
             sauGoi = m[1] || null;
             conLai = m[2];
           }
