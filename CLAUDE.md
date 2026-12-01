@@ -136,6 +136,10 @@ hiện có. Ưu tiên hiệu quả hơn tiết kiệm chi phí. Bảng tham kh�
 - Dùng biểu đồ, hình minh hoạ, bảng/sheet khi giúp hiểu nhanh hơn chữ.
 - Người dùng làm việc trên tablet: ưu tiên kết quả xem được ngay trong app.
 - Người dùng muốn chi tiết sẽ hỏi thêm; không tự viết dài.
+- **Báo cáo tiến độ thật ngắn (tiết kiệm context và token):** mỗi lần chỉ 1–3 dòng: việc nào xong, việc nào
+  đang ở giai đoạn nào. Chỉ nói chi tiết khi cần người dùng duyệt/quyết, khi cần thông tin từ người dùng, hoặc khi
+  người dùng hỏi. Không gửi tin cho từng kết quả lẻ (từng fresher, từng tin phiên con): gom lại, báo một lần khi
+  có kết luận. Thông báo hệ thống không cần việc gì thì không cần trả lời người dùng.
 
 ## Git
 - `main` là nhánh chính. Mỗi phiên làm trên nhánh riêng.
