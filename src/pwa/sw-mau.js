@@ -19,14 +19,34 @@ const PHAM_VI = new URL(self.registration.scope);
 const TRANG_CHINH = new URL('', PHAM_VI).href;
 const URL_GIAO_DIEN = new Set(TEP_GIAO_DIEN.map((t) => new URL(t, PHAM_VI).href));
 
+/** Kiểu nội dung bắt buộc theo đuôi tệp (máy chủ trả trang lỗi HTML cho tệp JS/CSS → bỏ cài). */
+const KIEU_THEO_DUOI = [
+  [/\.m?js$/, 'javascript'],
+  [/\.css$/, 'text/css'],
+  [/\.svg$/, 'image/svg+xml'],
+  [/\.png$/, 'image/png'],
+];
+/** Hạn chờ cho mỗi tệp tải lúc cài: mạng treo thì bỏ cài (worker cũ chạy tiếp), không treo mãi. */
+const CHO_CAI_MS = 30000;
+
 self.addEventListener('install', (e) => {
   e.waitUntil(
     (async () => {
       const ban = await Promise.all(
         [...URL_GIAO_DIEN].map(async (url) => {
-          const tl = await fetch(url, { cache: 'no-cache' });
-          if (!tl.ok) throw new Error(`Không tải được ${url}: ${tl.status}`);
-          return [url, tl];
+          const huy = new AbortController();
+          const hen = setTimeout(() => huy.abort(), CHO_CAI_MS);
+          try {
+            const tl = await fetch(url, { cache: 'no-cache', signal: huy.signal });
+            if (!tl.ok) throw new Error(`Không tải được ${url}: ${tl.status}`);
+            const kieu = tl.headers.get('content-type') ?? '';
+            const canCo = KIEU_THEO_DUOI.find(([duoi]) => duoi.test(new URL(url).pathname))?.[1];
+            if (canCo && !kieu.includes(canCo)) throw new Error(`${url}: kiểu nội dung "${kieu}" không phải ${canCo}`);
+            const noiDung = await tl.arrayBuffer(); // đọc hết nội dung dưới cùng hạn chờ
+            return [url, new Response(noiDung, { status: tl.status, statusText: tl.statusText, headers: tl.headers })];
+          } finally {
+            clearTimeout(hen);
+          }
         }),
       );
       // Trang chính phải là HTML và phải trỏ tới đúng các tệp JS/CSS của bản này. Máy chủ vừa lên bản khác giữa chừng

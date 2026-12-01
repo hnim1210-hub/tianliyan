@@ -28,4 +28,46 @@ export function giuHanhViGhiNguon(khungBanDo: HTMLElement): void {
   };
   new MutationObserver(apDung).observe(a, { attributes: true, attributeFilter: ['class'] });
   apDung();
+
+  // Dấu ngăn nguồn: MapLibre nối các nguồn bằng " | ", trong một nguồn dùng " · ". Màn hẹp chữ xuống dòng → dấu ngăn nằm
+  // trơ trọi cuối dòng. Sửa: " · " gói cùng hai phần kề bên thành cụm không ngắt (.cum-nguon); " | " bọc trong span, màn hẹp đổi thành
+  // xuống dòng (mỗi nguồn một dòng) – xem .ngan-nguon trong giao-dien.css. MapLibre dựng lại nội dung khi nguồn đổi → theo dõi.
+  const trong = a.querySelector<HTMLElement>('.maplibregl-ctrl-attrib-inner');
+  if (!trong) return;
+  const sapDauNgan = () => {
+    const dsChu: Text[] = [];
+    const w = document.createTreeWalker(trong, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) dsChu.push(n as Text);
+    for (const n of dsChu) {
+      if (n.parentElement?.closest('.ngan-nguon, .cum-nguon')) continue;
+      if (n.data.includes(' · ')) {
+        // Link là inline-block (vùng chạm 44 px) nên dấu cách không ngắt chưa đủ: trình duyệt vẫn ngắt quanh link.
+        // Gói "phần trước · phần sau" vào một cụm không ngắt (cụm ngắn: tên nguồn · tên nguồn).
+        n.data = n.data.replaceAll(' · ', '\u00a0·\u00a0');
+        const cum = document.createElement('span');
+        cum.className = 'cum-nguon';
+        const truoc = n.previousSibling;
+        const sau = n.data.endsWith('·\u00a0') ? n.nextSibling : null;
+        n.before(cum);
+        cum.append(...[truoc, n, sau].filter((x): x is ChildNode => !!x));
+        continue;
+      }
+      if (n.data.includes(' | ')) {
+        const phan = n.data.split(' | ');
+        const thay: (string | Node)[] = [];
+        phan.forEach((p, i) => {
+          if (i) {
+            const ngan = document.createElement('span');
+            ngan.className = 'ngan-nguon';
+            ngan.textContent = ' | ';
+            thay.push(ngan);
+          }
+          if (p) thay.push(p);
+        });
+        n.replaceWith(...thay);
+      }
+    }
+  };
+  new MutationObserver(sapDauNgan).observe(trong, { childList: true, subtree: true, characterData: true });
+  sapDauNgan();
 }

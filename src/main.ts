@@ -26,7 +26,11 @@ $('phien-ban').textContent = `Bản ${__MA_COMMIT__}`;
 // PWA (N3): chỉ đăng ký ở bản build (bản dev không cần, tránh lưu nhầm tệp đang sửa).
 if (import.meta.env.PROD && 'serviceWorker' in navigator)
   addEventListener('load', () => {
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((loi: unknown) => {
+    navigator.serviceWorker
+      .register(`${import.meta.env.BASE_URL}sw.js`)
+      // Hỏi máy chủ có bản mới ngay mỗi lần mở trang (không chờ lịch kiểm tự động của trình duyệt).
+      .then((dk) => dk.update())
+      .catch((loi: unknown) => {
       // Không đăng ký được (trình duyệt chặn, chế độ riêng tư…): app vẫn chạy bình thường, chỉ không cài như app.
       console.warn('Không đăng ký được service worker (PWA):', loi);
     });

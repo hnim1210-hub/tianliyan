@@ -70,6 +70,7 @@
   --vien-focus: 2px;
   --bong-noi: 0 1px 3px var(--mau-bong);
   --vong-focus: 0 0 0 var(--vien-focus) var(--mau-focus);
+  --vong-focus-trong: inset 0 0 0 var(--vien-focus) var(--mau-focus); /* nút trong nhóm bo góc (overflow:hidden) */
   --mo-tat: 0.45; /* độ mờ phần tử bị khóa */
   --thoi-gian-chuyen: 150ms;
   --rong-thanh-truot: 96px;

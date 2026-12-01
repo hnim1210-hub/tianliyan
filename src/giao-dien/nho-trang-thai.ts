@@ -212,6 +212,20 @@ export function batDauNho(map: BanDo, nghiengLucMo: number | undefined): void {
   };
   theoDoi(luu);
   map.on('moveend', luu);
+
+  // Ở 2D, MapLibre ghi hash thiếu "/hướng/nghiêng" khi chúng bằng 0 → chép link ở 2D, máy khác (đang nhớ 3D) mở ra 3D.
+  // Ghi đè hash đủ 5 phần ("…/<hướng>/0") để link chép từ 2D luôn mở 2D (quy tắc "…/0/0" → 2D trong quyetDinhMo).
+  // Chờ quá 300 ms: MapLibre ghi hash có hẹn giờ 300 ms, phải ghi SAU nó. replaceState không phát hashchange.
+  let henHash: ReturnType<typeof setTimeout> | undefined;
+  const ghiHash2d = () => {
+    clearTimeout(henHash);
+    henHash = setTimeout(() => {
+      if (layTrangThai().cheDo === '2d') history.replaceState(history.state, '', `#${viTriTuBanDo(map)}`);
+    }, 350);
+  };
+  map.on('moveend', ghiHash2d);
+  theoDoi((moi, cu) => moi.cheDo !== cu.cheDo && ghiHash2d());
+  ghiHash2d();
   // Tab bị ẩn/đóng ngay sau khi kéo: lưu luôn, không chờ hẹn giờ.
   addEventListener('pagehide', () => {
     clearTimeout(hen);

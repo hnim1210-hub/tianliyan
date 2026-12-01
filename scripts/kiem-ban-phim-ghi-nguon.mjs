@@ -95,6 +95,58 @@ for (const [w, h, moSan] of [[1280, 800, true], [800, 1280, false], [375, 700, f
   await p.close();
 }
 
+// 7. Màn hẹp, ghi nguồn mở: không có "|" hiện ra; mỗi "·" cùng dòng với chữ ngay trước và ngay sau nó.
+{
+  const p = await mo(375, 700);
+  await p.waitForTimeout(1500);
+  await p.click('.maplibregl-ctrl-attrib-button'); await p.waitForTimeout(400);
+  const kq = await p.evaluate(() => {
+    const trong = document.querySelector('.maplibregl-ctrl-attrib-inner');
+    const vachHien = [...trong.querySelectorAll('.ngan-nguon')].filter((e) => e.getBoundingClientRect().height > 0).length
+      + (trong.textContent.match(/\|/g)?.length ?? 0) - trong.querySelectorAll('.ngan-nguon').length;
+    // Gom từng ký tự nhìn thấy theo thứ tự, kèm toạ độ dòng.
+    const kt = [];
+    const w = document.createTreeWalker(trong, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (n.parentElement.closest('.ngan-nguon')) continue;
+      for (let i = 0; i < n.data.length; i++) {
+        if (/\s/.test(n.data[i])) continue;
+        const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1);
+        const h = r.getClientRects()[0];
+        if (h) kt.push([n.data[i], Math.round(h.top)]);
+      }
+    }
+    const traoTroi = kt.filter(([c], i) => c === '·' && (kt[i - 1]?.[1] !== kt[i][1] || kt[i + 1]?.[1] !== kt[i][1])).length;
+    return { vachHien, traoTroi, soCham: kt.filter(([c]) => c === '·').length };
+  });
+  kiem(`375 px ghi nguồn mở: "|" hiện = ${kq.vachHien}, "·" trơ trọi đầu/cuối dòng = ${kq.traoTroi} (tổng "·" = ${kq.soCham})`, kq.vachHien === 0 && kq.traoTroi === 0 && kq.soCham > 0);
+  await p.close();
+}
+
+// 8. Vòng focus bàn phím trên nút trong nhóm bo góc: vẽ vào trong (inset) để khung nhóm không cắt mất.
+{
+  const p = await mo(1280, 800);
+  await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); // → nút 3D (nằm trong nhóm 2D|3D)
+  const kq = await p.evaluate(() => ({ id: document.activeElement.dataset.id, bong: getComputedStyle(document.activeElement).boxShadow }));
+  kiem(`vòng focus nút ${kq.id} trong nhóm: ${kq.bong}`, kq.id === '3d' && kq.bong.includes('inset'));
+  await p.close();
+}
+
+// 9. Ở 2D, hash luôn đủ 5 phần "…/<hướng>/0" → link chép từ 2D mở ra 2D ở máy khác.
+{
+  const p = await mo(1280, 800, '#12/22.3/103.77/0/45');
+  await p.click('[data-id="2d"]'); await p.waitForTimeout(1500);
+  await p.mouse.move(640, 400); await p.mouse.down(); await p.mouse.move(700, 450, { steps: 5 }); await p.mouse.up();
+  await p.waitForTimeout(1200);
+  const hash = await p.evaluate(() => location.hash);
+  const p2 = await b.newPage({ viewport: { width: 1280, height: 800 } }); // máy khác: chưa nhớ gì → mặc định 3D
+  await p2.goto(GOC + hash);
+  await p2.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 60_000 });
+  const cheDo = await p2.evaluate(() => window.__tianliyan.layTrangThai().cheDo);
+  kiem(`2D: hash ${hash} (đủ 5 phần, nghiêng 0) → máy khác mở ${cheDo}`, hash.split('/').length === 5 && hash.endsWith('/0') && cheDo === '2d');
+  await p.close(); await p2.close();
+}
+
 // 6. Gợi ý thanh trượt: 2D hiện "Chỉ dùng ở 3D" (chữ, không cần rê chuột); 3D ẩn câu đó.
 {
   const p = await mo(1280, 800);
