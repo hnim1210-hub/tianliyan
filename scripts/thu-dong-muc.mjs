@@ -265,6 +265,7 @@ const nhay = (p, z, lat, lng, extra = {}) =>
     });
   const dau = await trang();
   await p.click(nutMo);
+  await p.waitForTimeout(300); // nút đổi màu có hiệu ứng chuyển 150 ms (--thoi-gian-chuyen)
   const sauMo = await trang();
   await p.mouse.click(800, 600); // chạm vào bản đồ
   const sauCham = await trang();

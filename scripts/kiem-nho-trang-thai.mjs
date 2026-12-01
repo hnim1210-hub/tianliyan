@@ -18,6 +18,7 @@ const kiem = (ten, dat) => { console.log(`${dat ? 'ĐẠT' : 'LỖI'} ${ten}`); 
 // 1. Đặt trạng thái rồi mở lại trang KHÔNG có hash → phải về đúng chỗ, đúng chế độ, đúng lớp.
 await p.goto(GOC + '#11/11.9404/108.4583/30/60'); // Đà Lạt
 await choMo();
+await p.click('[data-id=lop]'); // công tắc lớp nằm trong bảng "Lớp ▾"
 await p.click('[data-id=doBong]'); await p.click('[data-id=nuoc]'); await p.click('[data-id=giao-dien]'); // Sáng
 await p.evaluate(() => window.__tianliyan.datTrangThai({ phongDai: 2.5 }));
 await p.waitForTimeout(1200);

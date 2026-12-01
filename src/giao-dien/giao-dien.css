@@ -471,3 +471,9 @@ body {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+/* Màn thấp (máy ngang ≤ 500 px cao): ghi chú dữ liệu (P3) chừa cột nút bên phải (zoom, chỉ Bắc, định vị) để không chồng. */
+@media (max-height: 31.25em) {
+  .maplibregl-ctrl-bottom-right > .maplibregl-ctrl.ghi-chu-du-lieu {
+    margin-right: var(--le-phai-khu-tren);
+  }
+}

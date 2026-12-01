@@ -30,10 +30,10 @@ const keo = async (p, w, h) => { // kéo bản đồ bằng chuột (MapLibre t�
   // 2. Vòng focus: bấm chuột/chạm → không có vòng; dùng Tab → có vòng.
   const vong = (sel) => p.evaluate((s) => { const cs = getComputedStyle(document.querySelector(s)); return cs.boxShadow !== 'none' || (cs.outlineStyle !== 'none' && cs.outlineWidth !== '0px'); }, sel);
   const ketQua = {};
-  for (const sel of ['[data-id=doBong]', '.maplibregl-ctrl-zoom-in', '.maplibregl-ctrl-attrib-button', '[data-id=chi-bac]']) {
+  for (const sel of ['[data-id=lop]', '.maplibregl-ctrl-zoom-in', '.maplibregl-ctrl-attrib-button', '[data-id=chi-bac]']) {
     await p.click(sel); await p.waitForTimeout(200);
     ketQua[sel] = await vong(sel);
-    if (sel === '[data-id=doBong]') await p.click(sel); // trả lại như cũ
+    if (sel === '[data-id=lop]') await p.click(sel); // đóng lại bảng lớp
     if (sel === '.maplibregl-ctrl-attrib-button') await p.click(sel);
   }
   kiem(`bấm chuột/chạm: không hiện vòng focus ${JSON.stringify(ketQua)}`, Object.values(ketQua).every((x) => !x));
@@ -59,8 +59,8 @@ const keo = async (p, w, h) => { // kéo bản đồ bằng chuột (MapLibre t�
   }
   console.log('  thứ tự Tab:', ds.join(' → '));
   const vt = (x) => ds.findIndex((t) => t.includes(x));
-  kiem('thứ tự Tab: 2D/3D → lớp → phóng đại → giao diện → bản đồ → phóng to/thu nhỏ → chỉ Bắc → ghi nguồn; BODY chỉ sau phần tử cuối',
-    vt('2d') === 0 && vt('2d') < vt('doBong') && vt('doBong') < vt('phong-dai') && vt('phong-dai') < vt('giao-dien') &&
+  kiem('thứ tự Tab: 2D/3D → nút Lớp → phóng đại → giao diện → bản đồ → phóng to/thu nhỏ → chỉ Bắc → ghi nguồn; BODY chỉ sau phần tử cuối',
+    vt('2d') === 0 && vt('2d') < vt('lop') && vt('lop') < vt('phong-dai') && vt('phong-dai') < vt('giao-dien') &&
     vt('giao-dien') < vt('maplibregl-canvas') && vt('maplibregl-canvas') < vt('maplibregl-ctrl-zoom-in') &&
     vt('maplibregl-ctrl-zoom-in') < vt('chi-bac') && vt('chi-bac') < vt('maplibregl-ctrl-attrib-button'));
   await p.close();

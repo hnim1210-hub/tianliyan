@@ -42,14 +42,39 @@ export function giuHanhViGhiNguon(khungBanDo: HTMLElement): void {
       if (n.parentElement?.closest('.ngan-nguon, .cum-nguon')) continue;
       if (n.data.includes(' · ')) {
         // Link là inline-block (vùng chạm 44 px) nên dấu cách không ngắt chưa đủ: trình duyệt vẫn ngắt quanh link.
-        // Gói "phần trước · phần sau" vào một cụm không ngắt (cụm ngắn: tên nguồn · tên nguồn).
-        n.data = n.data.replaceAll(' · ', '\u00a0·\u00a0');
-        const cum = document.createElement('span');
-        cum.className = 'cum-nguon';
-        const truoc = n.previousSibling;
-        const sau = n.data.endsWith('·\u00a0') ? n.nextSibling : null;
-        n.before(cum);
-        cum.append(...[truoc, n, sau].filter((x): x is ChildNode => !!x));
+        // Gói "từ/link ngay trước · từ/link ngay sau" vào một cụm không ngắt; phần chữ dài còn lại vẫn xuống dòng bình thường.
+        const phan = n.data.split(' · ');
+        const thay: (string | Node)[] = [];
+        let truoc: string | Node | null = phan[0] === '' ? n.previousSibling : phan[0];
+        if (phan[0] === '' && truoc) (truoc as ChildNode).remove();
+        for (let i = 1; i < phan.length; i++) {
+          // Tách từ cuối của phần trước và từ đầu của phần sau ra để gói cùng dấu "·".
+          let truocGoi: string | Node | null = truoc;
+          if (typeof truoc === 'string') {
+            const m = truoc.match(/^([\s\S]*?)(\S*)$/)!;
+            if (m[1]) thay.push(m[1]);
+            truocGoi = m[2] || null;
+          }
+          let sau: string | Node | null = phan[i];
+          let sauGoi: string | Node | null = null;
+          let conLai = '';
+          if (sau === '' && i === phan.length - 1) {
+            sauGoi = n.nextSibling;
+            if (sauGoi) (sauGoi as ChildNode).remove();
+          } else {
+            const m = (sau as string).match(/^(\S*)([\s\S]*)$/)!;
+            sauGoi = m[1] || null;
+            conLai = m[2];
+          }
+          const cum = document.createElement('span');
+          cum.className = 'cum-nguon';
+          cum.append(...[truocGoi, '\u00a0·\u00a0', sauGoi].filter((x): x is string | Node => !!x));
+          thay.push(cum);
+          truoc = conLai;
+          sau = null;
+        }
+        if (truoc) thay.push(truoc);
+        n.replaceWith(...thay);
         continue;
       }
       if (n.data.includes(' | ')) {
