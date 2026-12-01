@@ -72,6 +72,7 @@
 - Thư mục phiên bản mới **`fabdem-v1-2-r2`** (ô cũ có Cache-Control 30 ngày). `fabdem-v1-2/` cũ vẫn trên R2 – xoá hay giữ: chờ GM hỏi người dùng.
 - Workflow đổi → GM cần cập nhật bản trên main cho giống nhánh.
 - 21:27 Workflow cả nước lần dựng 2 ĐẠT (run 46510627006, 6.733 ô, 675 MB). kiem-fabdem với R2 thật: tất cả ĐẠT. **ĐÃ XONG VÒNG 1.**
+- 01/12 Người dùng đồng ý xoá `fabdem-v1-2/` và `thu/` trên R2 (qua GM). Bước 1 – kiểm bản mới `fabdem-v1-2-r2` qua r2.dev: vung-phu.json, LICENSE.txt, ô z12 Bạch Long Vĩ 12/3273/1814, Thổ Chu 12/3225/1941, Nam Du 12/3235/1937, Lý Sơn 12/3289/1870, Cồn Cỏ 12/3269/1849, Hà Nội 12/3252/1803, Fansipan 12/3228/1787 → tất cả 200, đúng content-type, ACAO đúng. App nhánh đọc `fabdem-v1-2-r2` (kiem-fabdem ĐẠT). Bước 2 – workflow `xoa-du-lieu-r2.yml` (chạy tay, gõ tên 2 lần, chỉ `fabdem-v1-2`/`thu`, chặn thư mục app đang dùng, kiểm bản mới 200 trước khi xoá, mặc định chạy khô). Chờ GM đưa lên main.
 
 ## Quyết định đã chốt
 - Định dạng ô giống hệt Mapterhorn: terrarium, WebP lossless, 512 px, z12 làm tròn 0,5 m, z ≤ 11 làm tròn 1 m.
