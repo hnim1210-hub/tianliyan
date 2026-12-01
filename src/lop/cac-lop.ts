@@ -300,12 +300,14 @@ export function taoLopDongMuc(): [LayerSpecification, LayerSpecification] {
   ];
 }
 
-/** Thuộc tính paint đổi theo ảnh vệ tinh: bật ảnh thì làm nhạt đổ bóng, nước; đồng mức đổi sang màu sáng. */
+/**
+ * Thuộc tính paint đổi theo ảnh vệ tinh: bật ảnh thì làm nhạt đổ bóng; đồng mức đổi sang màu sáng.
+ * Vùng nước KHÔNG làm nhạt: phải che hẳn tim sông nằm dưới (sông rộng không còn vạch giữa).
+ */
 export function paintTheoAnh(veTinh: boolean): [IdLop, keyof AllPaintProperties, string | number][] {
   const a = (thuong: `--${string}`, anh: `--${string}`) => (veTinh ? anh : thuong);
   return [
     ['do-bong', 'hillshade-exaggeration', docTokenSo(a('--ban-do-do-bong-dam', '--ban-do-do-bong-dam-anh'))],
-    ['nuoc-vung', 'fill-opacity', docTokenSo(a('--ban-do-do-mo-nuoc-vung', '--ban-do-do-mo-nuoc-vung-anh'))],
     ['dong-muc-duong', 'line-color', docToken(a('--ban-do-dong-muc', '--ban-do-dong-muc-anh'))],
     ['dong-muc-duong', 'line-opacity', docTokenSo(a('--ban-do-do-mo-dong-muc', '--ban-do-do-mo-dong-muc-anh'))],
     ['dong-muc-nhan', 'text-color', docToken(a('--ban-do-dong-muc', '--ban-do-dong-muc-anh'))],

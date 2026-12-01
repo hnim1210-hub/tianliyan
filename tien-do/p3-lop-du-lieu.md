@@ -34,7 +34,19 @@
 Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" và nhắn GM (send_message, session_id "@parent").
 
 ## Trạng thái
-**ĐÃ XONG VÒNG 2 – chờ GM chấm lại** (30/11/2026).
+**ĐÃ XONG VÒNG 4 – chờ GM chấm** (01/12/2026).
+
+### Sửa lỗi vòng 3 (GM chấm trên 29a6525; người dùng duyệt thêm vòng 4, 3 việc)
+Script chứng minh: `node scripts/thu-dong-muc.mjs` thêm mục 7, 8, 9 → **14/14 ĐẠT** trên bản mới. Đối chứng trên bản cũ 29a6525:
+mục 7 KHÔNG ĐẠT đúng chỗ GM thấy (Fansipan lần 2: nút 50 m, thực vẽ 10 m), 8a KHÔNG ĐẠT, 9 không chạy được (chưa có nút gộp).
+
+| # | Lỗi | Nguyên nhân thật / cách sửa | Chứng minh |
+|---|---|---|---|
+| 1 | Nét đang vẽ không khớp nút sau khi đổi chỗ | **Nguyên nhân (đọc mã MapLibre 6.18):** `setTiles()` → `reload(true)`; ô nào đang ở trạng thái `loading` (đang sinh theo ngưỡng cũ) thì MapLibre chỉ đặt `reloadPromise`; khi ô tải xong, lần "tải lại" gửi lệnh `RT` = xử lý lại **dữ liệu ô cũ đã nhận** (`reloadTile` dùng `workerTile.vectorTile` có sẵn), không xin ô mới → ô giữ ngưỡng cũ mãi. Quay lại Fansipan: ô được xin ngay với ngưỡng Hội An (phẳng) trước khi đo xong độ dốc → dính 10 m. **Sửa:** đổi ngưỡng thì gỡ hẳn nguồn + 2 lớp đồng mức rồi thêm lại (mọi ô cũ bị huỷ). Thêm: điểm đo có cao độ ≤ 0 m (biển) tính dốc 0 → Hội An z12 không còn báo 100 m | Mục 7: chuỗi Fansipan → Hội An → Fansipan → Hà Nội → Đà Lạt, đo **bước thực** bằng queryRenderedFeatures (khoảng nhỏ nhất giữa các mức): 50/5/50/5/5 m, đúng bằng số trên nút |
+| 2 | Tim sông lộ qua vùng nước mờ | MapLibre không "khoét" được phần tim nằm trong vùng sông, và dữ liệu OSM không cho biết sông nào có vùng. Cách gọn, không làm mất sông nhỏ: **vùng nước vẽ đặc** (độ mờ 1) ở cả bản đồ và vệ tinh; tim sông nằm dưới nên bị che hẳn; sông/suối chỉ có dạng đường vẫn hiện. Bỏ token `--ban-do-do-mo-nuoc-vung-anh` (làm nhạt nước khi bật vệ tinh vốn do tôi tự thêm, lệnh giao chỉ yêu cầu làm nhạt đổ bóng/đồng mức) | Mục 8a/8b + ảnh Long Biên z15 và Thu Bồn khi bật vệ tinh: không còn vạch giữa sông, Đà Lạt vẫn 61 nét suối |
+| 3 | Chữ nút đồng mức | Bỏ "Cao đều" và "→". Nút: "Đồng mức 50 m (tự động)", "Đồng mức 5 m", "Đồng mức 50 m (chọn 5 m, núi dốc)" / "(… nhìn xa)", "Đồng mức 5 m (đang tắt)", "Đồng mức tự động (phóng to để thấy)". aria-label đủ khoảng đang vẽ + lý do. **Thanh công cụ 1 dòng ở 800 px:** nút sẵn có đã chiếm 688/728 px nên 3 nút tạm P3 (Đường, Nhà 3D, đồng mức) gộp vào một nút "Lớp ▾" mở bảng nhỏ ngay dưới (đóng bằng nút hoặc Esc) | Mục 9: 800 px 1 dòng; 1024, 1280 px cũng 1 dòng |
+
+Kiểm chung: build sạch, test 18/18, kiem-bo-cuc 0 lỗi, grep B13 rỗng, thu-du-phong-esri 6/6, dùng được 11,0 s (3 lần, như cũ), 10 ảnh docs/anh/ chụp lại.
 
 ### Sửa lỗi vòng 2 (GM chấm trên 062ca9e)
 Script chứng minh: `node scripts/thu-dong-muc.mjs` (6/6 ĐẠT trên bản mới; **đối chứng trên bản cũ 062ca9e: 1, 2, 5, 6a, 6b KHÔNG ĐẠT**,
@@ -121,6 +133,8 @@ Kiểm chung: build sạch, test 18/18, kiem-bo-cuc 0 lỗi, grep B13 rỗng, d�
 - Container không có khóa Esri → ảnh chụp dùng EOX (tối đa z15, mờ ở Hà Nội z16). Bản Pages có khóa sẽ dùng Esri.
 
 ## Bài học
+- `setTiles()` của MapLibre không đảm bảo thay ô đang tải dở (ô xử lý lại dữ liệu cũ) → đổi tham số sinh ô thì gỡ và thêm lại nguồn.
+- Kiểm "nét khớp nút" phải đo **thứ đang vẽ** (queryRenderedFeatures), không chỉ đọc cấu hình (URL).
 - Bài thử phải chạy **đối chứng trên bản cũ** để chắc nó bắt được lỗi: lần đầu bài thử race đạt cả trên bản cũ vì tính sai hàng ô (y) cần làm trễ.
 - Phép đo bất đồng bộ phải có số phiên; kết quả "không đo được" không được mặc định thành 0.
 - Bảng khoảng đồng mức chỉ theo zoom không đủ: núi dốc và đồng bằng cần khoảng khác nhau ở cùng zoom → tính theo độ dốc thực.

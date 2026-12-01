@@ -5,6 +5,7 @@
 //  3. Bật/tắt vệ tinh không làm đổi khoảng cao đều (Fansipan 3D ×3).
 //  5. Nhãn đồng mức ở 3D nằm ngang theo màn hình (không lộn ngược); ở 2D chạy theo đường.
 //  6. Tắt đồng mức thì không đọc ô DEM để đo độ dốc; kéo nhẹ không làm tải lại đồng mức (ngưỡng trễ).
+//  7–9 (vòng 4): nét đang vẽ khớp nút qua chuỗi 5 nơi; không còn tim sông giữa sông rộng; chữ nút + 1 dòng ở 800 px.
 import { GOC, batMayChu, choBanDoXong, moTrinhDuyet } from './chung.mjs';
 
 const tat = await batMayChu();
@@ -136,6 +137,98 @@ const nhay = (p, z, lat, lng, extra = {}) =>
     '6b. Tắt đồng mức rồi nhảy Đà Lạt',
     `ô DEM tải khi tắt: ${khiTat}; ngưỡng giữ nguyên: ${nguongKhiTat === dau}; bật lại thì đo (ô DEM: ${soODem}), z13 = ${khoangZ13(await nguong(p))} m`,
   );
+  await ctx.close();
+}
+
+// --- 7. (vòng 4) Nét ĐANG VẼ khớp nút qua chuỗi Fansipan → Hội An → Fansipan → Hà Nội → Đà Lạt.
+//     Đo bước thực tế: khoảng nhỏ nhất giữa các mức `ele` đang hiện (queryRenderedFeatures), không đọc URL.
+{
+  const { ctx, p } = await moTrang('#13.5/22.3031/103.7753/0/0', { cheDo: '2d' });
+  const buocThuc = () =>
+    p.evaluate(() => {
+      const ele = [...new Set(window.__tianliyan.map.queryRenderedFeatures({ layers: ['dong-muc-duong'] }).map((f) => f.properties.ele))].sort((a, b) => a - b);
+      let buoc = Infinity;
+      for (let i = 1; i < ele.length; i++) buoc = Math.min(buoc, ele[i] - ele[i - 1]);
+      return { so: ele.length, buoc };
+    });
+  const CHUOI = [
+    ['Fansipan', 13.5, 22.3031, 103.7753],
+    ['Hội An', 14, 15.88, 108.37],
+    ['Fansipan', 13.5, 22.3031, 103.7753],
+    ['Hà Nội', 14, 21.0285, 105.8542],
+    ['Đà Lạt', 14, 11.9404, 108.443],
+  ];
+  for (const [ten, z, lat, lng] of CHUOI) {
+    await nhay(p, z, lat, lng);
+    await p.waitForTimeout(2500);
+    await choBanDoXong(p, 180_000);
+    await p.waitForTimeout(1500);
+    const { so, buoc } = await buocThuc();
+    const chu = await nut(p);
+    const tuNut = Number(chu.match(/(\d+) m/)[1]);
+    // Ít hơn 3 mức (vùng phẳng) thì không đủ để đo bước: chỉ yêu cầu bước là bội của số trên nút.
+    const ok = so >= 3 ? buoc === tuNut : so < 2 || buoc % tuNut === 0;
+    ghi(ok, `7. Nét đang vẽ khớp nút – ${ten} z${z}`, `nút "${chu}", ${so} mức, bước thực ${so >= 2 ? buoc : '–'} m`);
+  }
+  await ctx.close();
+}
+
+// --- 8. (vòng 4) Không còn tim sông giữa sông rộng (cả vệ tinh); sông/suối chỉ có dạng đường vẫn hiện.
+{
+  const { ctx, p } = await moTrang('#15/21.0430/105.8600/0/0', { cheDo: '2d' });
+  const kiem = () =>
+    p.evaluate(() => {
+      const m = window.__tianliyan.map;
+      const ids = m.getStyle().layers.map((l) => l.id);
+      return {
+        doMo: m.getPaintProperty('nuoc-vung', 'fill-opacity'),
+        timDuoiVung: ids.indexOf('nuoc-duong') < ids.indexOf('nuoc-vung'),
+      };
+    });
+  const thuong = await kiem();
+  await p.evaluate(() => window.__tianliyan.datTrangThai({ veTinh: true }));
+  await p.waitForTimeout(2000);
+  const veTinh = await kiem();
+  ghi(
+    thuong.doMo === 1 && veTinh.doMo === 1 && thuong.timDuoiVung,
+    '8a. Vùng nước đặc, tim sông nằm dưới (Long Biên z15)',
+    `độ đặc vùng nước: bản đồ ${thuong.doMo}, vệ tinh ${veTinh.doMo}; tim sông dưới vùng nước: ${thuong.timDuoiVung}`,
+  );
+  await nhay(p, 14, 11.9404, 108.443); // Đà Lạt: nhiều suối chỉ có dạng đường
+  await p.waitForTimeout(2000);
+  await choBanDoXong(p, 180_000);
+  const suoi = await p.evaluate(() => window.__tianliyan.map.queryRenderedFeatures({ layers: ['nuoc-duong'] }).length);
+  ghi(suoi > 0, '8b. Sông suối chỉ có dạng đường vẫn hiện (Đà Lạt z14, vệ tinh bật)', `${suoi} nét nước dạng đường đang hiện`);
+  await ctx.close();
+}
+
+// --- 9. (vòng 4) Chữ nút đồng mức; thanh công cụ 1 dòng ở 800 px.
+{
+  const ctx = await b.newContext({ viewport: { width: 800, height: 1280 } });
+  const p = await ctx.newPage();
+  await p.goto(GOC + '#13.5/22.3031/103.7753/0/45');
+  await p.waitForFunction(() => window.__tianliyan?.map.getSource('dong-muc'), null, { timeout: 120_000 });
+  await p.evaluate(() => window.__tianliyan.datTrangThai({ cheDo: '3d', khoangDongMuc: 5 }));
+  await p.waitForTimeout(3000);
+  await p.click('[data-id=mo-lop-p3]');
+  const docNut = () =>
+    p.evaluate(() => {
+      const n = document.querySelector('[data-id=khoangDongMuc]');
+      const k = document.getElementById('thanh-cong-cu');
+      const hang = new Set([...k.children].filter((e) => !e.hidden).map((e) => e.offsetTop)).size;
+      return { chu: n.textContent, aria: n.getAttribute('aria-label'), hang };
+    });
+  const bat = await docNut();
+  await p.evaluate(() => window.__tianliyan.datTrangThai({ dongMuc: false }));
+  await p.waitForTimeout(500);
+  const tat_ = await docNut();
+  const ok =
+    bat.hang === 1 &&
+    !/Cao đều|→/.test(bat.chu + tat_.chu) &&
+    /50 m/.test(bat.chu) && /núi dốc/.test(bat.chu) &&
+    /5 m/.test(bat.aria) && /50 m/.test(bat.aria) && /núi dốc/.test(bat.aria) &&
+    !/đang vẽ/.test(tat_.chu + tat_.aria) && /tắt/.test(tat_.chu);
+  ghi(ok, '9. Chữ nút + thanh công cụ ở 800 px', `số dòng ${bat.hang}; bật: "${bat.chu}" | aria: "${bat.aria}"; tắt: "${tat_.chu}"`);
   await ctx.close();
 }
 

@@ -37,7 +37,8 @@
   --ban-do-net-suoi: 1.4px;
   --ban-do-net-kenh: 1.2px;
   --ban-do-net-muong: 0.8px;
-  --ban-do-do-mo-nuoc-vung: 0.85;
+  /* Vùng nước vẽ đặc (cả khi bật vệ tinh): che hẳn tim sông và đồng mức nằm dưới (lỗi vòng 3). */
+  --ban-do-do-mo-nuoc-vung: 1;
   /* Sông suối theo mùa (intermittent): mờ hơn. */
   --ban-do-do-mo-nuoc-theo-mua: 0.55;
   /* Đồng mức */
@@ -51,9 +52,8 @@
   /* Góc cong tối đa của nhãn chạy theo đường (đồng mức, tên đường). */
   --ban-do-goc-cong-nhan-toi-da: 45deg;
   --ban-do-do-bong-dam: 0.45;
-  /* Khi bật ảnh vệ tinh: làm nhạt đổ bóng, nước; đồng mức đổi màu sáng để không bệt ảnh. */
+  /* Khi bật ảnh vệ tinh: làm nhạt đổ bóng; đồng mức đổi màu sáng để không bệt ảnh. */
   --ban-do-do-bong-dam-anh: 0.12;
-  --ban-do-do-mo-nuoc-vung-anh: 0.35;
   --ban-do-do-mo-dong-muc-anh: 0.45;
   --ban-do-dong-muc-anh: #f6e7c8;
   --ban-do-dong-muc-nhan-vien-anh: #2b2118;

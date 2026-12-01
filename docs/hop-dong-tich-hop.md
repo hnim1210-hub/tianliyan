@@ -77,7 +77,7 @@ lấy ô từ bộ đệm này.
 | 11 | `dong-muc-nhan` | `dong-muc` | `dongMuc` |
 
 Đường nằm **dưới** nước và đồng mức để không che hai lớp này; riêng **cầu** (`duong-cau`) nằm trên nước. Vùng nước nằm
-**trên** đường đồng mức và tim sông (P3 vòng 2): mặt nước phẳng nên đồng mức cắt ngang sông/đầm là nhiễu DEM; tim sông
+**trên** đường đồng mức và tim sông, vẽ **đặc** cả khi bật vệ tinh (P3 vòng 2, 4): mặt nước phẳng nên đồng mức cắt ngang sông/đầm là nhiễu DEM; tim sông
 rộng bị vùng sông che, suối nhỏ không có vùng vẫn hiện. Đồng mức ≤ 0 m không vẽ (nhiễu ở cửa sông, bờ biển). Nhãn đồng
 mức: 3D nằm ngang theo màn hình (`text-rotation-alignment: viewport`, không lộn ngược), 2D chạy dọc theo đường. Đoạn đường và
 sông suối đi ngầm (`brunnel = tunnel`) vẽ mờ. Lớp của P3 (`duong`, `duong-ten`, `khoi-nha`,
@@ -158,7 +158,9 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
   **đang vẽ ở tâm bản đồ**; `theoDoiDongMuc(f)` báo khi khoảng có thể đã đổi. Khoảng thật = lớn nhất của (lựa chọn, mức tự
   động theo zoom nếu chọn tay dày hơn 2 lần mức này, mức theo **độ dốc** khung nhìn để hai đường cách nhau ≥
   `--ban-do-cach-dong-muc-toi-thieu`). Câu cho người dùng: `moTaKhoangDongMuc(map)`, ví dụ "Cao đều: 5 m → đang vẽ 50 m
-  (núi dốc, 5 m sẽ dính thành mảng)". Đo độ dốc: đánh số phiên (kết quả cũ về muộn bị bỏ), đo hỏng thì giữ khoảng cũ và thử
+  (núi dốc, 5 m sẽ dính thành mảng)" (vòng 4: hàm trả `{ chu, troNang }`, ví dụ chu "Đồng mức 50 m (chọn 5 m, núi dốc)",
+  troNang là câu đầy đủ cho aria-label). Đổi ngưỡng = **gỡ và thêm lại nguồn `dong-muc`** (không dùng `setTiles`: ô đang tải
+  dở sẽ giữ ngưỡng cũ). Nút tạm P3 gộp trong một nút "Lớp ▾" mở bảng nhỏ dưới thanh công cụ. Đo độ dốc: đánh số phiên (kết quả cũ về muộn bị bỏ), đo hỏng thì giữ khoảng cũ và thử
   lại, ngưỡng trễ 25 %, không đo khi tắt đồng mức. Nút tạm của P3 ở `src/lop/nut-tam.ts` (gọi trong
   `main.ts`): P2 thay thì bỏ dòng gọi và file đó.
 - Ghi chú dữ liệu (P3, `src/lop/ghi-chu.ts`): một control MapLibre ở góc phải dưới, ngay trên ghi nguồn: "Cao độ là mặt trên

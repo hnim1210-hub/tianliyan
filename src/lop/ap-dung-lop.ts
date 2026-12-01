@@ -35,18 +35,26 @@ export function khoangDangVe(map: BanDo): number | null {
 }
 
 /**
- * Câu mô tả khoảng cao đều cho người dùng (dùng cho nút; P2 dùng lại được). Ví dụ:
- * "Cao đều: tự động → đang vẽ 50 m", "Cao đều: 5 m → đang vẽ 50 m (núi dốc, 5 m sẽ dính thành mảng)".
+ * Câu mô tả khoảng đồng mức cho người dùng (nút; P2 dùng lại được): `chu` ngắn để hiện trên nút, `troNang` đủ ý
+ * (khoảng đang vẽ + lý do) cho aria-label. Ví dụ chu: "Đồng mức 50 m (tự động)", "Đồng mức 50 m (chọn 5 m, núi dốc)",
+ * "Đồng mức 5 m (đang tắt)".
  */
-export function moTaKhoangDongMuc(map: BanDo): string {
-  const chon = layTrangThai().khoangDongMuc;
-  const dangVe = khoangDangVe(map);
+export function moTaKhoangDongMuc(map: BanDo): { chu: string; troNang: string } {
+  const t = layTrangThai();
+  const chon = t.khoangDongMuc;
   const tenChon = chon === 'tu-dong' ? 'tự động' : `${chon} m`;
-  if (dangVe === null) return `Cao đều: ${tenChon} → chưa vẽ (phóng to để thấy)`;
-  if (chon === 'tu-dong') return `Cao đều: tự động → đang vẽ ${dangVe} m`;
-  if (dangVe === chon) return `Cao đều: ${chon} m`;
-  const doXa = (khoangHieuLuc(chon, map.getZoom(), null) ?? 0) > chon;
-  return `Cao đều: ${chon} m → đang vẽ ${dangVe} m (${doXa ? 'đang nhìn xa' : 'núi dốc'}, ${chon} m sẽ dính thành mảng)`;
+  if (!t.dongMuc) return { chu: `Đồng mức ${tenChon} (đang tắt)`, troNang: `Đồng mức đang tắt. Khoảng đã chọn: ${tenChon}. Bấm để đổi khoảng.` };
+  const dangVe = khoangDangVe(map);
+  if (dangVe === null)
+    return { chu: `Đồng mức ${tenChon} (phóng to để thấy)`, troNang: `Đồng mức ${tenChon}: bản đồ đang quá xa nên chưa vẽ, phóng to để thấy. Bấm để đổi khoảng.` };
+  if (chon === 'tu-dong')
+    return { chu: `Đồng mức ${dangVe} m (tự động)`, troNang: `Đồng mức tự động, đang vẽ mỗi ${dangVe} m. Bấm để đổi khoảng.` };
+  if (dangVe === chon) return { chu: `Đồng mức ${chon} m`, troNang: `Đồng mức mỗi ${chon} m. Bấm để đổi khoảng.` };
+  const lyDo = (khoangHieuLuc(chon, map.getZoom(), null) ?? 0) > chon ? 'nhìn xa' : 'núi dốc';
+  return {
+    chu: `Đồng mức ${dangVe} m (chọn ${chon} m, ${lyDo})`,
+    troNang: `Đã chọn đồng mức mỗi ${chon} m nhưng đang vẽ mỗi ${dangVe} m vì ${lyDo === 'núi dốc' ? 'núi dốc' : 'bản đồ đang nhìn xa'}: vẽ ${chon} m các đường sẽ dính thành mảng. Bấm để đổi khoảng.`,
+  };
 }
 
 /** Nghe khi khoảng đồng mức có thể đã đổi (đo lại độ dốc, đổi lựa chọn); trả hàm huỷ. */
@@ -88,11 +96,16 @@ export function apDungLop(map: BanDo, moi: TrangThai, cu: TrangThai | null): voi
     map.setLayoutProperty('dong-muc-nhan', 'text-rotation-alignment', moi.cheDo === '3d' ? 'viewport' : 'map');
 }
 
-/** Cập nhật URL ô đồng mức theo lựa chọn + độ dốc hiện tại; chỉ tải lại khi ngưỡng thật sự đổi. */
+/**
+ * Cập nhật ngưỡng đồng mức theo lựa chọn + độ dốc hiện tại; chỉ làm khi ngưỡng thật sự đổi.
+ * KHÔNG dùng `setTiles()`: nếu một ô đang tải dở (với ngưỡng cũ), MapLibre chỉ hẹn "tải lại" và khi đó xử lý lại
+ * dữ liệu ô cũ đã nhận (lệnh RT) chứ không xin ô mới → ô giữ ngưỡng cũ mãi (lỗi vòng 3: nút 50 m, vẽ 10 m).
+ * Gỡ nguồn rồi thêm lại thì mọi ô cũ bị huỷ, ô mới chắc chắn sinh theo ngưỡng mới.
+ */
 function datNguongDongMuc(map: BanDo) {
   const nguon = map.getSource<VectorTileSource>(ID_NGUON.dongMuc);
   const url = urlDongMuc(layTrangThai().khoangDongMuc, diaHinhHienTai);
-  if (nguon && nguon.tiles?.[0] !== url) nguon.setTiles([url]);
+  if (nguon && nguon.tiles?.[0] !== url) themDongMuc(map);
   for (const f of dsNgheDongMuc) f();
 }
 
@@ -139,7 +152,12 @@ async function doDiaHinh(map: BanDo): Promise<DiaHinhKhungNhin | null> {
       const lat = tam.lat + (((j + 0.5) / SO_DIEM_DO_DOC - 0.5) * cao * mpp) / 110_574;
       viec.push(
         Promise.all([docCaoDo(lng, lat), docCaoDo(lng + dLng, lat), docCaoDo(lng, lat + dLat)]).then(([a, x, y]) =>
-          a && x && y ? Math.hypot(x.caoDo - a.caoDo, y.caoDo - a.caoDo) / BUOC_DO_DOC_M : NaN,
+          !a || !x || !y
+            ? NaN
+            : // Có điểm ở mặt nước biển (≤ 0 m): mặt nước phẳng, không tính dốc (đáy biển/nhiễu ven bờ làm vống độ dốc).
+              Math.min(a.caoDo, x.caoDo, y.caoDo) <= 0
+              ? 0
+              : Math.hypot(x.caoDo - a.caoDo, y.caoDo - a.caoDo) / BUOC_DO_DOC_M,
         ).catch(() => NaN),
       );
     }
@@ -185,8 +203,10 @@ function khiDiaHinhDaTai(map: BanDo, f: () => void) {
   map.on('idle', chay);
 }
 
+/** Thêm (hoặc thay hẳn) nguồn + 2 lớp đồng mức theo ngưỡng hiện tại. */
 function themDongMuc(map: BanDo) {
-  if (map.getSource(ID_NGUON.dongMuc)) return;
+  for (const id of ['dong-muc-nhan', 'dong-muc-duong']) if (map.getLayer(id)) map.removeLayer(id);
+  if (map.getSource(ID_NGUON.dongMuc)) map.removeSource(ID_NGUON.dongMuc);
   const tt = layTrangThai();
   map.addSource(ID_NGUON.dongMuc, taoNguonDongMuc(tt.khoangDongMuc, diaHinhHienTai));
   for (const lop of taoLopDongMuc()) {

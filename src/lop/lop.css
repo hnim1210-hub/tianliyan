@@ -9,3 +9,16 @@
   box-shadow: var(--bong-noi);
   pointer-events: none;
 }
+
+/* Bảng nút tạm của P3 (mở từ nút "Lớp ▾"), nằm ngay dưới thanh công cụ. */
+.bang-lop-p3 {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--khoang-1);
+  padding: var(--khoang-1);
+  border-radius: var(--bo-goc);
+  background: var(--mau-be-mat);
+  box-shadow: var(--bong-noi);
+}
