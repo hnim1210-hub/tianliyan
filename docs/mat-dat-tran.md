@@ -316,3 +316,5 @@ trình duyệt thì có – không ảnh hưởng app.
 Kiểm lại với R2 thật (`node scripts/kiem-fabdem.mjs`): Tam Đảo, Hà Nội, Sơn Trà, Lào Cai, Bạch Long Vĩ, Thổ Chu, Fansipan
 đều tải ô FABDEM + ghi nguồn FABDEM; Bangkok không; B8 Fansipan 3.104,4 m (lệch 38,6 m) – **tất cả ĐẠT**. `npm test` 17/17.
 Chạy app ở cổng lạ (4199): console in cảnh báo `[Tianliyan] Không tải được …/vung-phu.json …`, app dùng Mapterhorn.
+
+**Dọn R2 (01/12/2026, người dùng đồng ý):** đã xoá `fabdem-v1-2/` (lần dựng 1) và `thu/` bằng workflow `xoa-du-lieu-r2.yml` (chạy tay, chỉ cho phép đúng hai tên này, chặn thư mục app đang dùng). Trên R2 chỉ còn `fabdem-v1-2-r2/` (6.735 đối tượng).
