@@ -106,6 +106,13 @@ const kq = await docCaoDo(lng, lat);
 - Phần tính toán thuần (`toaDoO`, `noiSuySongTuyen`, `toaDoHopLe`, `taoBoDocCaoDo`) ở `doc-cao-do.ts`, không phụ
   thuộc MapLibre, có test: `src/cao-do/doc-cao-do.test.ts` (dữ liệu thật quanh Fansipan trong `du-lieu-test/`).
 - **Không dùng** `map.queryTerrainElevation()` để hiện số cao độ: hàm đó chỉ có ở 3D và đã nhân phóng đại.
+- **P4 bọc bộ đọc chung để phân biệt lỗi** (`src/tim-kiem/cao-do-diem.ts`, `docChiTiet`): `docCaoDo` trả `null` cho cả "tọa độ ngoài lưới",
+  "không tải được ô" và "điểm không có giá trị". Ô cao độ cần nói rõ lý do nên P4 gọi **`taoBoDocCaoDo` (cùng logic) với `nguonDem.getDemTile`**
+  (cùng nguồn, cùng bộ đệm ô) và bắt lỗi tải ô: kết quả `ok` / `khong-co-du-lieu` / `loi-tai` / `ngoai-pham-vi`.
+  **Ai đổi nguồn DEM (ví dụ P5 chuyển sang FABDEM cho Việt Nam) phải giữ nguyên các điều kiện:** (1) `nguonDem.getDemTile(z, x, y)` vẫn
+  trả ô giải mã được (hoặc ném lỗi khi không tải được); (2) `DEM.maxzoom` trong `cau-hinh/nguon.ts` là mức zoom ô gốc để đọc; (3) `taoBoDocCaoDo`
+  giữ chữ ký `(layO, maxzoom)`. Đổi một trong ba thì sửa `docChiTiet` cùng lúc (test: `src/tim-kiem/doc-moi-nhat.test.ts`, kịch bản:
+  `scripts/kiem-cham-3d.mjs`, `scripts/kiem-dinh-vi.mjs`).
 
 ## 5a. Mặt đất trần FABDEM ở Việt Nam (P5, GM duyệt 30/11/2026)
 

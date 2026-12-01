@@ -1,0 +1,117 @@
+/* LƯU Ý: các lớp dùng chung (.the .o-nhap .chu-phu .chu-loi) và token --mau-loi, --ban-do-diem-chon(-vien), --rong-o-tim-kiem,
+   --cao-ds-ket-qua do P2 định nghĩa (nhánh claude/p2-giao-dien). Phần giá trị dự phòng dưới đây (var(--x, …)) và các
+   quy tắc tk-* mang tính hình thức chỉ để chạy trên main trước khi gộp; sau khi gộp P2 thì xoá phần trùng. */
+/* Giao diện ô tìm kiếm + ô cao độ. Chỉ dùng token (B13), vùng chạm ≥ --nut-toi-thieu (B9). */
+.tk-hop,
+.tk-cao-do {
+  pointer-events: auto;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.tk-hop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-1);
+  width: var(--rong-o-tim-kiem, calc(var(--rong-thanh-truot) * 4));
+}
+.tk-form {
+  display: flex;
+  gap: var(--khoang-1);
+}
+.tk-o {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--nut-toi-thieu);
+  padding: 0 var(--khoang-3);
+  box-sizing: border-box;
+  border: var(--vien-mong) solid var(--mau-vien);
+  border-radius: var(--bo-goc);
+  background: var(--mau-be-mat);
+  color: var(--mau-chu);
+  font: inherit;
+  box-shadow: var(--bong-noi);
+}
+.tk-tin,
+.tk-nguon,
+.tk-cao-do {
+  padding: var(--khoang-2) var(--khoang-3);
+  border-radius: var(--bo-goc);
+  background: var(--mau-be-mat);
+  color: var(--mau-chu);
+  box-shadow: var(--bong-noi);
+  font-size: var(--co-chu-nho);
+}
+.chu-loi {
+  color: var(--mau-loi, var(--mau-nhan));
+}
+.tk-tin.chu-loi {
+  border: var(--vien-mong) solid var(--mau-loi, var(--mau-nhan));
+}
+.tk-nguon {
+  color: var(--mau-chu-phu);
+}
+.tk-ds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: var(--cao-ds-ket-qua, calc(var(--nut-toi-thieu) * 5));
+  overflow-y: auto;
+  border-radius: var(--bo-goc);
+  background: var(--mau-be-mat);
+  box-shadow: var(--bong-noi);
+}
+.tk-muc {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal; /* tên dài xuống dòng, không tràn/sát mép */
+  overflow-wrap: anywhere;
+  padding: var(--khoang-2) var(--khoang-3);
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+.tk-ds {
+  overflow-x: hidden;
+}
+.tk-ds li + li .tk-muc {
+  border-top: var(--vien-mong) solid var(--mau-vien);
+}
+.tk-cao-do strong {
+  font-size: var(--co-chu);
+}
+/* Dấu điểm đang chọn: chấm tròn viền trắng. */
+.tk-dau {
+  width: var(--khoang-3);
+  height: var(--khoang-3);
+  border-radius: 50%;
+  background: var(--ban-do-diem-chon, var(--mau-nhan));
+  border: var(--khoang-1) solid var(--ban-do-diem-chon-vien, var(--mau-nhan-chu));
+  box-shadow: var(--bong-noi);
+  pointer-events: none;
+}
+
+/* Ô cao độ: hàng nhãn + nút đóng, thân bên dưới. */
+.tk-cao-do {
+  width: fit-content;
+  max-width: min(100%, var(--rong-o-tim-kiem, calc(var(--rong-thanh-truot) * 4)));
+}
+.tk-cao-do-dau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--khoang-2);
+}
+.tk-dong {
+  padding: 0;
+  justify-content: center;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  font-size: var(--co-chu);
+}
+.tk-canh-bao {
+  margin-top: var(--khoang-1);
+}
