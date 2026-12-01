@@ -185,9 +185,9 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
   `--ban-do-cach-dong-muc-toi-thieu`). Câu cho người dùng: `moTaKhoangDongMuc(map)`, ví dụ "Cao đều: 5 m → đang vẽ 50 m
   (núi dốc, 5 m sẽ dính thành mảng)" (vòng 4: hàm trả `{ chu, troNang }`, ví dụ chu "Đồng mức 50 m (chọn 5 m, núi dốc)",
   troNang là câu đầy đủ cho aria-label). Đổi ngưỡng = **gỡ và thêm lại nguồn `dong-muc`** (không dùng `setTiles`: ô đang tải
-  dở sẽ giữ ngưỡng cũ). Nút tạm P3 gộp trong một nút "Lớp ▾" mở bảng nhỏ dưới thanh công cụ. Đo độ dốc: đánh số phiên (kết quả cũ về muộn bị bỏ), đo hỏng thì giữ khoảng cũ và thử
-  lại, ngưỡng trễ 25 %, không đo khi tắt đồng mức. Nút tạm của P3 ở `src/lop/nut-tam.ts` (gọi trong
-  `main.ts`): P2 thay thì bỏ dòng gọi và file đó.
+  dở sẽ giữ ngưỡng cũ). Nút đồng mức và các công tắc lớp nằm trong bảng "Lớp ▾" của thanh công cụ (P2 tích hợp). Đo độ dốc: đánh số phiên (kết quả cũ về muộn bị bỏ), đo hỏng thì giữ khoảng cũ và thử
+  lại, ngưỡng trễ 25 %, không đo khi tắt đồng mức.
+  (Nút tạm `src/lop/nut-tam.ts` đã xoá khi tích hợp, người dùng đồng ý 01/12/2026.)
 - Ghi chú dữ liệu (P3, `src/lop/ghi-chu.ts`): một control MapLibre ở góc phải dưới, ngay trên ghi nguồn: "Cao độ là mặt trên
   cùng (gồm nhà, cây)…" luôn hiện; "Bản đồ không vẽ suối không có nghĩa là không có suối." hiện khi bật lớp nước. P2 được chuyển chỗ/đổi kiểu.
 - 2D: `setTerrain(null)`, `maxPitch = 0` (khóa nghiêng). 3D: terrain + `maxPitch = 85`, nghiêng/xoay bằng hai
