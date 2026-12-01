@@ -22,3 +22,9 @@
   background: var(--mau-be-mat);
   box-shadow: var(--bong-noi);
 }
+/* Nút "Lớp ▾" khi bảng đang mở: cùng kiểu nút đang bật của thanh công cụ. */
+.nut[aria-expanded='true'] {
+  background: var(--mau-nhan);
+  border-color: var(--mau-nhan);
+  color: var(--mau-nhan-chu);
+}

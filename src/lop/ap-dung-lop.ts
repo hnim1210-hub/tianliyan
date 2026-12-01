@@ -28,6 +28,13 @@ const dsNgheDongMuc = new Set<() => void>();
 let phienDoMoiNhat = 0;
 /** Đồng mức đang tắt thì không đo; bật lại thì đo ngay. */
 let canDoLai = false;
+/**
+ * Khoảng thực vẽ ở phần GẦN camera khi nghiêng (ô zoom cao hơn tâm nên có thể dày hơn), đo từ chính các nét đang
+ * hiện ở 1/3 dưới màn hình; null khi không nghiêng hoặc không dày hơn tâm.
+ */
+let khoangGanHienTai: number | null = null;
+/** Góc nghiêng tối thiểu để xét phần gần camera. */
+const NGHIENG_XET_GAN = 20;
 
 /** Khoảng đường con (m) đang vẽ ở tâm bản đồ, đã tính cả độ dốc (cho nút/nhãn giao diện). */
 export function khoangDangVe(map: BanDo): number | null {
@@ -47,14 +54,39 @@ export function moTaKhoangDongMuc(map: BanDo): { chu: string; troNang: string } 
   const dangVe = khoangDangVe(map);
   if (dangVe === null)
     return { chu: `Đồng mức ${tenChon} (phóng to để thấy)`, troNang: `Đồng mức ${tenChon}: bản đồ đang quá xa nên chưa vẽ, phóng to để thấy. Bấm để đổi khoảng.` };
-  if (chon === 'tu-dong')
-    return { chu: `Đồng mức ${dangVe} m (tự động)`, troNang: `Đồng mức tự động, đang vẽ mỗi ${dangVe} m. Bấm để đổi khoảng.` };
-  if (dangVe === chon) return { chu: `Đồng mức ${chon} m`, troNang: `Đồng mức mỗi ${chon} m. Bấm để đổi khoảng.` };
-  const lyDo = (khoangHieuLuc(chon, map.getZoom(), null) ?? 0) > chon ? 'nhìn xa' : 'núi dốc';
-  return {
-    chu: `Đồng mức ${dangVe} m (chọn ${chon} m, ${lyDo})`,
-    troNang: `Đã chọn đồng mức mỗi ${chon} m nhưng đang vẽ mỗi ${dangVe} m vì ${lyDo === 'núi dốc' ? 'núi dốc' : 'bản đồ đang nhìn xa'}: vẽ ${chon} m các đường sẽ dính thành mảng. Bấm để đổi khoảng.`,
+  const gan = khoangGanHienTai;
+  const chuGan = gan ? `gần hơn: ${gan} m` : '';
+  const yGan = gan ? ` Phần gần mắt nhìn (nghiêng 3D) vẽ dày hơn: mỗi ${gan} m.` : '';
+  const ngoac = (...phan: string[]) => {
+    const co = phan.filter(Boolean);
+    return co.length ? ` (${co.join('; ')})` : '';
   };
+  if (chon === 'tu-dong')
+    return { chu: `Đồng mức ${dangVe} m${ngoac('tự động', chuGan)}`, troNang: `Đồng mức tự động, đang vẽ mỗi ${dangVe} m.${yGan} Bấm để đổi khoảng.` };
+  if (dangVe === chon) return { chu: `Đồng mức ${chon} m${ngoac(chuGan)}`, troNang: `Đồng mức mỗi ${chon} m.${yGan} Bấm để đổi khoảng.` };
+  const nhinXa = (khoangHieuLuc(chon, map.getZoom(), null) ?? 0) > chon;
+  return {
+    chu: `Đồng mức ${dangVe} m${ngoac(nhinXa ? `đã chọn ${chon} m – phóng to để thấy` : `đã chọn ${chon} m, núi dốc`, chuGan)}`,
+    troNang: `Đã chọn đồng mức mỗi ${chon} m nhưng đang vẽ mỗi ${dangVe} m vì ${nhinXa ? 'bản đồ đang nhìn xa, phóng to để thấy' : 'núi dốc'}: vẽ ${chon} m các đường sẽ dính thành mảng.${yGan} Bấm để đổi khoảng.`,
+  };
+}
+
+/** Đo khoảng thực vẽ ở 1/3 dưới màn hình (gần camera) từ các nét đồng mức đang hiện. */
+function doKhoangGan(map: BanDo): number | null {
+  if (map.getPitch() < NGHIENG_XET_GAN || !layTrangThai().dongMuc || !map.getLayer('dong-muc-duong')) return null;
+  const { clientWidth: rong, clientHeight: cao } = map.getContainer();
+  const ele = [
+    ...new Set(
+      map
+        .queryRenderedFeatures([[0, (cao * 2) / 3], [rong, cao]], { layers: ['dong-muc-duong'] })
+        .map((f) => Number(f.properties.ele)),
+    ),
+  ].sort((a, b) => a - b);
+  if (ele.length < 3) return null;
+  let buoc = Infinity;
+  for (let i = 1; i < ele.length; i++) buoc = Math.min(buoc, ele[i] - ele[i - 1]);
+  const giua = khoangDangVe(map);
+  return giua !== null && buoc < giua ? buoc : null;
 }
 
 /** Nghe khi khoảng đồng mức có thể đã đổi (đo lại độ dốc, đổi lựa chọn); trả hàm huỷ. */
@@ -75,6 +107,15 @@ export function khoiTaoLop(map: BanDo): void {
     themDongMuc(map);
     if (!diaHinhHienTai && layTrangThai().dongMuc) henDoLai(map, 0);
     let hen: ReturnType<typeof setTimeout> | undefined;
+    // Bắt đầu di chuyển: mọi lần đo đang chờ trở thành cũ ngay (không đợi lần đo sau mới bỏ).
+    map.on('movestart', () => ++phienDoMoiNhat);
+    // Bản đồ vẽ xong: đo khoảng thực ở phần gần camera để nút nói đúng điều đang thấy.
+    map.on('idle', () => {
+      const gan = doKhoangGan(map);
+      if (gan === khoangGanHienTai) return;
+      khoangGanHienTai = gan;
+      for (const f of dsNgheDongMuc) f();
+    });
     map.on('moveend', () => {
       clearTimeout(hen);
       hen = setTimeout(() => void capNhatDoDoc(map, 0), CHO_DUNG_YEN_MS);
@@ -89,6 +130,10 @@ export function apDungLop(map: BanDo, moi: TrangThai, cu: TrangThai | null): voi
   if (doi('khoiNha') || doi('cheDo') || doi('phongDai')) hien(map, ['khoi-nha'], hienKhoiNha(moi));
   if (doi('veTinh')) apDungTheoAnh(map, moi.veTinh);
   if (doi('khoangDongMuc') && cu) datNguongDongMuc(map);
+  if (doi('dongMuc') && !moi.dongMuc) {
+    ++phienDoMoiNhat; // tắt đồng mức: bỏ ngay lần đo đang chờ
+    canDoLai = true;
+  }
   if (doi('dongMuc') && moi.dongMuc && canDoLai) void capNhatDoDoc(map, 0);
   // Ở 3D nhãn đồng mức nằm ngang theo màn hình: không bao giờ lộn ngược hay dựng đứng khi nghiêng/xoay.
   // Ở 2D nhãn chạy dọc theo đường (kiểu bản đồ địa hình quen thuộc; MapLibre tự giữ chiều đọc).

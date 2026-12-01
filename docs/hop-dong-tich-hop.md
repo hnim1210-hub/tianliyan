@@ -164,7 +164,7 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
   lại, ngưỡng trễ 25 %, không đo khi tắt đồng mức. Nút tạm của P3 ở `src/lop/nut-tam.ts` (gọi trong
   `main.ts`): P2 thay thì bỏ dòng gọi và file đó.
 - Ghi chú dữ liệu (P3, `src/lop/ghi-chu.ts`): một control MapLibre ở góc phải dưới, ngay trên ghi nguồn: "Cao độ là mặt trên
-  cùng (gồm nhà, cây)…" luôn hiện; "Bản đồ không vẽ suối ≠ không có suối." hiện khi bật lớp nước. P2 được chuyển chỗ/đổi kiểu.
+  cùng (gồm nhà, cây)…" luôn hiện; "Bản đồ không vẽ suối không có nghĩa là không có suối." hiện khi bật lớp nước. P2 được chuyển chỗ/đổi kiểu.
 - 2D: `setTerrain(null)`, `maxPitch = 0` (khóa nghiêng). 3D: terrain + `maxPitch = 85`, nghiêng/xoay bằng hai
   ngón (mặc định của MapLibre), nút la bàn góc phải hiện độ nghiêng.
 - Vị trí bản đồ nằm trên URL (`#zoom/lat/lng/bearing/pitch`, `hash: true`).

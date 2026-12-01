@@ -76,6 +76,8 @@
   /* Khối nhà 3D */
   --ban-do-nha: #d9cfc1;
   --ban-do-do-mo-nha: 0.85;
+  /* Khi bật ảnh vệ tinh: khối nhà trong hơn để thấy ảnh mái nhà bên dưới. */
+  --ban-do-do-mo-nha-anh: 0.45;
 
   /* Chữ */
   --phong-chu: system-ui, sans-serif;

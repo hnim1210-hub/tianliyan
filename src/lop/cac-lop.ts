@@ -311,6 +311,7 @@ export function paintTheoAnh(veTinh: boolean): [IdLop, keyof AllPaintProperties,
     ['dong-muc-duong', 'line-color', docToken(a('--ban-do-dong-muc', '--ban-do-dong-muc-anh'))],
     ['dong-muc-duong', 'line-opacity', docTokenSo(a('--ban-do-do-mo-dong-muc', '--ban-do-do-mo-dong-muc-anh'))],
     ['dong-muc-nhan', 'text-color', docToken(a('--ban-do-dong-muc', '--ban-do-dong-muc-anh'))],
+    ['khoi-nha', 'fill-extrusion-opacity', docTokenSo(a('--ban-do-do-mo-nha', '--ban-do-do-mo-nha-anh'))],
     ['dong-muc-nhan', 'text-halo-color', docToken(a('--ban-do-dong-muc-nhan-vien', '--ban-do-dong-muc-nhan-vien-anh'))],
   ];
 }

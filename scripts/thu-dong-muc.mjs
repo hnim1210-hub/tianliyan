@@ -232,6 +232,64 @@ const nhay = (p, z, lat, lng, extra = {}) =>
   await ctx.close();
 }
 
+// --- 10. (dọn sau nghiệm thu) Nút nói cả khoảng phần gần camera khi nghiêng; bảng "Lớp ▾"; nhà trong hơn khi
+//     bật vệ tinh; chữ ghi chú.
+{
+  const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 } });
+  const p = await ctx.newPage();
+  await p.goto(GOC + '#13.5/22.3031/103.7753/0/60');
+  await p.waitForFunction(() => window.__tianliyan?.map.getSource('dong-muc'), null, { timeout: 120_000 });
+  await p.evaluate(() => window.__tianliyan.datTrangThai({ cheDo: '3d' }));
+  await p.waitForTimeout(1500);
+  // z12,9 nghiêng 70°: tâm dùng ô z12 (100 m ở núi dốc), phần gần camera dùng ô z13 (50 m).
+  await p.evaluate(() => window.__tianliyan.map.jumpTo({ zoom: 12.9, center: [103.7753, 22.3031], pitch: 70 }));
+  await choBanDoXong(p, 180_000);
+  await p.waitForTimeout(2500);
+  const gan = await p.evaluate(() => {
+    const m = window.__tianliyan.map;
+    const { clientWidth: w, clientHeight: h } = m.getContainer();
+    const ele = [...new Set(m.queryRenderedFeatures([[0, (h * 2) / 3], [w, h]], { layers: ['dong-muc-duong'] }).map((f) => f.properties.ele))].sort((a, b) => a - b);
+    let buoc = Infinity;
+    for (let i = 1; i < ele.length; i++) buoc = Math.min(buoc, ele[i] - ele[i - 1]);
+    return { buoc, so: ele.length, chu: document.querySelector('[data-id=khoangDongMuc]').textContent };
+  });
+  const giua = Number(gan.chu.match(/Đồng mức (\d+) m/)[1]);
+  const okGan = gan.buoc < giua && gan.chu.includes(`gần hơn: ${gan.buoc} m`);
+  ghi(okGan, '10a. Nút nói đúng phần gần camera (Fansipan 3D z12,9 nghiêng 70°, 1920 px)', `nút "${gan.chu}"; bước thực ở 1/3 dưới màn hình ${gan.buoc} m (${gan.so} mức)`);
+
+  const nutMo = '[data-id=mo-lop-p3]';
+  const trang = () =>
+    p.evaluate(() => {
+      const n = document.querySelector('[data-id=mo-lop-p3]');
+      return { mo: !document.getElementById('bang-lop-p3').hidden, aria: n.getAttribute('aria-expanded'), nen: getComputedStyle(n).backgroundColor, focus: document.activeElement === n };
+    });
+  const dau = await trang();
+  await p.click(nutMo);
+  const sauMo = await trang();
+  await p.mouse.click(800, 600); // chạm vào bản đồ
+  const sauCham = await trang();
+  await p.click(nutMo);
+  await p.keyboard.press('Escape');
+  const sauEsc = await trang();
+  ghi(
+    sauMo.mo && sauMo.aria === 'true' && sauMo.nen !== dau.nen && !sauCham.mo && !sauEsc.mo && sauEsc.focus,
+    '10b. Bảng "Lớp ▾"',
+    `mở: ${sauMo.mo}, màu nút đổi: ${sauMo.nen !== dau.nen}; chạm ngoài → đóng: ${!sauCham.mo}; Esc → đóng: ${!sauEsc.mo}, focus về nút: ${sauEsc.focus}`,
+  );
+
+  await p.evaluate(() => window.__tianliyan.map.jumpTo({ zoom: 16, center: [105.8522, 21.0285], pitch: 60 }));
+  await p.waitForTimeout(1000);
+  const doMo = () => p.evaluate(() => window.__tianliyan.map.getPaintProperty('khoi-nha', 'fill-extrusion-opacity'));
+  const thuong = await doMo();
+  await p.evaluate(() => window.__tianliyan.datTrangThai({ veTinh: true }));
+  await p.waitForTimeout(1500);
+  const anh = await doMo();
+  ghi(anh < thuong, '10c. Khối nhà trong hơn khi bật vệ tinh', `độ đặc ${thuong} → ${anh}`);
+  const ghiChu = await p.evaluate(() => document.querySelector('.ghi-chu-du-lieu').textContent);
+  ghi(ghiChu.includes('không có nghĩa là không có suối') && !ghiChu.includes('≠'), '10d. Ghi chú suối viết bằng chữ', ghiChu);
+  await ctx.close();
+}
+
 await b.close();
 tat();
 process.exit(dat ? 0 : 1);

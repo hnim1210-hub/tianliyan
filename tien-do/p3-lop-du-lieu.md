@@ -34,7 +34,18 @@
 Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" và nhắn GM (send_message, session_id "@parent").
 
 ## Trạng thái
-**ĐÃ XONG VÒNG 4 – chờ GM chấm** (01/12/2026).
+**GM ĐÃ NGHIỆM THU (vòng 4). ĐÃ XONG DỌN** – chờ GM gộp với P2, P4, P5 (01/12/2026).
+
+### Dọn sau nghiệm thu (GM đọc diff, không chấm vòng)
+| # | Việc | Đã làm | Chứng minh (`thu-dong-muc.mjs`, 18/18 ĐẠT) |
+|---|---|---|---|
+| 1 | 3D nghiêng: phần gần camera dùng ô zoom cao hơn nên vẽ dày hơn số trên nút | Chọn cách "nút nói đúng điều người dùng thấy" mà không phải tải lại đồng mức mỗi khi qua mức zoom: sau mỗi lần bản đồ vẽ xong (`idle`), đo bước thực của các nét ở 1/3 dưới màn hình; dày hơn tâm thì nút ghi thêm "gần hơn: X m", aria-label nói rõ | 10a: Fansipan z12,9 nghiêng 70°, 1920 px → "Đồng mức 100 m (tự động; gần hơn: 50 m)", phần gần thực vẽ 50 m |
+| 2 | Lần đo đang chờ có thể thay nguồn sau khi đã di chuyển/tắt | Tăng số phiên đo ngay khi `movestart` và khi tắt đồng mức | Mục 1 (race) và 6b vẫn đạt |
+| 3 | Bảng "Lớp ▾" | Chạm ra ngoài thì đóng; Esc đóng và trả focus về nút; nút đổi màu khi mở (`aria-expanded`); trình nghe `keydown`/`pointerdown` chỉ gắn khi bảng mở, gỡ khi đóng | 10b |
+| 4 | Chữ | "Bản đồ không vẽ suối không có nghĩa là không có suối."; "(đã chọn 5 m – phóng to để thấy)", "(đã chọn 5 m, núi dốc)" | 9, 10d |
+| 5 | Khối nhà đặc màu be che ảnh vệ tinh | Bật vệ tinh: `--ban-do-do-mo-nha-anh` 0,45 (thường 0,85). Nước giữ đặc | 10c |
+
+Kiểm chung: test 18/18, kiem-bo-cuc 0 lỗi, grep B13 rỗng, 10 ảnh docs/anh/ chụp lại.
 
 ### Sửa lỗi vòng 3 (GM chấm trên 29a6525; người dùng duyệt thêm vòng 4, 3 việc)
 Script chứng minh: `node scripts/thu-dong-muc.mjs` thêm mục 7, 8, 9 → **14/14 ĐẠT** trên bản mới. Đối chứng trên bản cũ 29a6525:

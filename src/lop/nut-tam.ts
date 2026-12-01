@@ -24,18 +24,34 @@ export function taoNutTamP3(khung: HTMLElement, map: BanDo): void {
   bang.id = 'bang-lop-p3';
   bang.hidden = true;
   bang.append(nutKhoang, nutDuong, nutNha);
-  const nutMo = nut(() => {
-    bang.hidden = !bang.hidden;
-    nutMo.setAttribute('aria-expanded', String(!bang.hidden));
-  }, 'Lớp ▾');
+  // Trình nghe chỉ gắn khi bảng đang mở: Esc đóng và trả focus về nút; chạm ra ngoài thì đóng.
+  const khiPhim = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    dong();
+    nutMo.focus();
+  };
+  const khiCham = (e: PointerEvent) => {
+    const o = e.target as Node;
+    if (!bang.contains(o) && !nutMo.contains(o)) dong();
+  };
+  const mo = () => {
+    bang.hidden = false;
+    nutMo.setAttribute('aria-expanded', 'true');
+    document.addEventListener('keydown', khiPhim);
+    document.addEventListener('pointerdown', khiCham, true);
+  };
+  const dong = () => {
+    bang.hidden = true;
+    nutMo.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('keydown', khiPhim);
+    document.removeEventListener('pointerdown', khiCham, true);
+  };
+  const nutMo = nut(() => (bang.hidden ? mo() : dong()), 'Lớp ▾');
   nutMo.dataset.id = 'mo-lop-p3';
   nutMo.setAttribute('aria-expanded', 'false');
   nutMo.setAttribute('aria-controls', bang.id);
   khung.append(nutMo);
   khung.after(bang);
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !bang.hidden) nutMo.click();
-  });
 
   const ve = (t: TrangThai) => {
     const moTa = moTaKhoangDongMuc(map);
