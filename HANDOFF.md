@@ -20,6 +20,7 @@ _Cập nhật: 30/11/2026_
 - Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
 
 ## Đã chốt thêm
+- 01/12: **người dùng thử MatePad: OK → Giai đoạn 1 NGHIỆM THU** (G0.3/G0.4, B1 đạt).
 - 01/12: người dùng đồng ý xoá src/lop/nut-tam.ts (giao P3 xoá). P3, P4 dừng ~10:02 UTC (hạn mức), nhắc chạy tiếp 13:54 UTC.
 - 01/12: người dùng đồng ý xoá src/tim-kiem/chon-diem.ts + chon-diem.test.ts (mã đoán viền núi cũ của P4).
 - 01/12 (người dùng duyệt): P4 chọn (b) → vòng 4 đơn giản hoá (bỏ suy đoán viền núi, nhắc 'Đo chính xác nhất ở 2D', điểm quá xa không hiện số). P3 thêm vòng 4 (ô đồng mức cũ không thay, tim sông, chữ nút). R2: xoá fabdem-v1-2/ + thu/ SAU khi bản fabdem-v1-2-r2 kiểm tốt (P5 làm qua Actions, chỉ chạy tay).

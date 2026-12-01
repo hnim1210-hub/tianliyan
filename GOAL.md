@@ -78,6 +78,8 @@ trái đất mà không cần đến tận nơi; có chế độ 2D và 3D, đ�
 - [ ] N3. Cài lên màn hình tablet như app (PWA, chỉ lưu sẵn phần giao diện).
 - [ ] N4. Thanh tỷ lệ và mũi tên chỉ Bắc.
 
+> **Giai đoạn 1: ĐÃ NGHIỆM THU 01/12/2026** (người dùng thử MatePad OK). Kèm thêm: đường giao thông, khối nhà 3D OSM, định vị, mặt đất trần FABDEM cho Việt Nam.
+
 ## Giai đoạn sau (chưa viết tiêu chuẩn chi tiết)
 - **Giai đoạn 2 – Công cụ phong thủy:**
   - La bàn 24 sơn Tam Hợp tại điểm bất kỳ (hiệu chỉnh độ lệch từ, có bộ ca kiểm tra ranh giới sơn).
