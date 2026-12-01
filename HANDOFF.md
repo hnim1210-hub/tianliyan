@@ -14,12 +14,12 @@ _Cập nhật: 30/11/2026_
 - Khóa Esri **đã kiểm tra OK** (30/11/2026): style 200, ô ảnh 200 image/jpeg từ ibasemaps-api.arcgis.com. Chạy lại: Actions → "Kiem tra khoa Esri" (kết quả = commit status `kiem-tra-khoa-esri`).
 
 ## Việc chờ người dùng
-- Xoá src/lop/nut-tam.ts (nút tạm P3, không còn dùng sau tích hợp)?
 - Thử bản web trên MatePad (G0.3/G0.4) ngay khi Pages chạy.
 - Tạo **secret** `ESRI_API_KEY` (cùng giá trị biến cũ); xóa biến `vars.ESRI_API_KEY` (hỏi người dùng). Workflow kiểm khóa của GM đã đổi sang secrets (commit cục bộ, push sau khi có secret).
 - Bật GitHub Pages: Settings → Pages → Source = GitHub Actions.
 
 ## Đã chốt thêm
+- 01/12: người dùng đồng ý xoá src/lop/nut-tam.ts (giao P3 xoá). P3, P4 dừng ~10:02 UTC (hạn mức), nhắc chạy tiếp 13:54 UTC.
 - 01/12: người dùng đồng ý xoá src/tim-kiem/chon-diem.ts + chon-diem.test.ts (mã đoán viền núi cũ của P4).
 - 01/12 (người dùng duyệt): P4 chọn (b) → vòng 4 đơn giản hoá (bỏ suy đoán viền núi, nhắc 'Đo chính xác nhất ở 2D', điểm quá xa không hiện số). P3 thêm vòng 4 (ô đồng mức cũ không thay, tim sông, chữ nút). R2: xoá fabdem-v1-2/ + thu/ SAU khi bản fabdem-v1-2-r2 kiểm tốt (P5 làm qua Actions, chỉ chạy tay).
 - GM quyết: link có pitch 0 ghi rõ → mở 2D. Nhãn đồng mức cùng định dạng số với ô cao độ ("2 600 m").
