@@ -37,13 +37,19 @@ const keo = async (p, w, h) => { // kéo bản đồ bằng chuột (MapLibre t�
     if (sel === '.maplibregl-ctrl-attrib-button') await p.click(sel);
   }
   kiem(`bấm chuột/chạm: không hiện vòng focus ${JSON.stringify(ketQua)}`, Object.values(ketQua).every((x) => !x));
-  await p.evaluate(() => document.activeElement.blur());
+  await p.close();
+}
+// Trang MỚI cho phần bàn phím: các lần bấm chuột ở trên đã dời "điểm bắt đầu Tab" của trình duyệt tới nút "i".
+{
+  const p = await mo(1280, 800);
+  const vong = (sel) => p.evaluate((s) => { const cs = getComputedStyle(document.querySelector(s)); return cs.boxShadow !== 'none' || (cs.outlineStyle !== 'none' && cs.outlineWidth !== '0px'); }, sel);
   await p.keyboard.press('Tab');
   const sel0 = await p.evaluate(() => (document.activeElement.dataset.id ? `[data-id="${document.activeElement.dataset.id}"]` : null));
   kiem(`dùng bàn phím (Tab): có vòng focus trên ${sel0}`, !!sel0 && (await vong(sel0)));
 
   // 3. Thứ tự Tab: công cụ trước, rồi bản đồ, nút bản đồ, ghi nguồn; không rơi vào BODY trước khi đi hết vòng.
-  await p.evaluate(() => document.activeElement.blur());
+  await p.reload();
+  await p.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 60_000 });
   const ds = [];
   for (let i = 0; i < 30; i++) {
     await p.keyboard.press('Tab');

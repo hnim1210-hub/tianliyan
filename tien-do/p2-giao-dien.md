@@ -32,7 +32,7 @@
 Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" đầu mục Trạng thái và nhắn GM (send_message tới phiên cha).
 
 ## Trạng thái
-**ĐÃ XONG VÒNG 1 – chờ GM chấm lại** (30/11/2026, nhánh `claude/p2-giao-dien`). Xem mục "Sửa lỗi vòng 1".
+**ĐÃ XONG VÒNG 2 – chờ GM chấm lại** (01/12/2026, nhánh `claude/p2-giao-dien`). Xem mục "Sửa lỗi vòng 2".
 
 ### Đã xong
 | Hạng mục | Kết quả | Cách kiểm |
@@ -71,6 +71,22 @@ Kết quả chạy lại: `npm run build` sạch · `npm test` 13/13 · `kiem-bo
 Ghi chú: `public/sw.js` đã **chuyển** (git mv) thành `src/pwa/sw-mau.js`, không phải xoá; `--cao-khu-duoi` nâng 144 → 160 px
 vì dòng ghi nguồn cao hơn.
 
+## Sửa lỗi vòng 2 (GM gửi 30/11/2026, vòng sửa cuối)
+| # | Lỗi | Đã sửa | Script chứng minh |
+|---|---|---|---|
+| 1 | Đổi hash trong trang khi ở 2D: ra 3D nhưng mất tâm/zoom/hướng | `hashchange` tự nhảy đủ tâm/zoom/hướng/nghiêng đọc từ hash **gốc** (`e.newURL`; MapLibre ghi lại `location.hash` ngay sau khi nhảy) | `kiem-nho-trang-thai.mjs` ca 3–8: so **đủ cảnh** (chế độ, zoom, tâm, hướng, nghiêng); 4 hướng đổi hash trong trang |
+| 2 | Link `…/0/0` (GM quyết) | → 2D. Bảng ưu tiên trong hợp đồng mục 7 cập nhật | ca 6 + ca "đổi hash …/0/0 trong trang"; test `quyetDinhMo` |
+| 3 | SW: HTML mới + bundle cũ | Bộ đệm chỉ ghi lúc cài, mỗi bản build một bộ đệm; lúc cài kiểm trang chính là HTML và trỏ đúng JS/CSS của bản đó | `kiem-pwa.mjs` ca 4 (máy chủ thử đổi sang "bản mới" rồi mất mạng) |
+| 4 | Mở thẳng manifest/svg ghi đè trang chính | Khóa trang chính chỉ cho `/tianliyan/` và `/tianliyan/index.html`; không ghi bộ đệm khi chạy | ca 3 |
+| 5 | Hạn chờ chỉ chặn phần đầu; ghi bộ đệm chặn phản hồi | Hạn chờ 4 s (AbortController) áp cả việc đọc hết nội dung; không ghi bộ đệm khi chạy | ca 6 (trang chính treo nội dung → mở từ bản đã lưu sau ~4 s) |
+| 6 | Phạm vi viTri; `#12//103`; chuỗi rỗng; tên bộ đệm; "fatal" | `docHash()` kiểm zoom 0–22, ±90, ±180, hướng ±180, nghiêng 0–85, phần rỗng = hỏng; hash hỏng lúc mở bị bỏ, trong trang giữ vị trí cũ; chuỗi rỗng bị xoá; tên bộ đệm chỉ `[0-9a-z-]`; build không in "fatal" | test `docHash` (13 hash hỏng); `kiem-nho-trang-thai` ca 8–9; `kiem-pwa` ca 1 |
+| 7 | UX nhẹ | Dòng gợi ý nhỏ "Chỉ dùng ở 3D" (2D) / "Không đổi số cao độ" (3D), không nhảy bố cục; nhãn MapLibre tiếng Việt; vòng focus chỉ khi dùng bàn phím; thứ tự Tab công cụ → bản đồ → nút bản đồ → ghi nguồn; "Copernicus&nbsp;GLO-30" + link `nowrap`; ghi nguồn một hành vi (`ghi-nguon.ts`) | `kiem-ban-phim-ghi-nguon.mjs` (nhãn, focus chuột/bàn phím, thứ tự Tab, ghi nguồn 10 s + kéo bản đồ ở 3 bề rộng, Copernicus 1 dòng, gợi ý 2D/3D) |
+
+Đã thử script với **bản service worker cũ** (vòng 1): `kiem-pwa` báo LỖI 4 ca (3, 4, 5, 6) → script bắt đúng lỗi.
+Thay đổi file chung (ghi để GM biết): `src/cau-hinh/nguon.ts` (chỉ đổi dấu cách trong "Copernicus GLO-30" thành `&nbsp;`);
+`src/ban-do/tao-ban-do.ts` (thêm `locale`, bỏ đoạn tự gọn ghi nguồn lúc `load` → chuyển sang `ghi-nguon.ts`);
+`index.html` (đổi thứ tự `#khu-tren` trước `#ban-do`).
+
 ## Quyết định đã chốt
 - **Màu bản đồ không đổi theo sáng/tối**: chỉ khung giao diện đổi; bản đồ là dữ liệu, đổi màu dễ đọc sai thế đất.
 - **Chỉ Bắc tự làm** (chữ "B", không nghiêng theo 3D cho dễ đọc) thay la bàn sẵn của MapLibre; bấm chỉ xoay về Bắc, giữ góc nghiêng.
@@ -88,6 +104,9 @@ vì dòng ghi nguồn cao hơn.
 - Máy chủ cloud không có GPU, phông chữ hạn chế (đã tránh ký tự đặc biệt như ◐, ▾: dùng biểu tượng SVG).
 
 ## Bài học
+- **MapLibre ghi lại `location.hash` ngay trong lượt `hashchange`** → hàm nghe sau đọc phải hash đã bị sửa. Đọc `e.newURL`.
+- **Phép thử Tab phải chạy trên trang mới**: bấm chuột trước đó dời "điểm bắt đầu Tab" của trình duyệt.
+- **Service worker: không ghi bộ đệm trong lúc chạy** – chỉ ghi lúc cài, một bộ đệm mỗi bản build → không bao giờ lệch HTML/JS.
 - **Kiểm "hỏng thì sao" phải chặn được đường ghi đè**: ghi dữ liệu hỏng rồi tải lại → `pagehide` của trang cũ ghi đè ngay,
   phép thử luôn "đạt". → Ghi dữ liệu hỏng bằng `addInitScript` trước khi app chạy.
 - **`page.goto` chỉ khác #hash thì không tải lại trang** → phép thử ngoại tuyến/500 vô nghĩa. → Qua `about:blank` trước.

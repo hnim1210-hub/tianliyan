@@ -153,11 +153,16 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
 
   | Tình huống | Vị trí | Chế độ | Góc nghiêng |
   |---|---|---|---|
-  | Không có hash hợp lệ | vị trí đã nhớ (không có thì mặc định) | đã nhớ | đã nhớ |
+  | Không có hash, hoặc hash hỏng (thiếu phần như `#12//103`, ngoài phạm vi) | vị trí đã nhớ (không có thì mặc định); hash hỏng bị bỏ | đã nhớ | đã nhớ |
   | Hash có góc nghiêng > 0 | theo hash | **3D** (kể cả máy đang nhớ 2D) | theo hash |
+  | Hash ghi rõ góc nghiêng 0 (`…/0/0`) | theo hash | **2D** | 0 |
   | Hash thiếu góc nghiêng, chế độ 3D | theo hash | 3D | **45°** (không ra bản đồ phẳng) |
   | Hash thiếu góc nghiêng, chế độ 2D | theo hash | 2D | 0 |
-  | Hash ghi rõ góc nghiêng 0 (`…/0/0`) | theo hash | giữ chế độ | 0 |
+
+  Phạm vi hợp lệ (`docHash()`, khớp MapLibre): zoom 0–22, vĩ độ ±90, kinh độ ±180, hướng ±180, nghiêng 0–85.
+  **Đổi hash ngay trong trang** áp cùng bảng; app tự nhảy đủ tâm/zoom/hướng/nghiêng (MapLibre bỏ qua hash có nghiêng >
+  maxPitch ở 2D); hash hỏng thì giữ nguyên vị trí cũ. Hash gốc đọc từ `HashChangeEvent.newURL` (MapLibre ghi lại
+  `location.hash` ngay sau khi nhảy).
   Trường mới của P3/P4 muốn được nhớ: thêm tên vào `TRUONG_NHO` (báo P2/GM).
 
 ## 8. Token thiết kế (`src/giao-dien/token.css`)
@@ -183,13 +188,20 @@ theoDoi((moi, cu) => void): () => void            // trả hàm huỷ
 - Kiểm: `scripts/kiem-bo-cuc.mjs` (8 khung nhìn × sáng/tối × 2D/3D × ghi nguồn đóng/mở × công cụ gọn/mở: 0 chồng lấn,
   0 ra ngoài màn, 0 tràn ngang, 0 phần tử bấm được < 44 px, 0 link ghi nguồn chồng vùng bấm, 0 nút lẻ một dòng trong nhóm,
   tương phản chữ ≥ 4,5, không nhảy bố cục khi đổi 2D/3D).
+- **Ghi nguồn – một hành vi** (`ghi-nguon.ts`): lúc mở app, màn ≥ 1024 px mở sẵn, màn hẹp gọn về nút "i"; sau đó chỉ đổi khi
+  người dùng bấm "i" (MapLibre tự mở khi nguồn nạp xong / tự gọn khi kéo bản đồ → bị hoàn tác).
+- Nhãn trợ năng nút MapLibre tiếng Việt (`nhan-maplibre.ts`, truyền `locale`). Vòng focus chỉ hiện khi dùng bàn phím.
+  Thứ tự Tab: tìm kiếm → công cụ → bản đồ → zoom → chỉ Bắc → ghi nguồn (`#khu-tren` đứng trước `#ban-do` trong `index.html`,
+  lớp hiển thị bằng z-index). Kiểm: `scripts/kiem-ban-phim-ghi-nguon.mjs`.
 - Ghi nguồn khi mở: mỗi dòng cao 44 px (`--dong-ghi-nguon`) để link không chồng vùng bấm; nút "i" vẽ bằng mặt nạ CSS
   tô màu chữ (không dùng `filter`, để vòng focus giữ đúng màu ở giao diện tối).
 - **PWA (N3):** `dist/sw.js` sinh lúc build từ `src/pwa/sw-mau.js`, kèm **danh sách cố định** tệp giao diện của bản build
-  (trang chính, JS/CSS mang mã băm, tệp trong `public/`). Lưu sẵn cả danh sách khi cài (mất mạng ngay lần sau vẫn mở được);
-  chỉ trả lời yêu cầu thuộc danh sách (ô bản đồ, cao độ, vệ tinh không đi qua). "Mạng trước", chờ tối đa 4 s; lỗi mạng/lỗi
-  HTTP thì dùng bản đã lưu. Bộ đệm tên `tianliyan-<commit>-<thời điểm build>`; chỉ xoá bộ đệm có tiền tố `tianliyan-`
-  (mọi dự án `*.github.io` dùng chung tên miền). Chỉ đăng ký ở bản build, lỗi đăng ký không làm hỏng app.
+  (trang chính, JS/CSS mang mã băm, tệp trong `public/`). **Bộ đệm chỉ ghi lúc cài**, một bộ đệm cho mỗi bản build
+  (`tianliyan-<commit>-<thời điểm build>`): trang chính trong bộ đệm luôn khớp JS/CSS cùng bộ đệm. Lúc cài kiểm trang chính là
+  `text/html` và trỏ đúng JS/CSS của bản đó, sai thì bỏ cài (worker cũ chạy tiếp). Chỉ trả lời yêu cầu thuộc danh sách; mở thẳng
+  manifest/biểu tượng không lẫn với trang chính. "Mạng trước", hạn chờ 4 s áp cho cả nội dung; lỗi mạng/lỗi HTTP/quá hạn thì
+  dùng bản đã lưu; trong lúc chạy không ghi bộ đệm. Chỉ xoá bộ đệm có tiền tố `tianliyan-` (mọi dự án `*.github.io` dùng
+  chung tên miền). Chỉ đăng ký ở bản build, lỗi đăng ký không làm hỏng app.
   Kiểm: `scripts/kiem-pwa.mjs`.
 
 ## 9. Cửa kiểm thử
