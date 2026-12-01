@@ -110,6 +110,12 @@ Trạng thái: **ĐÃ XONG VÒNG 4 – chờ GM chấm**. `npm test` 53/53, buil
 5. Dọn code: `cao-do-diem.ts` hết phần dò vòng/dời điểm. Người dùng đã đồng ý (qua GM, 1/12/2026) → đã `git rm` đúng 2 file `src/tim-kiem/chon-diem.ts` và `chon-diem.test.ts`; build và test vẫn sạch (còn 42 test).
 Kết quả thực đo (script `kiem-cham-3d`): chạm lên mặt đỉnh Fansipan 6–10 điểm ảnh dưới chóp ở 3D ×3, nghiêng 60/70/80°, 4 hướng → luôn ≈ 3 075–3 107 m + dòng nhắc. Chạm đúng điểm ảnh của **chóp** (nằm trên đường viền) đôi khi MapLibre trả mặt đất phía sau đỉnh (ví dụ 1 360 m): đây là giới hạn của cách "đo đúng điểm chiếu ra"; dòng nhắc 2D là biện pháp cho trường hợp này.
 
+## Dọn sau nghiệm thu vòng 4 (1/12/2026)
+Trạng thái: **ĐÃ XONG DỌN**. Script: `kiem-cham-3d` (0 lỗi), `kiem-vong-2` (32 kiểm, 0 lỗi), `kiem-dinh-vi`, `kiem-tim-kiem` (0 lỗi); `npm test` 42/42.
+1. **GPS về muộn**: không còn để `GeolocateControl` tự hỏi vị trí. Nút tự gọi `getCurrentPosition`; chỉ khi kết quả về mà người dùng chưa chạm/tìm/đóng ô từ lúc bấm nút thì mới gọi `control.trigger()` (nhận lại vị trí từ bộ nhớ đệm 60 s) để bay camera + vẽ chấm/vòng sai số + hiện số. Việc khác đã xảy ra thì bỏ hẳn: không bay, không chấm muộn (script: trễ giả 2 s, bản đồ vẫn ở chỗ cũ, 0 chấm).
+2. **Ngưỡng "quá xa"**: đổi từ khoảng cách tới tâm sang **độ phủ điểm ảnh** (mỗi điểm ảnh rộng bao nhiêu lần so với nhìn thẳng từ trên xuống, lấy phía nhỏ hơn trong ±2 điểm ảnh) > 40, cộng chặn phòng hờ khi cách tâm > 15 lần bán kính khung nhìn. Đo thực ở đồng bằng: 70° dải 10–50 % chiều cao màn hình có độ phủ 3–34 (cho đo); sát chân trời 57–15 000 (chặn). Script: Fansipan ×3 nghiêng 70°, chạm ở 25/30/40/50/65 % chiều cao màn hình → đều ra số + dòng nhắc; đồng bằng 80°/85° vẫn chặn đúng dải chân trời (không số, không dấu).
+3. **Dòng nhắc 2D** cập nhật ngay khi đổi chế độ/nghiêng/phóng đại (nghe `theoDoi` và sự kiện `pitch`): script hạ nghiêng 30° + ×1 → biến mất; ×3 → hiện lại; 2D → biến mất.
+
 ## Quyết định đã chốt
 - Tọa độ không chữ hướng: luôn vĩ trước kinh sau; dấu phẩy thập phân chỉ hiểu khi phân tách bằng `;` hoặc khoảng trắng/", ".
 - Giới hạn vĩ độ lấy `VI_DO_TOI_DA` (85,05°) của hàm cao độ chung, không phải 90°, vì bản đồ và DEM không phủ cực.

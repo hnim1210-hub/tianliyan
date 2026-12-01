@@ -6,7 +6,7 @@ import type { Map as BanDo, MapMouseEvent } from 'maplibre-gl';
 import { toaDoHopLe, taoBoDocCaoDo } from '../cao-do/doc-cao-do.ts';
 import { nguonDem } from '../cao-do/nguon-dem.ts';
 import { DEM } from '../cau-hinh/nguon.ts';
-import { layTrangThai } from '../trang-thai/trang-thai.ts';
+import { layTrangThai, theoDoi } from '../trang-thai/trang-thai.ts';
 import {
   chuKhongCoSo,
   dinhDangSoCaoDo,
@@ -37,8 +37,13 @@ export const docChiTiet: DocFn = async (lng, lat) => {
   return { kieu: loiTai ? 'loi-tai' : 'khong-co-du-lieu' };
 };
 
-/** Điểm chiếu ra cách tâm bản đồ quá bấy nhiêu lần bán kính khung nhìn (ở 3D) thì coi là quá xa để đo chính xác. */
-const BOI_SO_QUA_XA = 5;
+/**
+ * Quá xa để đo chính xác = điểm ảnh tại đó phủ quá nhiều mặt đất: mỗi điểm ảnh rộng hơn bấy nhiêu lần so với khi nhìn thẳng
+ * từ trên xuống (đo thực: ở 70° dải 40 % phía trên vẫn dưới 35; sát chân trời hàng trăm–hàng nghìn).
+ */
+const NGUONG_PHU_DIEM_ANH = 40;
+/** Phòng hờ: điểm cách tâm bản đồ quá bấy nhiêu lần bán kính khung nhìn là vô lý bất kể độ phủ. */
+const BOI_SO_VO_LY = 15;
 const MET_MOT_DIEM_ANH_ZOOM0 = 78_271.517; // MapLibre: ô 512 px
 /** Từ góc nghiêng / phóng đại này trở lên, dưới số đo có dòng nhắc "đo chính xác nhất ở 2D". */
 const NGHIENG_NHAC_DO = 60;
@@ -115,6 +120,16 @@ export function khoiTaoCaoDoDiem(map: BanDo, o: HTMLElement, tuyChon: TuyChonCao
   let phien = 0;
   let choDocChon = false; // đang chờ số của một điểm đã chọn
   let dangBaoTin = false; // ô đang hiện thông báo (lỗi định vị, bầu trời…)
+  let choPhepNhac = false; // số đang hiện là kết quả chạm/rê trên hình (có thể kèm dòng nhắc 2D)
+  const dongNhac = tao('div', 'chu-phu tk-nhac', CHU_NHAC_2D);
+  /** Dòng nhắc 2D hiện/ẩn theo chế độ, góc nghiêng, phóng đại HIỆN TẠI (đổi chế độ thì cập nhật ngay, không chờ lần đọc sau). */
+  function capNhatNhac() {
+    const can = choPhepNhac && !o.hidden && canNhac2D(map);
+    if (can && !dongNhac.isConnected) than.append(dongNhac);
+    if (!can && dongNhac.isConnected) dongNhac.remove();
+  }
+  theoDoi(capNhatNhac);
+  map.on('pitch', capNhatNhac);
   const metaChon = new Map<string, TuyChonChon>(); // khoá "lng,lat" → nhãn/ghi chú của điểm đang chọn
 
   const hien = (kq: KetQuaDoc, lng: number, lat: number, nguon: NguonDoc, meta?: TuyChonChon) => {
@@ -129,12 +144,12 @@ export function khoiTaoCaoDoDiem(map: BanDo, o: HTMLElement, tuyChon: TuyChonCao
       );
     }
     if (meta?.ghiChu) than.append(tao('div', 'chu-phu tk-canh-bao', meta.ghiChu));
-    if (kq.kieu === 'ok' && (nguon === 'con-tro' || meta?.nhacChinhXac) && canNhac2D(map))
-      than.append(tao('div', 'chu-phu tk-nhac', CHU_NHAC_2D));
     o.dataset.lng = String(lng);
     o.dataset.lat = String(lat);
     o.dataset.nguon = nguon;
     o.hidden = false;
+    choPhepNhac = kq.kieu === 'ok' && (nguon === 'con-tro' || !!meta?.nhacChinhXac);
+    capNhatNhac();
   };
 
   const doc = tuyChon.doc ?? docChiTiet;
@@ -158,6 +173,7 @@ export function khoiTaoCaoDoDiem(map: BanDo, o: HTMLElement, tuyChon: TuyChonCao
     dangBaoTin = false;
     choDocChon = true;
     nhan.textContent = tc.nhan ?? 'Cao độ tại điểm đã chọn';
+    choPhepNhac = false;
     than.textContent = 'Đang đọc cao độ…';
     delete o.dataset.lng;
     o.hidden = false;
@@ -174,6 +190,7 @@ export function khoiTaoCaoDoDiem(map: BanDo, o: HTMLElement, tuyChon: TuyChonCao
     choDocChon = false;
     metaChon.clear();
     nhan.textContent = nhanMoi;
+    choPhepNhac = false;
     than.replaceChildren(tao('span', loi ? 'chu-loi' : undefined, chu));
     delete o.dataset.lng;
     o.hidden = false;
@@ -203,6 +220,7 @@ export function khoiTaoCaoDoDiem(map: BanDo, o: HTMLElement, tuyChon: TuyChonCao
       phien++; // bỏ mọi lần đọc rê chuột đang chạy: con trỏ đã rời mặt đất / ra quá xa
       if (!daDong && !choDocChon && !dangBaoTin) {
         nhan.textContent = 'Cao độ tại con trỏ';
+        choPhepNhac = false;
         than.replaceChildren(tao('span', 'chu-phu', loai === 'troi' ? CHU_CON_TRO_TREN_TROI : CHU_QUA_XA));
         delete o.dataset.lng;
         o.hidden = false;
@@ -240,7 +258,7 @@ function canNhac2D(map: BanDo): boolean {
 /**
  * Phân loại điểm chạm/rê:
  * - 'troi': chạm bầu trời ở 3D nghiêng (`unproject` trả điểm phía sau camera, chiếu ngược lại không trùng chỗ chạm);
- * - 'xa': điểm chiếu ra cách tâm bản đồ quá 5 lần bán kính khung nhìn (sát chân trời, mỗi điểm ảnh phủ hàng km);
+ * - 'xa': sát chân trời (một điểm ảnh phủ > 40 lần mặt đất so với nhìn thẳng từ trên xuống) hoặc vô lý (> 15 lần bán kính khung nhìn);
  * - 'ok': đo bình thường.
  */
 export function phanLoaiDiem(map: BanDo, e: MapMouseEvent): 'ok' | 'troi' | 'xa' {
@@ -251,9 +269,16 @@ export function phanLoaiDiem(map: BanDo, e: MapMouseEvent): 'ok' | 'troi' | 'xa'
   if (!huuHan || Math.hypot(q.x - e.point.x, q.y - e.point.y) > DUNG_SAI_TROI_PX) return 'troi';
   const tam = map.getCenter();
   const cv = map.getCanvas();
-  const metMotDiemAnh = (MET_MOT_DIEM_ANH_ZOOM0 * Math.cos((tam.lat * Math.PI) / 180)) / 2 ** map.getZoom();
+  const cosVi = Math.cos((tam.lat * Math.PI) / 180);
+  const metMotDiemAnh = (MET_MOT_DIEM_ANH_ZOOM0 * cosVi) / 2 ** map.getZoom();
+  const khoang = (a: { lng: number; lat: number }, b: { lng: number; lat: number }) =>
+    Math.hypot((a.lng - b.lng) * 111_320 * cosVi, (a.lat - b.lat) * 110_540);
+  // Độ phủ của một điểm ảnh: lấy bên NHỎ hơn trong hai phía (±2 điểm ảnh) để chạm sát đường viền núi (một phía liên tục) không bị
+  // coi là sát chân trời; chỉ khi cả hai phía đều phủ rộng (mặt phẳng sát chân trời) mới bị chặn.
+  const tren = map.unproject([e.point.x, Math.max(0, e.point.y - 2)]);
+  const duoi = map.unproject([e.point.x, Math.min(cv.clientHeight, e.point.y + 2)]);
+  const phu = Math.min(khoang(e.lngLat, tren), khoang(e.lngLat, duoi)) / 2 / metMotDiemAnh;
+  if (!Number.isFinite(phu) || phu > NGUONG_PHU_DIEM_ANH) return 'xa';
   const banKinhKhungNhin = 0.5 * Math.hypot(cv.clientWidth, cv.clientHeight) * metMotDiemAnh;
-  const dx = (e.lngLat.lng - tam.lng) * 111_320 * Math.cos((tam.lat * Math.PI) / 180);
-  const dy = (e.lngLat.lat - tam.lat) * 110_540;
-  return Math.hypot(dx, dy) > BOI_SO_QUA_XA * banKinhKhungNhin ? 'xa' : 'ok';
+  return khoang(e.lngLat, tam) > BOI_SO_VO_LY * banKinhKhungNhin ? 'xa' : 'ok';
 }

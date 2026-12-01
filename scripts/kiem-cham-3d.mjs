@@ -47,6 +47,17 @@ const xoaCu = (p) => p.evaluate(() => { const o = document.querySelector('.tk-ca
       }
     }
   }
+  // Vùng nhìn thấy rõ núi ở nửa trên màn hình, ×3 nghiêng 70°: PHẢI cho số (+ dòng nhắc), không bị chặn "quá xa"
+  await p.evaluate(() => window.__tianliyan.map.jumpTo({ zoom: 13, center: [103.7753, 22.3031], bearing: 0, pitch: 70 }));
+  await choBanDoXong(p);
+  await p.waitForTimeout(1200);
+  for (const f of [0.25, 0.3, 0.4, 0.5, 0.65]) {
+    await xoaCu(p);
+    await p.mouse.click(640, Math.round(800 * f));
+    await doiSo(p);
+    const t = (await p.locator('.tk-cao-do').innerText()).replace(/\s+/g, ' ');
+    kiem(`×3 nghiêng 70°: chạm ở ${Math.round(f * 100)}% chiều cao màn hình vẫn ra số + dòng nhắc 2D (không bị "quá xa")`, /\d m/.test(t) && !/quá xa/.test(t) && /Đo chính xác nhất ở chế độ 2D/.test(t), t.slice(0, 120));
+  }
   await p.close();
 }
 

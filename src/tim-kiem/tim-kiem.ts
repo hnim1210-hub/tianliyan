@@ -59,6 +59,7 @@ export function khoiTaoTimKiem(map: BanDo): void {
   // Một dấu duy nhất đánh dấu điểm đang chọn (kết quả tìm kiếm hoặc điểm vừa chạm).
   const dau = new maplibregl.Marker({ element: tao('div', 'tk-dau'), anchor: 'center' });
   const dinhVi = khoiTaoDinhVi(map, {
+    conHieuLuc: () => phienDinhVi === phienHanhDong,
     khiCoViTri: (v) => {
       if (phienDinhVi !== phienHanhDong) return; // người dùng đã làm việc khác từ lúc bấm nút → không ghi đè
       o.value = ''; // chữ tọa độ/tên cũ trong ô tìm không còn đúng với vị trí mới

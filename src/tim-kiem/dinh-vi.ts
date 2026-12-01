@@ -16,6 +16,8 @@ export interface ViTri {
 }
 
 export interface TuyChonDinhVi {
+  /** Lần định vị đang chờ có còn hiệu lực không (người dùng chưa chạm/tìm/đóng ô từ lúc bấm nút). */
+  conHieuLuc: () => boolean;
   /** Gọi ngay khi người dùng bấm nút (trước khi có kết quả): đóng danh sách tìm, hiện "Đang định vị…". */
   khiBam: () => void;
   /** Gọi khi có vị trí mới (đã định vị xong): hiện cao độ + sai số. */
@@ -35,7 +37,8 @@ export interface DieuKhienDinhVi {
 export function khoiTaoDinhVi(map: BanDo, tuyChon: TuyChonDinhVi): DieuKhienDinhVi {
   let viTri: ViTri | null = null;
   const dk = new maplibregl.GeolocateControl({
-    positionOptions: { enableHighAccuracy: true, timeout: HAN_GIO_DINH_VI_MS, maximumAge: 0 },
+    // maximumAge 60 s: control chỉ được gọi SAU khi ta đã có vị trí (xem bên dưới) nên nó nhận lại đúng vị trí đó từ bộ nhớ đệm.
+    positionOptions: { enableHighAccuracy: true, timeout: HAN_GIO_DINH_VI_MS, maximumAge: 60_000 },
     fitBoundsOptions: { maxZoom: ZOOM_TOI_DA_DINH_VI },
     trackUserLocation: false, // định vị một lần mỗi lần bấm: tiết kiệm pin, không giật bản đồ
     showUserLocation: true,
@@ -73,11 +76,24 @@ export function khoiTaoDinhVi(map: BanDo, tuyChon: TuyChonDinhVi): DieuKhienDinh
     nut.addEventListener(
       'click',
       (ev) => {
-        tuyChon.khiBam();
-        if (!khongHoTro && !biChan) return;
+        // Ta tự hỏi vị trí trước; GeolocateControl (bay camera + vẽ chấm/vòng sai số) chỉ được kích hoạt khi kết quả về mà
+        // người dùng chưa làm việc khác. Nhờ vậy vị trí về muộn không kéo bản đồ hay hiện chấm muộn.
         ev.stopImmediatePropagation();
         ev.preventDefault();
-        tuyChon.khiLoi(khongHoTro ? CHU_KHONG_HO_TRO_DINH_VI : chuLoiDinhVi(1));
+        tuyChon.khiBam();
+        if (khongHoTro || biChan) {
+          tuyChon.khiLoi(khongHoTro ? CHU_KHONG_HO_TRO_DINH_VI : chuLoiDinhVi(1));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          () => {
+            if (tuyChon.conHieuLuc()) dk.trigger(); // nhận lại vị trí từ bộ nhớ đệm → bay tới + chấm + gọi 'geolocate'
+          },
+          (err) => {
+            if (tuyChon.conHieuLuc()) tuyChon.khiLoi(chuLoiDinhVi(err.code));
+          },
+          { enableHighAccuracy: true, timeout: HAN_GIO_DINH_VI_MS, maximumAge: 0 },
+        );
       },
       true,
     );

@@ -110,8 +110,18 @@ const coSo = (p) => p.evaluate(() => !!document.querySelector('.tk-cao-do')?.dat
   await p.waitForFunction(() => { const o = document.querySelector('.tk-cao-do'); return o && !o.hidden && !/Đang đọc/.test(o.innerText); }, null, { timeout: 30_000 });
   const t0 = await chu(p);
   kiem('chạm đỉnh 3D ×3: ≈ 3 107 m + dòng nhắc "Đo chính xác nhất ở chế độ 2D", không cảnh báo viền núi', /3\s10\d m/.test(t0) && /Đo chính xác nhất ở chế độ 2D/.test(t0) && !/viền núi|chân núi|Nghiêng quá nhiều/.test(t0), t0);
+  // Dòng nhắc cập nhật NGAY khi đổi phóng đại / chế độ (không chờ lần đọc sau)
+  await p.evaluate(() => window.__tianliyan.datTrangThai({ phongDai: 1 }));
+  await p.evaluate(() => window.__tianliyan.map.setPitch(30));
+  await p.waitForTimeout(600);
+  kiem('hạ nghiêng 30° + phóng đại 1 → dòng nhắc 2D tự biến mất', !/Đo chính xác nhất ở chế độ 2D/.test(await chu(p)), await chu(p));
+  await p.evaluate(() => window.__tianliyan.datTrangThai({ phongDai: 3 }));
+  await p.waitForTimeout(600);
+  kiem('phóng đại ×3 → dòng nhắc 2D tự hiện lại', /Đo chính xác nhất ở chế độ 2D/.test(await chu(p)), await chu(p));
   await p.evaluate(() => window.__tianliyan.datTrangThai({ cheDo: '2d' }));
-  await p.waitForTimeout(1500);
+  await p.waitForTimeout(600);
+  kiem('đổi sang 2D → dòng nhắc 2D tự biến mất', !/Đo chính xác nhất ở chế độ 2D/.test(await chu(p)), await chu(p));
+  await p.waitForTimeout(900);
   await p.mouse.click(640, 400);
   await p.waitForFunction(() => { const o = document.querySelector('.tk-cao-do'); return o && !o.hidden && !/Đang đọc/.test(o.innerText); }, null, { timeout: 30_000 });
   kiem('chạm ở 2D: không có dòng nhắc', !/Đo chính xác nhất ở chế độ 2D/.test(await chu(p)), await chu(p));
@@ -222,7 +232,7 @@ const coSo = (p) => p.evaluate(() => !!document.querySelector('.tk-cao-do')?.dat
 // ───── 7b. Vòng 4: định vị về muộn, chạm chấm vị trí, ô tìm ─────
 {
   const { c, p } = await mo({
-    hash: '#13/22.3031/103.7753/0/0', ctx: { geolocation: { ...FANSIPAN, accuracy: 20 }, permissions: ['geolocation'] },
+    hash: '#11/16/106/0/0', ctx: { geolocation: { ...FANSIPAN, accuracy: 20 }, permissions: ['geolocation'] },
     khoiTao: `(() => { const g = navigator.geolocation; const goc = g.getCurrentPosition.bind(g); g.getCurrentPosition = (ok, err, opt) => setTimeout(() => goc(ok, err, opt), 2000); })()`,
   });
   await p.evaluate(() => window.__tianliyan.datTrangThai({ cheDo: '2d' }));
@@ -235,19 +245,22 @@ const coSo = (p) => p.evaluate(() => !!document.querySelector('.tk-cao-do')?.dat
   const lngDiem = await p.evaluate(() => window.__tianliyan.map.unproject([300, 250]).lng);
   await p.waitForTimeout(5000);
   const got = Number(await the(p).getAttribute('data-lng'));
+  const tamA = await p.evaluate(() => window.__tianliyan.map.getCenter());
+  kiem('(a) định vị về muộn: bản đồ KHÔNG bay tới vị trí GPS và KHÔNG hiện chấm/vòng sai số muộn', Math.abs(tamA.lat - 16) < 0.5 && (await p.locator('.maplibregl-user-location-dot').count()) === 0, JSON.stringify(tamA));
   kiem('(a) định vị về muộn KHÔNG ghi đè điểm đã chọn sau khi bấm nút', Math.abs(got - lngDiem) < 1e-4 && !/vị trí của tôi/i.test(await p.locator('.tk-nhan').innerText()), `${got} vs ${lngDiem}`);
   // (b) đóng ô trong lúc chờ → định vị về muộn không mở lại
   await nut.click();
   await p.waitForTimeout(300);
   await p.locator('.tk-dong').click();
   await p.waitForTimeout(5000);
-  kiem('(b) đóng ô khi đang chờ định vị → định vị về muộn KHÔNG mở lại ô', !(await the(p).isVisible()));
+  kiem('(b) đóng ô khi đang chờ định vị → định vị về muộn KHÔNG mở lại ô, không bay, không chấm', !(await the(p).isVisible()) && (await p.locator('.maplibregl-user-location-dot').count()) === 0 && Math.abs((await p.evaluate(() => window.__tianliyan.map.getCenter().lat)) - 16) < 0.6);
   // (c) ô tìm giữ chữ cũ sau khi định vị → phải được xoá; đo điểm khác rồi chạm chấm vị trí → xoá dấu điểm cũ
   await o.fill('22.3, 103.7');
   await p.evaluate(() => { const c = document.querySelector('.tk-cao-do'); delete c.dataset.lng; });
   await nut.click();
   await p.waitForFunction(() => Math.abs(Number(document.querySelector('.tk-cao-do')?.dataset.lat) - 22.30306) < 1e-5, null, { timeout: 30_000 });
   kiem('(c) định vị xong: ô tìm được xoá chữ cũ', (await o.inputValue()) === '');
+  await p.waitForFunction(() => !window.__tianliyan.map.isMoving(), null, { timeout: 30_000 }); // chờ bản đồ bay tới vị trí xong
   await p.mouse.click(300, 250);
   await p.waitForFunction(() => /điểm đã chọn/.test(document.querySelector('.tk-nhan')?.textContent ?? '') && document.querySelector('.tk-cao-do')?.dataset.lng, null, { timeout: 30_000 });
   kiem('đã có dấu điểm đo khác', (await p.locator('.tk-dau').count()) === 1);
