@@ -147,6 +147,8 @@
   --rong-cot-trai: 128px;
   /* Màn nhỏ: chừa hàng dưới cùng (thước + mã commit; ghi nguồn mở ở máy ngang 667 × 375 cao ~3 dòng 44 px). */
   --cao-khu-duoi: 160px;
+  /* Chiều cao cột nút góc phải trên (zoom 2 nút + chỉ Bắc + định vị + lề): ghi nguồn mở không được cao tới đây. */
+  --cao-cot-phai: 240px;
 }
 
 :root[data-giao-dien='toi'] {

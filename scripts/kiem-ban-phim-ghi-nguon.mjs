@@ -43,7 +43,8 @@ const keo = async (p, w, h) => { // kéo bản đồ bằng chuột (MapLibre t�
 {
   const p = await mo(1280, 800);
   const vong = (sel) => p.evaluate((s) => { const cs = getComputedStyle(document.querySelector(s)); return cs.boxShadow !== 'none' || (cs.outlineStyle !== 'none' && cs.outlineWidth !== '0px'); }, sel);
-  await p.keyboard.press('Tab');
+  // Tab đầu tiên vào ô tìm kiếm (P4), rồi nút Tìm, rồi 2D: Tab tới khi gặp nút có data-id.
+  for (let i = 0; i < 3; i++) await p.keyboard.press('Tab');
   const sel0 = await p.evaluate(() => (document.activeElement.dataset.id ? `[data-id="${document.activeElement.dataset.id}"]` : null));
   kiem(`dùng bàn phím (Tab): có vòng focus trên ${sel0}`, !!sel0 && (await vong(sel0)));
 
@@ -59,8 +60,8 @@ const keo = async (p, w, h) => { // kéo bản đồ bằng chuột (MapLibre t�
   }
   console.log('  thứ tự Tab:', ds.join(' → '));
   const vt = (x) => ds.findIndex((t) => t.includes(x));
-  kiem('thứ tự Tab: 2D/3D → nút Lớp → phóng đại → giao diện → bản đồ → phóng to/thu nhỏ → chỉ Bắc → ghi nguồn; BODY chỉ sau phần tử cuối',
-    vt('2d') === 0 && vt('2d') < vt('lop') && vt('lop') < vt('phong-dai') && vt('phong-dai') < vt('giao-dien') &&
+  kiem('thứ tự Tab: ô tìm kiếm → 2D/3D → nút Lớp → phóng đại → giao diện → bản đồ → phóng to/thu nhỏ → chỉ Bắc → ghi nguồn; BODY chỉ sau phần tử cuối',
+    vt('o-nhap') === 0 && vt('o-nhap') < vt('2d') && vt('2d') < vt('lop') && vt('lop') < vt('phong-dai') && vt('phong-dai') < vt('giao-dien') &&
     vt('giao-dien') < vt('maplibregl-canvas') && vt('maplibregl-canvas') < vt('maplibregl-ctrl-zoom-in') &&
     vt('maplibregl-ctrl-zoom-in') < vt('chi-bac') && vt('chi-bac') < vt('maplibregl-ctrl-attrib-button'));
   await p.close();
@@ -81,14 +82,17 @@ for (const [w, h, moSan] of [[1280, 800, true], [800, 1280, false], [375, 700, f
   // 5. Màn hẹp, ghi nguồn mở: "Copernicus GLO-30" nằm trọn một dòng.
   if (!moSan) {
     const soDong = await p.evaluate(() => {
+      // "Copernicus" và "GLO-30" có thể nằm ở hai nút chữ khác nhau (cụm không ngắt): đo dải từ chữ này tới chữ kia.
+      const ds = [];
       const w = document.createTreeWalker(document.querySelector('.maplibregl-ctrl-attrib-inner'), NodeFilter.SHOW_TEXT);
-      for (let n = w.nextNode(); n; n = w.nextNode()) {
-        const i = n.data.indexOf('Copernicus');
-        if (i < 0) continue;
-        const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 'Copernicus GLO-30'.length);
-        return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
-      }
-      return -1;
+      for (let n = w.nextNode(); n; n = w.nextNode()) ds.push(n);
+      const dau = ds.find((n) => n.data.includes('Copernicus') && !n.data.includes('WorldDEM'));
+      const cuoi = ds.find((n) => n.data.includes('GLO-30'));
+      if (!dau || !cuoi) return -1;
+      const r = document.createRange();
+      r.setStart(dau, dau.data.indexOf('Copernicus'));
+      r.setEnd(cuoi, cuoi.data.indexOf('GLO-30') + 'GLO-30'.length);
+      return new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
     });
     kiem(`${w}x${h}: "Copernicus GLO-30" trên ${soDong} dòng`, soDong === 1);
   }

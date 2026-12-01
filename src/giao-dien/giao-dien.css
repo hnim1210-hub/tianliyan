@@ -477,3 +477,16 @@ body {
     margin-right: var(--le-phai-khu-tren);
   }
 }
+
+/* Ghi nguồn mở (có ghi nguồn FABDEM rất dài): cao tối đa tới dưới cột nút góc phải, dài hơn thì cuộn bên trong. */
+.maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact-show {
+  max-height: calc(100vh - var(--cao-cot-phai));
+  overflow-y: auto;
+  align-items: flex-start;
+}
+/* Màn nhỏ: ghi nguồn đang mở thì tạm ẩn ghi chú dữ liệu (đóng ghi nguồn là ghi chú hiện lại). */
+@media (max-width: 40em), (max-height: 31.25em) {
+  [data-ghi-nguon-mo] .maplibregl-ctrl.ghi-chu-du-lieu {
+    display: none;
+  }
+}

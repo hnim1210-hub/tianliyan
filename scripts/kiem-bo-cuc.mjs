@@ -54,7 +54,7 @@ for (const [w, h] of KHUNG) {
         // Mở/đóng ghi nguồn bằng cách bấm thật vào nút "i" (như người dùng), nếu đang khác trạng thái cần kiểm.
         const dangMo = await p.evaluate(() => document.querySelector('.maplibregl-ctrl-attrib').classList.contains('maplibregl-compact-show'));
         if (dangMo !== (ghiNguon === 'mo')) await p.click('.maplibregl-ctrl-attrib-button');
-        await p.waitForTimeout(200);
+        await p.waitForTimeout(400); // chờ hiệu ứng đổi màu nút (150 ms) xong rồi mới đo tương phản
         // Màn nhỏ: mở ghi nguồn tự đóng "Công cụ" (thiết kế một bảng một lúc) → ghi lại trạng thái thật.
         const congCuThat = coNutGon ? ((await p.getAttribute('[data-id=cong-cu]', 'aria-expanded')) === 'true' ? 'mo' : 'gon') : 'du';
         const kq = await p.evaluate(() => {

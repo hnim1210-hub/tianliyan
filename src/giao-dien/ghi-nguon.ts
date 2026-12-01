@@ -20,11 +20,12 @@ export function giuHanhViGhiNguon(khungBanDo: HTMLElement): void {
     if (nguoiBam) {
       nguoiBam = false;
       muonMo = dangMo;
-      return;
+    } else if (dangMo !== muonMo) {
+      a.classList.toggle(LOP_MO, muonMo);
+      a.toggleAttribute('open', muonMo);
     }
-    if (dangMo === muonMo) return;
-    a.classList.toggle(LOP_MO, muonMo);
-    a.toggleAttribute('open', muonMo);
+    // Đánh dấu lên khung bản đồ: màn nhỏ tạm ẩn ghi chú dữ liệu khi ghi nguồn đang mở (cùng góc, không đủ chỗ cho cả hai).
+    khungBanDo.toggleAttribute('data-ghi-nguon-mo', muonMo);
   };
   new MutationObserver(apDung).observe(a, { attributes: true, attributeFilter: ['class'] });
   apDung();
