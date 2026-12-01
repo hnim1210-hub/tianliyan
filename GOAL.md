@@ -80,6 +80,38 @@ trái đất mà không cần đến tận nơi; có chế độ 2D và 3D, đ�
 
 > **Giai đoạn 1: ĐÃ NGHIỆM THU 01/12/2026** (người dùng thử MatePad OK). Kèm thêm: đường giao thông, khối nhà 3D OSM, định vị, mặt đất trần FABDEM cho Việt Nam.
 
+## Tiêu chuẩn đầu ra: Giai đoạn 2 – Công cụ phong thủy (BẢN NHÁP, chờ duyệt)
+
+Người dùng đã chốt (01/12/2026): la bàn có 3 vòng 24 sơn (Địa bàn chính châm, Nhân bàn trung châm, Thiên bàn phùng châm);
+bắc từ và bắc thật có nút chuyển; điểm khảo sát lưu trên máy (có xuất/nhập tệp); xuất ảnh PNG và báo cáo PDF.
+
+### Bắt buộc
+- [ ] **C1. La bàn 24 sơn Tam Hợp**
+  - Đặt tại điểm bất kỳ (chạm giữ hoặc nút "Đặt la bàn"), kéo được tâm; hiện ở cả 2D và 3D (nằm trên mặt đất).
+  - 3 vòng: Địa bàn chính châm (Tý ở giữa 0°), Nhân bàn trung châm (lệch −7,5°), Thiên bàn phùng châm (lệch +7,5°); bật/tắt từng vòng.
+  - Tên 24 sơn tiếng Việt đúng thứ tự (Nhâm, Tý, Quý, Sửu, Cấn, Dần, Giáp, Mão, Ất, Thìn, Tốn, Tỵ, Bính, Ngọ, Đinh, Mùi, Khôn, Thân, Canh, Dậu, Tân, Tuất, Càn, Hợi), mỗi sơn 15°.
+  - Nút chuyển **bắc từ / bắc thật**; độ lệch từ tính theo mô hình WMM theo vị trí và ngày, hiện số độ lệch.
+  - Kéo một tia hướng (tọa → hướng) từ tâm: hiện góc (độ) và tên sơn ở cả 3 vòng; ranh giới sơn đúng (có test các góc biên).
+- [ ] **C2. Mặt cắt địa hình** giữa 2 điểm: biểu đồ cao độ theo khoảng cách (dùng nguồn cao độ chung: FABDEM ở Việt Nam),
+  hiện tổng khoảng cách, cao nhất/thấp nhất, chênh cao; chạm biểu đồ thì đánh dấu điểm tương ứng trên bản đồ.
+- [ ] **C3. Độ dốc và hướng sườn**: lớp tô màu bật/tắt (độ dốc theo bậc độ; hướng sườn theo 8 hướng), có chú giải.
+- [ ] **C4. Điểm khảo sát**: lưu tên, ghi chú, tọa độ, cao độ, hướng la bàn (nếu có), ngày; danh sách, bay tới, sửa, xoá (có hỏi lại);
+  lưu trên máy; xuất/nhập tệp JSON để chuyển máy.
+- [ ] **C5. Xuất**: ảnh PNG (khung bản đồ hiện tại + la bàn + tọa độ + ghi nguồn) và báo cáo PDF A4 tiếng Việt
+  (ảnh 2D và 3D, tọa độ, cao độ, hướng la bàn ở 3 vòng, mặt cắt nếu có, ghi chú, ghi nguồn và giấy phép dữ liệu).
+- [ ] **C6.** Đạt lại B9 (tablet, ≥ 44 px, không chồng lấn), B13 (token), không hồi quy giai đoạn 1.
+
+### Góp ý Codex soi (01/12, GM sẽ cân nhắc khi trình duyệt)
+- **Cao – giấy phép khi xuất cho thân chủ:** làm báo cáo cho thân chủ có thu phí = dùng **thương mại**. FABDEM (CC BY-NC-SA) và EOX (phi thương mại) **không cho phép**; Esri cần kiểm điều khoản bản đồ tĩnh. Cần người dùng quyết: (a) PDF/PNG cho thân chủ chỉ dùng nguồn được phép thương mại (Mapterhorn/Copernicus, OSM, Esri nếu điều khoản cho phép), (b) mua giấy phép FABDEM (Fathom), hoặc (c) chỉ dùng nội bộ.
+- **La bàn:** nửa khoảng [a,b), phân loại trước khi làm tròn, test hai phía mọi ranh giới, vòng 360°, đảo tọa/hướng 180°, đọc giống nhau khi xoay/nghiêng bản đồ; đối chiếu với la bàn thật của người dùng.
+- **Độ lệch từ:** thật = từ + độ lệch (đông dương); lưu loại bắc, ngày, độ lệch, phiên bản WMM2025 (hết hạn 31/12/2029) vào điểm lưu và bản xuất; cảnh báo nhiễu từ thực địa.
+- **Xuất trên tablet:** thử trên MatePad sớm: chụp WebGL (preserveDrawingBuffer), ô khác nguồn (CORS), phông tiếng Việt, khổ A4, chia sẻ/lưu tệp; báo lỗi rõ khi thiếu ảnh/ghi nguồn.
+- **Lưu trữ:** dữ liệu trình duyệt có thể mất → nhắc sao lưu, JSON có phiên bản, kiểm nhập tệp hỏng/trùng.
+
+### Nên có
+- [ ] D1. La bàn hiện thêm vạch 4 hướng chính/8 quẻ ở vòng trong.
+- [ ] D2. Nhiều mặt cắt lưu kèm điểm khảo sát.
+
 ## Giai đoạn sau (chưa viết tiêu chuẩn chi tiết)
 - **Giai đoạn 2 – Công cụ phong thủy:**
   - La bàn 24 sơn Tam Hợp tại điểm bất kỳ (hiệu chỉnh độ lệch từ, có bộ ca kiểm tra ranh giới sơn).
