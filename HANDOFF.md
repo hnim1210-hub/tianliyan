@@ -7,6 +7,7 @@ _Cập nhật: 30/11/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- 01/12 ~14:40 UTC: **Giai đoạn 1 (P1–P5) đã gộp vào main** sau vòng chấm tích hợp (2 fresher + Codex, không High; sửa N2 nhớ lớp Đường/Nhà 3D/khoảng đồng mức). Còn ghi nhận: nút định vị 1 lần hết giờ trong máy ảo (cần thử MatePad); ghi nguồn thu gọn < 1024 px (đã chấp nhận); geolocation race nhỏ.
 - 01/12 ~08:00 UTC: cả 4 phiên đã nghiệm thu. Bước cuối: P2 tích hợp (giao diện chung), GM chấm 1 vòng tích hợp, rồi gộp main → Pages → người dùng thử.
 - 30/11 ~16:00–20:10 UTC: chạm giới hạn dùng 5 giờ → 6 fresher dở (P2-C, P3-D, P4-E, P4-F, P5-A, P5-B), đã cho chạy tiếp 20:12 UTC. Đã có: Codex cho P2v2/P3v2/P4v3/P5; fresher P2-D (UX đạt), P3-C (7/7 đã sửa, còn race đo độ dốc).
 - GOAL.md v2 **đã được người dùng duyệt** (30/11/2026).
