@@ -148,7 +148,11 @@ def o_mapterhorn(z, x, y) -> np.ndarray:
         with open(p + ".tam", "wb") as f:
             f.write(du_lieu)
         os.replace(p + ".tam", p)
-    rgb = np.asarray(Image.open(p).convert("RGB")).astype(np.float64)
+    try:
+        rgb = np.asarray(Image.open(p).convert("RGB")).astype(np.float64)
+    except Exception as e:  # ảnh hỏng/cắt cụt (lỗi giải mã PIL) → xoá bản đệm, báo như lỗi tải để bỏ ô
+        os.remove(p)
+        raise OSError(f"ô Mapterhorn {z}/{x}/{y} giải mã lỗi: {e}") from e
     return rgb[..., 0] * 256 + rgb[..., 1] + rgb[..., 2] / 256 - 32768
 
 

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FABDEM } from '../cau-hinh/nguon.ts';
-import { caiBoChuyen, coO, type CauHinhChuyen, type VungPhu } from './chon-nguon.ts';
+import { caiBoChuyen, coO, vungPhuHopLe, type CauHinhChuyen, type VungPhu } from './chon-nguon.ts';
 import { khungCoFabdem } from './ghi-nguon-fabdem.ts';
 
 const MAU = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
@@ -36,7 +36,7 @@ function mayGia(vp: VungPhu | null, hong = new Set<string>(), nem = new Set<stri
       return new Response(url);
     },
   };
-  caiBoChuyen(g, CH, coO);
+  caiBoChuyen(g, CH, coO, vungPhuHopLe);
   return { g, goi };
 }
 
@@ -73,14 +73,15 @@ test('vung-phu.json treo → quá hạn chờ thì dùng Mapterhorn, không treo
       return Promise.resolve(new Response(url));
     },
   };
-  caiBoChuyen(g, CH, coO);
+  caiBoChuyen(g, CH, coO, vungPhuHopLe);
   const t0 = Date.now();
   assert.equal(await (await g.fetch('https://tiles.mapterhorn.com/12/3252/1803.webp')).text(), 'https://tiles.mapterhorn.com/12/3252/1803.webp');
   assert.ok(Date.now() - t0 < 2000);
 });
 
 test('R2 trả 200 nhưng không phải WebP (HTML, sai chữ ký) → rơi về Mapterhorn', async () => {
-  for (const [kieu, than] of [['text/html', '<html>lỗi</html>'], ['image/webp', 'không phải webp']] as const) {
+  const webpThat = new TextDecoder('latin1').decode(WEBP);
+  for (const [kieu, than] of [['text/html', '<html>lỗi</html>'], ['image/webp', 'không phải webp'], ['image/webp-invalid', webpThat]] as const) {
     const g = {
       fetch: async (input: RequestInfo | URL) => {
         const url = String(input);
@@ -89,7 +90,7 @@ test('R2 trả 200 nhưng không phải WebP (HTML, sai chữ ký) → rơi về
         return new Response(url);
       },
     };
-    caiBoChuyen(g, CH, coO);
+    caiBoChuyen(g, CH, coO, vungPhuHopLe);
     assert.equal(await (await g.fetch('https://tiles.mapterhorn.com/12/3252/1803.webp')).text(), 'https://tiles.mapterhorn.com/12/3252/1803.webp', kieu);
   }
 });
@@ -115,7 +116,7 @@ test('đã huỷ (kéo bản đồ) → không tải Mapterhorn nữa', async ()
       return new Response(url);
     },
   };
-  caiBoChuyen(g, CH, coO);
+  caiBoChuyen(g, CH, coO, vungPhuHopLe);
   await assert.rejects(g.fetch('https://tiles.mapterhorn.com/12/3252/1803.webp', { signal: huy.signal }));
   assert.deepEqual(goi.filter((u) => u.endsWith('.webp')), [`${GOC}/12/3252/1803.webp`]);
 });
@@ -127,4 +128,39 @@ test('khungCoFabdem: Hà Nội có, Bangkok không, zoom < 8 không', () => {
   assert.equal(khungCoFabdem(VP, 12, { w: 100.5, s: 13.7, e: 100.55, n: 13.75 }), false);
   assert.equal(khungCoFabdem(VP, 7.9, hn), false);
   assert.equal(khungCoFabdem(null, 12, hn), false);
+});
+
+test('vung-phu.json sai cấu trúc ({}, mảng, thiếu o) → coi như lỗi: Mapterhorn, nghỉ rồi thử lại', async () => {
+  assert.equal(vungPhuHopLe({}), false);
+  assert.equal(vungPhuHopLe([]), false);
+  assert.equal(vungPhuHopLe({ minzoom: 8, maxzoom: 12, o: [] }), false);
+  assert.equal(vungPhuHopLe(VP), true);
+  const goi: string[] = [];
+  const g = {
+    fetch: async (input: RequestInfo | URL) => {
+      const url = String(input);
+      goi.push(url);
+      if (url.endsWith('/vung-phu.json')) return new Response('{}');
+      return new Response(url);
+    },
+  };
+  caiBoChuyen(g, CH, coO, vungPhuHopLe);
+  assert.equal(await (await g.fetch('https://tiles.mapterhorn.com/12/3252/1803.webp')).text(), 'https://tiles.mapterhorn.com/12/3252/1803.webp');
+  await new Promise((r) => setTimeout(r, 0));
+  await g.fetch('https://tiles.mapterhorn.com/12/3252/1803.webp');
+  assert.equal(goi.filter((u) => u.endsWith('vung-phu.json')).length, 1, 'đang nghỉ, không tải lại ngay');
+  assert.ok(!goi.some((u) => u.startsWith(GOC + '/12/')), 'không hỏi ô FABDEM khi danh mục sai');
+});
+
+test('content-type image/webp có tham số (charset) vẫn nhận', async () => {
+  const g = {
+    fetch: async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/vung-phu.json')) return new Response(JSON.stringify(VP));
+      if (url.startsWith(GOC)) return new Response(WEBP, { headers: { 'content-type': 'Image/WebP; q=1', 'x-url': url } });
+      return new Response(url);
+    },
+  };
+  caiBoChuyen(g, CH, coO, vungPhuHopLe);
+  assert.equal((await g.fetch('https://tiles.mapterhorn.com/12/3252/1803.webp')).headers.get('x-url'), `${GOC}/12/3252/1803.webp`);
 });

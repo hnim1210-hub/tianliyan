@@ -39,20 +39,34 @@ export function coO(vp: VungPhu | null, z: number, x: number, y: number): boolea
   return false;
 }
 
+/** vung-phu.json đúng cấu trúc (minzoom, maxzoom là số; o là object). Tự chứa (chạy cả trong worker). */
+export function vungPhuHopLe(v: unknown): v is VungPhu {
+  if (typeof v !== 'object' || v === null) return false;
+  const t = v as Record<string, unknown>;
+  return (
+    typeof t.minzoom === 'number' &&
+    typeof t.maxzoom === 'number' &&
+    typeof t.o === 'object' &&
+    t.o !== null &&
+    !Array.isArray(t.o)
+  );
+}
+
 type HamFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
 /**
- * Thay `g.fetch` bằng bộ chuyển nguồn. Tự chứa (chạy trong worker); `kiemO` là `coO` truyền vào.
+ * Thay `g.fetch` bằng bộ chuyển nguồn. Tự chứa (chạy trong worker); `kiemO` là `coO`, `hopLe` là `vungPhuHopLe` truyền vào.
  * - URL không khớp mẫu Mapterhorn → đi thẳng (không đụng tới).
  * - Ô có trong vùng phủ → tải FABDEM. Lỗi HTTP/mạng, hoặc phản hồi không phải ảnh WebP (content-type sai,
  *   không có chữ ký RIFF…WEBP, ví dụ trang lỗi HTML trả 200) → tải lại Mapterhorn. Đã huỷ (kéo bản đồ) → báo huỷ luôn.
- * - Chưa tải được vung-phu.json (lỗi, bị chặn CORS, quá hạn chờ) → mọi ô dùng Mapterhorn; nghỉ `nghiThuLaiMs` rồi mới
+ * - Chưa tải được vung-phu.json (lỗi, bị chặn CORS, quá hạn chờ, sai cấu trúc) → mọi ô dùng Mapterhorn; nghỉ `nghiThuLaiMs` rồi mới
  *   thử lại (không dồn yêu cầu). Ô giải mã lỗi về sau (ảnh WebP hỏng bên trong) do thư viện báo, không bắt ở đây.
  */
 export function caiBoChuyen(
   g: { fetch: HamFetch },
   ch: CauHinhChuyen,
   kiemO: (vp: VungPhu | null, z: number, x: number, y: number) => boolean,
+  hopLe: (v: unknown) => boolean,
 ): void {
   const fetchGoc: HamFetch = g.fetch.bind(g);
   const thoat = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -72,7 +86,8 @@ export function caiBoChuyen(
       const huy = new AbortController();
       const hen = setTimeout(() => huy.abort(), ch.hanChoVungPhuMs);
       vungPhu = fetchGoc(ch.gocFabdem + '/vung-phu.json', { signal: huy.signal })
-        .then((r) => (r.ok ? (r.json() as Promise<VungPhu>) : null))
+        .then((r) => (r.ok ? r.json() : null))
+        .then((v: unknown) => (hopLe(v) ? (v as VungPhu) : null)) // sai cấu trúc (vd `{}`) = lỗi
         .catch(() => null)
         .finally(() => clearTimeout(hen));
       // Lỗi thì quên kết quả và nghỉ một lúc rồi mới thử lại (không khóa chết vào Mapterhorn, không dồn yêu cầu).
@@ -85,9 +100,10 @@ export function caiBoChuyen(
     }
     return vungPhu;
   };
-  /** Phản hồi là ảnh WebP thật: content-type image/webp và 12 byte đầu là RIFF????WEBP. */
+  /** Phản hồi là ảnh WebP thật: content-type đúng "image/webp" (bỏ tham số sau ;) và 12 byte đầu là RIFF????WEBP. */
   const laWebp = async (r: Response): Promise<Response | null> => {
-    if (!(r.headers.get('content-type') ?? '').startsWith('image/webp')) return null;
+    const kieu = (r.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+    if (kieu !== 'image/webp') return null;
     const du = await r.arrayBuffer();
     const b = new Uint8Array(du, 0, Math.min(12, du.byteLength));
     const chu = (i: number, n: number) => String.fromCharCode(...b.subarray(i, i + n));
@@ -116,7 +132,7 @@ export function caiBoChuyen(
 /** Tạo URL worker bọc: cài bộ chuyển vào `self.fetch` rồi nạp worker gốc của maplibre-contour. */
 export function taoWorkerBoc(urlWorkerGoc: string, ch: CauHinhChuyen): string {
   const ma =
-    `(${caiBoChuyen.toString()})(self, ${JSON.stringify(ch)}, ${coO.toString()});\n` +
+    `(${caiBoChuyen.toString()})(self, ${JSON.stringify(ch)}, ${coO.toString()}, ${vungPhuHopLe.toString()});\n` +
     `importScripts(${JSON.stringify(urlWorkerGoc)});\n`;
   return URL.createObjectURL(new Blob([ma], { type: 'text/javascript' }));
 }

@@ -299,8 +299,6 @@ và in cảnh báo `[Tianliyan] Không tải được …/vung-phu.json …` tro
 | Không hồi quy | `npm test` 14/14; `npm run build` sạch; `scripts/kiem-bo-cuc.mjs` TONG LOI 0 (14 cấu hình, có dòng ghi nguồn FABDEM dài); thử gộp với P2, P4 không xung đột; P3 xung đột kiểu "cả hai cùng thêm" (giữ cả hai) |
 | Khóa | Không có trong repo; log Actions chỉ có mẫu `${R2_ACCOUNT_ID}`, secret bị che |
 
-Ghi chú: bước "Kiem tra doc cong khai" trong workflow không in header CORS (chạy từ máy GitHub), còn kiểm từ container và
-trình duyệt thì có – không ảnh hưởng app.
 
 ### 8.6 Sau sửa lỗi vòng 1 (lần dựng 2, thư mục `fabdem-v1-2-r2`, run 46510627006)
 
@@ -318,3 +316,7 @@ Kiểm lại với R2 thật (`node scripts/kiem-fabdem.mjs`): Tam Đảo, Hà N
 Chạy app ở cổng lạ (4199): console in cảnh báo `[Tianliyan] Không tải được …/vung-phu.json …`, app dùng Mapterhorn.
 
 **Dọn R2 (01/12/2026, người dùng đồng ý):** đã xoá `fabdem-v1-2/` (lần dựng 1) và `thu/` bằng workflow `xoa-du-lieu-r2.yml` (chạy tay, chỉ cho phép đúng hai tên này, chặn thư mục app đang dùng). Trên R2 chỉ còn `fabdem-v1-2-r2/` (6.735 đối tượng).
+
+**Giới hạn đã biết (ven biển):** quanh đảo nhỏ và bờ dốc (ví dụ Lý Sơn), đường đồng mức thấp nhất có thể lệch ra biển
+50–150 m so với bờ trên ảnh vệ tinh. Nguyên nhân: DEM 30 m (FABDEM/Copernicus) làm mờ mép bờ qua 2–5 điểm ảnh và nội suy
+ra ô 512 px. Không sửa được bằng dữ liệu hiện có; coi bờ trên ảnh vệ tinh là chuẩn khi xem sát mép nước.

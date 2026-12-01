@@ -75,6 +75,15 @@
 - 01/12 Người dùng đồng ý xoá `fabdem-v1-2/` và `thu/` trên R2 (qua GM). Bước 1 – kiểm bản mới `fabdem-v1-2-r2` qua r2.dev: vung-phu.json, LICENSE.txt, ô z12 Bạch Long Vĩ 12/3273/1814, Thổ Chu 12/3225/1941, Nam Du 12/3235/1937, Lý Sơn 12/3289/1870, Cồn Cỏ 12/3269/1849, Hà Nội 12/3252/1803, Fansipan 12/3228/1787 → tất cả 200, đúng content-type, ACAO đúng. App nhánh đọc `fabdem-v1-2-r2` (kiem-fabdem ĐẠT). Bước 2 – workflow `xoa-du-lieu-r2.yml` (chạy tay, gõ tên 2 lần, chỉ `fabdem-v1-2`/`thu`, chặn thư mục app đang dùng, kiểm bản mới 200 trước khi xoá, mặc định chạy khô). GM đã đưa lên main.
 - 01/12 Bước 2 – xoá qua workflow (ref claude/p5-mat-dat-tran): chạy khô fabdem-v1-2 run 46557426081 (6.620 đối tượng) → xoá thật run 46557516988 (còn 0) → chạy khô thu run 46557972002 (73) → xoá thật run 46558047256 (còn 0). Sau mỗi lần: thư mục app `fabdem-v1-2-r2/` vẫn 6.735 đối tượng.
 - Bước 3 – kiểm qua r2.dev: `fabdem-v1-2/` (vung-phu.json, 12/3252/1803, 12/3228/1787) và `thu/` → 404; `fabdem-v1-2-r2/` (vung-phu.json, LICENSE.txt, Hà Nội, Fansipan, Bạch Long Vĩ, 8/202/110) → 200. kiem-fabdem với R2 thật: tất cả ĐẠT. **ĐÃ XONG VÒNG 1 (gồm dọn R2).**
+- 01/12 **GM nghiệm thu P5 (vòng 2 ĐẠT).** Dọn nhỏ theo GM:
+  1. xoa-du-lieu-r2.yml: liệt kê lỗi (có stderr) → dừng, không xoá; thư mục rỗng → không gọi rm; kiểm thư mục app bằng
+     vung-phu.json (application/json) + ô 12/3252/1803 (image/webp). Đã thử với `aws` giả: rỗng, lỗi quyền, có ô, lẫn ô app × chạy khô/thật.
+  2. chon-nguon.ts: content-type phải đúng `image/webp` (bỏ tham số sau `;`, không phân biệt hoa thường; chặn `image/webp-invalid`);
+     vung-phu.json sai cấu trúc (`{}`, mảng, thiếu o) = lỗi → Mapterhorn, nghỉ rồi thử lại (`vungPhuHopLe`, có test).
+  3. ghi-nguon-fabdem.ts: tải vung-phu lỗi → nghỉ 30 s, thử lại ở lần kéo bản đồ sau; cảnh báo console chỉ in một lần.
+  4. xay_ca_nuoc.py: o_mapterhorn bắt lỗi giải mã PIL (xoá bản đệm hỏng, báo như lỗi tải). docs: bỏ câu cũ về CORS.
+  5. docs: ghi giới hạn đồng mức ven biển lệch 50–150 m (DEM 30 m).
+  - npm test 19/19, build sạch, kiem-fabdem với R2 thật: tất cả ĐẠT. **ĐÃ XONG DỌN.**
 
 ## Quyết định đã chốt
 - Định dạng ô giống hệt Mapterhorn: terrarium, WebP lossless, 512 px, z12 làm tròn 0,5 m, z ≤ 11 làm tròn 1 m.

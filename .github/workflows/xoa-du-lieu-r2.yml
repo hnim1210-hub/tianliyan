@@ -57,9 +57,13 @@ jobs:
           echo "TIEN_TO=$THU_MUC/" >> "$GITHUB_ENV"
       - name: Ban moi phai doc duoc truoc khi xoa ban cu
         run: |
-          MA=$(curl -sS -o /dev/null -w '%{http_code}' "$GOC_R2_DEV/$DANG_DUNG/vung-phu.json")
-          [ "$MA" = 200 ] || { echo "::error::$DANG_DUNG/vung-phu.json tra $MA - khong xoa"; exit 1; }
-          echo "$DANG_DUNG/vung-phu.json 200"
+          # Danh mục + một ô mẫu (Hà Nội z12) của thư mục app phải đọc được, đúng kiểu
+          for p in vung-phu.json:application/json 12/3252/1803.webp:image/webp; do
+            DUONG=${p%%:*}; KIEU=${p#*:}
+            KQ=$(curl -sS -o /dev/null -w '%{http_code} %{content_type}' "$GOC_R2_DEV/$DANG_DUNG/$DUONG" || echo "000 loi")
+            echo "$DANG_DUNG/$DUONG -> $KQ"
+            [[ "$KQ" == "200 $KIEU"* ]] || { echo "::error::Thu muc app khong doc duoc ($DUONG) - khong xoa"; exit 1; }
+          done
       - name: Liet ke / xoa
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -71,13 +75,18 @@ jobs:
           CHAY_KHO: ${{ inputs.chay_kho }}
         run: |
           DIEM="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
-          aws s3 ls "s3://$BUCKET/$TIEN_TO" --recursive --endpoint-url "$DIEM" > ds.txt || true
+          # aws s3 ls trả mã 1 cả khi thư mục rỗng → phân biệt bằng stderr: có thông báo lỗi thì DỪNG (không xoá).
+          MA=0; aws s3 ls "s3://$BUCKET/$TIEN_TO" --recursive --endpoint-url "$DIEM" > ds.txt 2> loi.txt || MA=$?
+          if [ "$MA" != 0 ] && [ -s loi.txt ]; then echo "::error::Liet ke loi (ma $MA) - dung, khong xoa"; cat loi.txt; exit 1; fi
+          if [ "$MA" != 0 ] && [ -s ds.txt ]; then echo "::error::Liet ke loi (ma $MA) - dung, khong xoa"; exit 1; fi
           echo "So doi tuong trong $TIEN_TO: $(wc -l < ds.txt)"
           sed -n '1,5p' ds.txt
           # Rào chắn cuối: mọi đối tượng phải nằm trong $TIEN_TO, không đối tượng nào thuộc thư mục app đang dùng
           SAI=$(awk -v t="$TIEN_TO" -v d="$DANG_DUNG/" '{k=$4} index(k,t)!=1 || index(k,d)==1 {n++} END {print n+0}' ds.txt)
           [ "$SAI" = 0 ] || { echo "::error::$SAI doi tuong ngoai pham vi xoa - dung"; exit 1; }
-          if [ "$CHAY_KHO" = "true" ]; then
+          if [ ! -s ds.txt ]; then
+            echo "Thu muc $TIEN_TO rong - khong co gi de xoa."
+          elif [ "$CHAY_KHO" = "true" ]; then
             echo "Chay kho: KHONG xoa. Bo chon chay_kho de xoa that."
           else
             aws s3 rm "s3://$BUCKET/$TIEN_TO" --recursive --endpoint-url "$DIEM" --only-show-errors
