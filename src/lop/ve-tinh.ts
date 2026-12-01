@@ -52,7 +52,7 @@ export function cauHinhEox(lyDo: string | null): CauHinhVeTinh {
 
 /** Lấy cấu hình ảnh vệ tinh Esri; mọi lỗi đều chuyển sang EOX kèm lý do. */
 export async function layCauHinhVeTinh(khoa: string | undefined): Promise<CauHinhVeTinh> {
-  if (!khoa) return cauHinhEox('Chưa có khóa ArcGIS – đang dùng ảnh EOX.');
+  if (!khoa) return cauHinhEox('Đang dùng ảnh vệ tinh dự phòng (độ nét thấp hơn).');
   try {
     const r = await fetch(ganKhoa(ESRI.styleUrl, khoa));
     if (!r.ok) throw new Error(`style ${r.status}`);
@@ -79,6 +79,6 @@ export async function layCauHinhVeTinh(khoa: string | undefined): Promise<CauHin
     };
   } catch (e) {
     console.warn('Esri lỗi, chuyển EOX:', (e as Error).message);
-    return cauHinhEox('Ảnh Esri tạm không dùng được (lỗi hoặc hết hạn mức) – đang dùng ảnh EOX.');
+    return cauHinhEox('Ảnh vệ tinh chính tạm không tải được – đang dùng ảnh dự phòng (độ nét thấp hơn).');
   }
 }

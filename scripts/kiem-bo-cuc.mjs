@@ -12,7 +12,7 @@ for (const [w, h] of [[375, 700], [641, 800], [800, 1280], [920, 1280], [1024, 7
     await p.evaluate((mo) => { const a = document.querySelector('.maplibregl-ctrl-attrib'); a.classList.toggle('maplibregl-compact-show', mo); if (mo) a.setAttribute('open', ''); else a.removeAttribute('open'); }, trangThai === 'mo');
     await p.waitForTimeout(200);
     const kq = await p.evaluate(() => {
-      const chon = { 'ghi-nguon': '.maplibregl-ctrl-attrib', 'thuoc': '.maplibregl-ctrl-scale', 'ma-commit': '#phien-ban', 'thong-bao': '#thong-bao', 'thanh-cong-cu': '#thanh-cong-cu', 'nut-zoom': '.maplibregl-ctrl-group' };
+      const chon = { 'ghi-nguon': '.maplibregl-ctrl-attrib', 'thuoc': '.maplibregl-ctrl-scale', 'ma-commit': '#phien-ban', 'thong-bao': '#thong-bao', 'thanh-cong-cu': '#thanh-cong-cu', 'nut-zoom': '.maplibregl-ctrl-group', 'ghi-chu': '.ghi-chu-du-lieu' };
       const r = {}; for (const [k, s] of Object.entries(chon)) { const e = document.querySelector(s); if (e && e.offsetParent !== null && !e.hidden) r[k] = e.getBoundingClientRect(); }
       const cham = []; const ks = Object.keys(r);
       for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const a = r[ks[i]], c = r[ks[j]];

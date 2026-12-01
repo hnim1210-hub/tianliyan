@@ -25,7 +25,7 @@ export const FABDEM = {
     '<a href="https://pub-87543be5f7af48bcadf8eae3110bb974.r2.dev/fabdem-v1-2-r2/LICENSE.txt" target="_blank" rel="noopener">FABDEM V1-2</a> (Univ. Bristol/Fathom, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>) · produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA',
 };
 
-/** Vector tile OpenStreetMap qua OpenFreeMap (lớp water, waterway). */
+/** Vector tile OpenStreetMap qua OpenFreeMap (lớp water, waterway, transportation, transportation_name, building). */
 export const OSM = {
   tilejson: 'https://tiles.openfreemap.org/planet',
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -68,9 +68,13 @@ export const THU_TU_LOP = [
   'nen',
   've-tinh',
   'do-bong',
-  'nuoc-vung',
-  'nuoc-duong',
+  'duong',
   'dong-muc-duong',
+  'nuoc-duong',
+  'nuoc-vung',
+  'duong-cau',
+  'khoi-nha',
+  'duong-ten',
   'dong-muc-nhan',
   'ghi-nguon-fabdem',
 ] as const;
