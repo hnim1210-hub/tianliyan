@@ -5,6 +5,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ID_NGUON, OSM, THU_TU_LOP, type IdLop } from '../cau-hinh/nguon.ts';
 import { nguonDem } from '../cao-do/nguon-dem.ts';
+import { NHAN_MAPLIBRE } from '../giao-dien/nhan-maplibre.ts';
 import { docToken } from '../giao-dien/token.ts';
 import { taoLop, taoNguon } from '../lop/cac-lop.ts';
 import { cauHinhEox, layCauHinhVeTinh, type CauHinhVeTinh } from '../lop/ve-tinh.ts';
@@ -15,8 +16,6 @@ const NGHIENG_3D = 45;
 const NGHIENG_TOI_DA = 85;
 /** Số ô Esri lỗi liên tiếp trước khi tự chuyển sang EOX (B11). */
 const SO_LOI_CHUYEN_EOX = 3;
-/** Màn hẹp hơn mức này: ghi nguồn đóng về nút "i" lúc mở (bấm để xem). */
-const BE_RONG_THU_GON_GHI_NGUON = 1024;
 /**
  * Giao thức tải ô ảnh Esri: MapLibre coi ô trả 404 là "ô trống" và KHÔNG phát sự kiện `error`
  * (đã kiểm: 403 và ảnh hỏng thì có phát). Tự tải để mọi mã lỗi HTTP, kể cả 404, đều thành lỗi
@@ -38,6 +37,7 @@ export function taoBanDo(khung: HTMLElement): BanDo {
     pitch: tt.cheDo === '3d' ? NGHIENG_3D : 0,
     maxPitch: tt.cheDo === '3d' ? NGHIENG_TOI_DA : 0,
     attributionControl: { compact: true },
+    locale: NHAN_MAPLIBRE, // nhãn trợ năng tiếng Việt (P2)
     style: {
       version: 8,
       glyphs: OSM.glyphs,
@@ -55,9 +55,6 @@ export function taoBanDo(khung: HTMLElement): BanDo {
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
   map.once('load', () => {
-    // Ghi nguồn bản thu gọn: MapLibre mở sẵn lúc đầu, màn hẹp thì đóng lại để khỏi che nội dung.
-    if (khung.clientWidth < BE_RONG_THU_GON_GHI_NGUON)
-      khung.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
     apDung(map, layTrangThai(), null);
     theoDoi((moi, cu) => apDung(map, moi, cu));
   });

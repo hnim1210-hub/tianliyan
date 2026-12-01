@@ -69,7 +69,7 @@ test('docHash: đủ phạm vi như MapLibre, hash thiếu phần là hỏng', (
   assert.deepEqual(docHash('#9/21.5/105.1/30/60'), { zoom: 9, lat: 21.5, lng: 105.1, bearing: 30, pitch: 60, coNghieng: true });
   assert.deepEqual(docHash('9/21.5/105.1'), { zoom: 9, lat: 21.5, lng: 105.1, bearing: 0, pitch: 0, coNghieng: false });
   for (const hong of ['#12//103', '#12/ /103', '#99/21/105', '#-1/21/105', '#12/21/105/200', '#12/21/105/-181',
-    '#12/21/105/0/200', '#12/21/105/0/-5', '#12/91/105', '#12/21/181', '#12/21', '#a/b/c', '#1e400/1/1'])
+    '#12/21/105/0/200', '#12/21/105/0/-5', '#12/91/105', '#12/21/181', '#12/21', '#a/b/c', '1e400/1/1'])
     assert.equal(docHash(hong), null, hong);
   assert.notEqual(docHash('#22/85/180/180/85'), null);
   assert.notEqual(docHash('#0/-90/-180/-180/0'), null);

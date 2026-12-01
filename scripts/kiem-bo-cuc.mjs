@@ -106,7 +106,7 @@ for (const [w, h] of KHUNG) {
             return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
           };
           const tuongPhan = [...document.querySelectorAll('.nut, .thanh-truot span, .thanh-truot output, #thong-bao, #phien-ban, .maplibregl-ctrl-scale, .maplibregl-ctrl-attrib-inner, .maplibregl-ctrl-attrib-inner a')]
-            .filter((e) => e.offsetParent !== null && e.textContent.trim() && !e.closest('.bi-khoa'))
+            .filter((e) => e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden' && e.textContent.trim() && !(e.closest('.bi-khoa') && e.matches('output')))
             .map((e) => {
               const a = sang(rgb(getComputedStyle(e).color)), c = sang(nenThat(e));
               return [e, (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05)];

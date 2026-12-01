@@ -6,6 +6,7 @@ import { taoBanDo } from './ban-do/tao-ban-do.ts';
 import { docCaoDo } from './cao-do/nguon-dem.ts';
 import { ChiBac } from './giao-dien/chi-bac.ts';
 import { apDungGiaoDien } from './giao-dien/chu-de.ts';
+import { giuHanhViGhiNguon } from './giao-dien/ghi-nguon.ts';
 import { batDauNho, khoiPhucTrangThai } from './giao-dien/nho-trang-thai.ts';
 import { taoThanhCongCu } from './giao-dien/thanh-cong-cu.ts';
 import { datTrangThai, layTrangThai } from './trang-thai/trang-thai.ts';
@@ -18,6 +19,7 @@ apDungGiaoDien();
 const map = taoBanDo($('ban-do'));
 batDauNho(map, nghiengLucMo);
 map.addControl(new ChiBac(), 'top-right');
+giuHanhViGhiNguon($('ban-do'));
 taoThanhCongCu($('thanh-cong-cu'), $('thong-bao'));
 $('phien-ban').textContent = `Bản ${__MA_COMMIT__}`;
 

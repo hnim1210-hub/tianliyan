@@ -13,6 +13,7 @@ body {
 #ban-do {
   position: absolute;
   inset: 0;
+  z-index: 0; /* tạo lớp riêng: nút MapLibre bên trong không đè lên khu trên / nhãn phiên bản */
 }
 /* `hidden` phải thắng mọi display bên dưới. */
 [hidden] {
@@ -29,6 +30,7 @@ body {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--khoang-2);
+  z-index: 1; /* đứng trước #ban-do trong mã (thứ tự Tab) nhưng phải nằm trên bản đồ */
   pointer-events: none; /* chỗ trống trong khu trên vẫn kéo được bản đồ */
 }
 #khu-tren > * {
@@ -203,6 +205,15 @@ body {
   box-shadow: var(--vong-focus);
   z-index: 1;
 }
+/* Chạm/bấm chuột thì KHÔNG hiện vòng focus (chỉ hiện khi dùng bàn phím). MapLibre tự vẽ vòng cho :focus của nút "i"
+   và nút trong nhóm → tắt ở trường hợp không phải :focus-visible. */
+.maplibregl-ctrl.maplibregl-ctrl-group button:focus:not(:focus-visible),
+.maplibregl-ctrl.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button:focus:not(:focus-visible),
+.nut:focus:not(:focus-visible),
+.thanh-truot input:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
 /* Vòng focus nổi lên trên nút bên cạnh trong nhóm (z-index cần position). Nút "i" ghi nguồn đã position:absolute:
    không ghi đè, nếu không nút sẽ rơi vào dòng chữ. */
 .nut:focus-visible,
@@ -229,8 +240,28 @@ body {
   min-width: var(--nut-toi-thieu);
   font-variant-numeric: tabular-nums;
 }
-.thanh-truot.bi-khoa > * {
+/* Ở 2D chỉ làm mờ thanh trượt và con số; tên + gợi ý "Chỉ dùng ở 3D" vẫn đọc rõ. */
+.thanh-truot.bi-khoa input,
+.thanh-truot.bi-khoa output {
   opacity: var(--mo-tat);
+}
+.ten-truot {
+  display: flex;
+  flex-direction: column;
+  line-height: var(--dong-chu-gon);
+}
+.goi-y {
+  display: grid;
+  font-size: var(--co-chu-nho);
+  font-weight: normal;
+  color: var(--mau-chu-phu);
+}
+.goi-y > * {
+  grid-area: 1 / 1;
+}
+.thanh-truot:not(.bi-khoa) .goi-y [data-che-do='2d'],
+.thanh-truot.bi-khoa .goi-y [data-che-do='3d'] {
+  visibility: hidden;
 }
 .thanh-truot.bi-khoa input {
   cursor: not-allowed;
@@ -245,6 +276,7 @@ body {
 /* ---------- Cột trái dưới: thước tỉ lệ (MapLibre) và mã commit nằm ngay trên nó ---------- */
 #phien-ban {
   position: absolute;
+  z-index: 1;
   left: var(--khoang-2);
   bottom: calc(var(--nut-toi-thieu) + var(--khoang-1));
   padding: 0 var(--khoang-1);
@@ -400,6 +432,7 @@ body {
  */
 .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner a {
   display: inline-block;
+  white-space: nowrap; /* không ngắt giữa tên nguồn */
   min-width: var(--nut-toi-thieu);
   box-sizing: border-box;
 }

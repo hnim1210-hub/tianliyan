@@ -48,6 +48,7 @@
   /* Chữ */
   --phong-chu: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --dong-chu: 1.4;
+  --dong-chu-gon: 1.2; /* nhãn hai dòng trong nút cao 44 px */
   --co-chu-nho: 12px;
   --co-chu: 14px;
   --co-chu-nhan-dong-muc: 11px;

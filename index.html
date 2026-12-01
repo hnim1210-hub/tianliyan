@@ -11,13 +11,15 @@
     <title>Tianliyan – Địa hình phong thủy</title>
   </head>
   <body>
-    <div id="ban-do" aria-label="Bản đồ địa hình"></div>
+    <!-- Khu trên đứng TRƯỚC bản đồ trong mã để thứ tự Tab hợp lý: tìm kiếm → công cụ → bản đồ → nút bản đồ → ghi nguồn.
+         Lớp hiển thị (z-index) đặt trong giao-dien.css nên khu trên vẫn nằm trên bản đồ. -->
     <div id="khu-tren">
       <div id="khe-tim-kiem"></div>
       <div id="thanh-cong-cu" role="toolbar" aria-label="Công cụ bản đồ"></div>
       <div id="khe-cao-do"></div>
       <div id="thong-bao" role="status" aria-live="polite" hidden></div>
     </div>
+    <div id="ban-do" aria-label="Bản đồ địa hình"></div>
     <div id="phien-ban"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

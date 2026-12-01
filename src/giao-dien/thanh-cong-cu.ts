@@ -41,8 +41,13 @@ export function taoThanhCongCu(khung: HTMLElement, thongBao: HTMLElement): void 
   // 3. Phóng đại độ cao: luôn chiếm chỗ (không nhảy bố cục), ở 2D thì khóa và ghi rõ "chỉ 3D".
   const truot = document.createElement('label');
   truot.className = 'nhom thanh-truot';
+  // Tên + dòng gợi ý nhỏ luôn hiện (máy tính bảng không có rê chuột để xem title). Hai câu gợi ý chồng cùng một ô lưới,
+  // chỉ hiện một câu → bề rộng không đổi khi chuyển 2D/3D (không nhảy bố cục).
   const tenTruot = document.createElement('span');
-  tenTruot.textContent = 'Phóng đại độ cao';
+  tenTruot.className = 'ten-truot';
+  tenTruot.innerHTML =
+    '<span>Phóng đại độ cao</span>' +
+    '<span class="goi-y"><span data-che-do="3d">Không đổi số cao độ</span><span data-che-do="2d">Chỉ dùng ở 3D</span></span>';
   const o = document.createElement('input');
   Object.assign(o, { type: 'range', min: '1', max: '3', step: '0.5' });
   o.dataset.id = 'phong-dai';

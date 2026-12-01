@@ -10,7 +10,7 @@ export const DEM = {
   /** Việt Nam chỉ có tới z12 (z13 trả 404); dùng chung z12 cho cả nước. */
   maxzoom: 12,
   ghiNguon:
-    '<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">© Mapterhorn</a> · Copernicus GLO-30',
+    '<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">© Mapterhorn</a> · Copernicus&nbsp;GLO-30', // &nbsp;: không ngắt dòng giữa tên (P2)
 };
 
 /** Vector tile OpenStreetMap qua OpenFreeMap (lớp water, waterway). */
