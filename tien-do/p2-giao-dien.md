@@ -117,6 +117,10 @@ Kết quả: `npm test` 15/15, B13 rỗng, `kiem-bo-cuc` 80 ô 0 lỗi, `kiem-nh
   - Cụm "·" chỉ gói từ kề bên, nên ghi nguồn FABDEM dài vẫn xuống dòng được.
   - Khi mở, cao tối đa tới dưới cột nút phải (`--cao-cot-phai`), dài hơn thì cuộn bên trong.
 - Script P3 `thu-dong-muc.mjs`: đổi id nút sang `lop` / `bang-lop`; đếm dòng thanh công cụ theo nút hiện; chờ hiệu ứng đổi màu 300 ms.
+- **Kết quả chạy (commit 48d1e78):**
+  - Đạt: `npm test` 70/70, build, B13 rỗng, `kiem-bo-cuc` 88 ô 0 lỗi, `kiem-nho-trang-thai`, `kiem-ban-phim-ghi-nguon`, `kiem-pwa`, `thu-du-phong-esri` (build có khóa giả: 6/6 ca), `kiem-tim-kiem`, `kiem-dinh-vi`, `kiem-vong-2`, `kiem-fabdem`.
+  - `thu-dong-muc`: đạt mọi ca trừ ca 2 và 6b (có sẵn, xem dưới).
+  - `kiem-cham-3d`: đạt mọi ca trừ đồng bằng nghiêng 80–85° (có sẵn).
 - **Lỗi có sẵn, không do P2** (chạy đối chứng trên nhánh gốc gracious-planck của GM cho cùng kết quả):
   - `thu-dong-muc` ca 2: Hội An không có nét đồng mức.
   - `thu-dong-muc` ca 6b: đếm ô DEM = 0, có lẽ vì ở Việt Nam nay dùng ô FABDEM, script P3 chỉ đếm ô Mapterhorn.
