@@ -32,7 +32,7 @@
 Cập nhật sổ thường xuyên, commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" đầu mục Trạng thái và nhắn GM (send_message tới phiên cha).
 
 ## Trạng thái
-**ĐÃ XONG VÒNG 2 – chờ GM chấm lại** (01/12/2026, nhánh `claude/p2-giao-dien`). Xem mục "Sửa lỗi vòng 2".
+**GM ĐÃ NGHIỆM THU (vòng 3 đạt, 01/12/2026). ĐÃ XONG DỌN** – xem mục "Dọn sau nghiệm thu". Nhánh `claude/p2-giao-dien`.
 
 ### Đã xong
 | Hạng mục | Kết quả | Cách kiểm |
@@ -86,6 +86,14 @@ vì dòng ghi nguồn cao hơn.
 Thay đổi file chung (ghi để GM biết): `src/cau-hinh/nguon.ts` (chỉ đổi dấu cách trong "Copernicus GLO-30" thành `&nbsp;`);
 `src/ban-do/tao-ban-do.ts` (thêm `locale`, bỏ đoạn tự gọn ghi nguồn lúc `load` → chuyển sang `ghi-nguon.ts`);
 `index.html` (đổi thứ tự `#khu-tren` trước `#ban-do`).
+
+## Dọn sau nghiệm thu (GM, 01/12/2026)
+| # | Việc | Đã làm | Kiểm |
+|---|---|---|---|
+| 1 | Link chép ở 2D mở ra 3D ở máy khác | Ở 2D ghi đè hash đủ 5 phần "…/<hướng>/0" (sau hẹn giờ 300 ms của MapLibre) → quy tắc "…/0/0 → 2D" | `kiem-ban-phim-ghi-nguon.mjs` ca 9 (máy khác mở link → 2D) |
+| 2 | Vòng focus trên nút trong nhóm bị overflow:hidden cắt | Nút trong nhóm dùng `--vong-focus-trong` (inset) | ca 8 |
+| 3 | SW chấp nhận HTML cho .mjs; chưa có hạn chờ lúc cài; chưa update() | Kiểm content-type theo đuôi (.js/.mjs → javascript, .css, .svg, .png); hạn chờ 30 s mỗi tệp lúc cài (cả nội dung); `registration.update()` khi mở trang | `kiem-pwa.mjs` |
+| 4 | Ghi nguồn 375 px còn "·", "\|" cuối dòng | " · " gói cùng hai phần kề bên thành cụm không ngắt; " \| " thành span, màn < 1024 px đổi thành xuống dòng | ca 7 |
 
 ## Quyết định đã chốt
 - **Màu bản đồ không đổi theo sáng/tối**: chỉ khung giao diện đổi; bản đồ là dữ liệu, đổi màu dễ đọc sai thế đất.
