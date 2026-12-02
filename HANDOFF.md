@@ -7,6 +7,7 @@ _Cập nhật: 02/12/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- **02/12 ~10:20 UTC – Người dùng quyết NGHIỆM THU Q2 (0a6fdf2)**, lỗi còn lại sửa chung khi tích hợp. Giao phiên Q1 làm **tích hợp GĐ2** trên nhánh `claude/tich-hop-gd2` (lệnh giao `tien-do/tich-hop-gd2.md`). Q2 chờ (chưa archive).
 - **02/12 ~10:15 UTC – Q2 hết 3 vòng (0a6fdf2):** C2, C3 đạt; C6 trượt: High – chuỗi xoay→3D nghiêng→đổi cỡ màn làm bản đồ thu nhỏ ~5 nấc, A/B ra ngoài màn (cơ chế vùng trống không vừa thì cứ zoom out); Medium – 812×375 chú giải độ dốc + bảng bị cắt; moveend giữ toạ độ cũ (Codex); panBy cuối không đo lại. Cùng họ lỗi với Q1 H1 (module vung-trong.ts chung) → đề xuất sửa một lần khi tích hợp. Chờ người dùng quyết.
 - **02/12 ~08:30 UTC – Q2 chấm vòng 2:** đạt phần lớn; còn 3 Medium (phím mũi tên mặt cắt ít mẫu, A/B không giữ sau xoay/nghiêng, worker không huỷ việc đang trong worker) + Low. GM bác 'thiếu nút xuất' (việc Q3). Đã gửi Q2 – vòng 3 cuối.
 - **02/12 ~07:50 UTC – Người dùng quyết: NGHIỆM THU Q1 (fb875c3)**, 4 lỗi còn lại sửa khi tích hợp Q1+Q2 (H1 tránh che dưới phối cảnh 3D, click không theo pointer id, chuột phải kéo xoay, lostpointercapture; + thước đè ghi nguồn @375). Kế hoạch: Q2 đạt → bước tích hợp (gộp vung-trong.ts chung, gộp mục 11 hop-dong, cơ chế chạm bản đồ chung congCuCham) → chấm tích hợp → gộp main → tạo Q3 (điểm khảo sát + xuất) từ main.
