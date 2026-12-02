@@ -32,7 +32,7 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Codex/Gemini thì báo GM.
 
 ## Trạng thái
-**Đang sửa lỗi vòng 2 (vòng cuối)** (02/12/2026). Vòng 2 đạt: logic, ranh giới các ca nêu, WMM, lật chữ, gợi ý nghiêng, token, vòng Địa nổi bật.
+**Đang chạy kiểm cuối vòng 2** (02/12/2026). Vòng 2 đạt: logic, ranh giới các ca nêu, WMM, lật chữ, gợi ý nghiêng, token, vòng Địa nổi bật.
 
 ### Lỗi vòng 2 cần sửa (sửa theo nguyên nhân gốc)
 Phải: (1) la bàn bị che sau các sự kiện khác (thẻ cao độ, mở chi tiết, thông báo, ghi chú, thả kéo tâm) → giữ la bàn trong vùng trống sau mọi sự kiện,
@@ -41,6 +41,23 @@ script kiểm 375×700, 375×812, 812×375; (2) vùng chạm < 44 px khi màn th
 (kể cả bàn phím) → chỉ click của đúng lần thả trong khung ngắn, xoá cờ ở mọi pointerdown/keydown, có test.
 Nên: (5) chuanHoaGoc góc âm làm tròn lên ranh (−22,500000000000004 → 337,5); (6) không chặn menu chuột phải;
 (7) tia không cắt chữ sơn tô sáng; (8) chữ dài chừa lề trong ô. GM bác: đưa XE_DICH_PX/GIU_MS vào token.
+
+### Đã sửa vòng 2 (02/12/2026)
+| # | Lỗi | Nguyên nhân gốc → cách sửa | Kiểm |
+|---|---|---|---|
+| 1 | La bàn bị che sau sự kiện khác | Chỉ tránh che lúc đặt/mở thẻ. → `vung-trong.ts` (hàm thuần, 6 test): tính vùng trống từ MỌI lớp phủ, dịch ít nhất; chạy sau đặt, thả kéo, mọi thay đổi cỡ lớp phủ (`ResizeObserver`), xoay, nghiêng, đổi cỡ màn. Thiếu chỗ thì co la bàn (tới 50 %); vẫn thiếu thì giữ tâm + tay nắm. Hình trên màn tính bằng elip thật (hình bao phần tử phình ra khi bản đồ xoay) | `kiem-la-ban-tranh-che.mjs` 21/21 |
+| 2 | Vùng chạm < 44 px màn thấp | Trần bán kính 80 đơn vị. → trần = nửa khoảng tâm–tay nắm (113); la bàn không co nhỏ hơn mức làm hai vùng chạm chồng nhau | 375×260 & 812×375, 2D và 3D 60°: nhỏ nhất 44,3 px |
+| 3 | Sơn tọa không nhất quán | `gocToa` cộng 180° làm tròn qua ranh. → `soSonToa` = sơn hướng + 12, dùng chung cho thẻ, mặt la bàn, `KetQuaDoHuong` | test 1 ulp hai phía × 24 ranh × 3 vòng; UI ở 7,499999999999999° đều ra Ngọ |
+| 4 | Chặn click nuốt click/phím kế tiếp | Cờ chặn không hết hạn. → chỉ chặn click con trỏ (`detail > 0`) trong 300 ms sau khi nhả đúng lần giữ; `pointerdown`/`keydown` xoá cờ | Enter trên nút phóng to ngay sau chạm giữ vẫn chạy |
+| 5 | Góc âm làm tròn lên ranh | `du + 360` làm tròn gần nhất. → làm tròn xuống (lùi 1 ulp khi bị làm tròn lên) | test góc âm 1 ulp hai phía mọi ranh |
+| 6 | Mất menu chuột phải | Đo trên bản `main`: **MapLibre vốn chặn** menu chuột phải (giữ chuột phải để xoay). Phần của la bàn: chỉ chặn khi đang chạm giữ cảm ứng | la bàn bật/tắt cho cùng hành vi |
+| 7 | Tia cắt chữ | Lớp vẽ: nền → tia → chữ → tay nắm | ảnh |
+| 8 | Chữ sát viền | Vòng Địa rộng 48 (76–124); chữ dài hơn ô − 2×4 thì nén vừa (`textLength`) | ảnh |
+
+**Giới hạn hình học cần GM biết (mục 1):** màn dọc 375×700 khi cùng lúc mở ô cao độ + thẻ chi tiết (+ thông báo), khe dọc còn 46–106 px,
+nhỏ hơn vòng ngoài ở cỡ 50 % (137 px) → không thể lộ trọn vòng; app co la bàn 50 % và giữ tâm + tay nắm không bị che (script ghi
+"GIỚI HẠN CHỖ" kèm số đo). 375×812 tương tự khi thêm thông báo (khe 158 px). Muốn trọn vòng ở các trạng thái này cần quy tắc
+"một bảng một lúc" giữa thẻ la bàn chi tiết và ô cao độ (đụng P4) – đề xuất GM quyết.
 
 Vòng 2 nộp: ĐÃ XONG (02/12/2026). Tự kiểm: build sạch · `npm test` 96/96 · `kiem-la-ban.mjs` 42/42 ·
 `kiem-bo-cuc.mjs` 88 ô 0 lỗi · grep B13 rỗng · ảnh mới `docs/anh/la-ban-2d.png`, `la-ban-3d.png`, `la-ban-375.png`.
@@ -109,6 +126,9 @@ Tự kiểm lần cuối: `npm run build` sạch · `npm test` 92/92 · `node sc
 - **Kéo tia ở 3D:** hướng tới điểm mặt đất dưới ngón tay (ý "chỉ về ngọn núi kia"); chạm bầu trời bị bỏ qua.
 
 ### Bài học
+- Sửa "che" theo từng ca (chỉ khi đặt/mở thẻ) bỏ sót ca khác → làm một cơ chế chung chạy sau mọi sự kiện, có hàm thuần để test.
+- Hình bao (`getBoundingClientRect`) của phần tử trong khung bị xoay CSS phình ra → tính hình trên màn hình từ hình học.
+- Trước khi sửa một lỗi được báo, đo trên bản `main` xem có phải hành vi sẵn có của thư viện không (menu chuột phải là của MapLibre).
 - Dùng `:last-child` để chọn "hình cuối cùng" trong SVG dễ trúng nhầm phần tử ở nhóm khác (viền mỗi vòng bị tô nền mờ đè chữ) → đặt lớp CSS riêng cho từng vai trò.
 - Đo vùng chạm phải đo phần tử kéo thật trên màn hình (kể cả khi nghiêng 3D), không chỉ `<button>`.
 - Kiểm "ô đang hiện" phải xét phần tử hiển thị, không đọc `textContent` (chữ cũ còn trong phần tử đã ẩn).

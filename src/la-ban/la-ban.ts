@@ -20,6 +20,7 @@ import {
   latChu,
   NUA_KHUNG,
   R_TAM,
+  R_TAY_NAM,
   R_TAY_NAM_HINH,
   taoMatLaBan,
 } from './mat-la-ban.ts';
@@ -267,9 +268,12 @@ export function khoiTaoLaBan(map: BanDo) {
     const chuan = (r: HinhChuNhat) => phongQuanh(r, giuaTam, 1 / heSoCu);
     const tayNam = chuan(tayNamHt), tamChuan = chuan(tam);
     const vongNgoai = chuan(elip(giuaTam.x, giuaTam.y, BAN_KINH_VONG.thien[1]));
+    // Không co nhỏ tới mức tâm và tay nắm gần nhau hơn hai vùng chạm 44 px (vùng chạm ưu tiên hơn việc lộ trọn vòng ngoài).
+    const nghiengCham = Math.cos((Math.min(map.getPitch(), NGHIENG_TOI_DA_VUNG_CHAM) * Math.PI) / 180);
+    const coToiThieuChoCham = (docTokenSo('--nut-toi-thieu') + 1) / (R_TAY_NAM * (tiLe / heSoCu) * nghiengCham);
     const kq = chonCoVaDichChuyen(
       [[vongNgoai, tayNam], [tamChuan, tayNam], [tamChuan]],
-      giuaTam, vatCan, khung, docTokenSo('--khoang-2'), THU_NHO_TOI_THIEU, BUOC_THU_NHO,
+      giuaTam, vatCan, khung, docTokenSo('--khoang-2'), Math.min(1, Math.max(THU_NHO_TOI_THIEU, coToiThieuChoCham)), BUOC_THU_NHO,
     );
     lanGiuCuoi = { kq, vatCan, khung, heSoCu };
     if (!kq) return;
