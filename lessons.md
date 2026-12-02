@@ -32,3 +32,5 @@ Mỗi mục: chuyện gì xảy ra → nguyên nhân → lần sau làm gì.
 - **02/12/2026 – Gemini (agy -p) soi ảnh chụp tốt:** phát hiện thẻ che la bàn @375 và thứ bậc tương phản vòng mà fresher Claude bỏ sót. → Dùng Gemini soi ảnh trong vòng chấm giao diện.
 
 - **02/12/2026 – `codex exec` chạy nền bị treo ở 'Reading additional input from stdin'.** → Luôn thêm `< /dev/null` khi chạy codex exec trong nền/song song.
+
+- **02/12/2026 – Lại chạm giới hạn 5 giờ (03:33→06:40 UTC)** khi 2 phiên con Opus + nhiều người chấm chạy cùng lúc; hạn mức 7 ngày cũng đang cảnh báo. → Khi một phiên con đang sửa thì chấm phiên kia bằng 1 fresher Claude + Codex + Gemini (Codex/Gemini không tốn hạn mức Claude); hạn chế chạy 2 phiên con Opus cùng lúc khi hạn mức tuần đã cảnh báo.
