@@ -253,6 +253,8 @@ export function layBoGiu(map: BanDo): BoGiu {
   };
   theoDoiLopPhu();
   map.once('load', theoDoiLopPhu);
+  // Khu trên cuộn (màn thấp): phần thẻ che bản đồ đổi mà không đổi cỡ → đo lại.
+  document.getElementById('khu-tren')?.addEventListener('scroll', () => yeuCau(), { passive: true });
   for (const su of ['rotateend', 'pitchend', 'resize'] as const) map.on(su, () => yeuCau(true));
 
   const bo: BoGiu = {

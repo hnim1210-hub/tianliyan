@@ -212,7 +212,7 @@ kiem((await oCaoDo(q)).includes('đã chọn'), 'cảm ứng: chạm thường n
 await q.click('#khe-cao-do .tk-dong');
 // Thẻ không che la bàn (bản đồ tự dịch).
 await q.waitForTimeout(600);
-const che = await q.evaluate(() => window.__tianliyan.laBan.lanGiuCuoi()?.kq?.muc);
+const che = await q.evaluate(() => window.__tianliyan.vungTrong()?.muc);
 kiem(che === 0, '375 px: thẻ / khu trên không che vòng ngoài + tay nắm (chi tiết: kiem-la-ban-tranh-che.mjs)');
 await kiemVungKeo(q, '375 px, 2D');
 kiem(/Địa .+ · Nhân .+ · Thiên .+ — Tọa/.test(await q.textContent('.lb-tom-tat')), 'dạng gọn vẫn hiện sơn đủ 3 vòng + tọa');

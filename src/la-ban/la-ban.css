@@ -3,6 +3,8 @@
 /* Khung Marker: phần lớn mặt la bàn để chạm xuyên xuống bản đồ (kéo/zoom bản đồ bình thường);
    chỉ tâm, tay nắm và dải dọc tia hướng nhận chạm. */
 .lb-dau {
+  /* Dưới các dấu điểm của công cụ khác (A, B, con trỏ mặt cắt): la bàn là nền đo, dấu điểm phải luôn đọc được. */
+  z-index: 0;
   /* --la-ban-thu-nho (JS đặt, 0,5–1): co la bàn vừa chỗ trống khi thẻ/ghi chú chiếm chỗ (xem giuTrong trong la-ban.ts). */
   width: calc(min(var(--la-ban-co), var(--la-ban-ti-le-man)) * var(--la-ban-thu-nho, 1));
   height: calc(min(var(--la-ban-co), var(--la-ban-ti-le-man)) * var(--la-ban-thu-nho, 1));

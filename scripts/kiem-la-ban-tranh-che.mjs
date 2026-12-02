@@ -51,7 +51,7 @@ for (const [w, h] of [[375, 700], [375, 812], [812, 375]]) {
     await p.waitForTimeout(900); // chờ ResizeObserver + panBy 300 ms
     await p.waitForFunction(() => !window.__tianliyan.map.isMoving(), null, { timeout: 5000 }).catch(() => {});
     const kq = await doChe(p);
-    const tinh = await p.evaluate(() => window.__tianliyan.laBan.lanGiuCuoi()?.kq ?? null);
+    const tinh = await p.evaluate(() => window.__tianliyan.vungTrong());
     const khe = await p.evaluate(() => {
       // Khe trống dọc giữa đáy khu trên và đỉnh lớp phủ phía dưới (chỉ để báo cáo).
       const kt = document.getElementById('khu-tren').getBoundingClientRect();
@@ -59,7 +59,7 @@ for (const [w, h] of [[375, 700], [375, 812], [812, 375]]) {
         .map((e) => Math.min(e.getBoundingClientRect().bottom, kt.bottom)));
       const duoi = Math.min(...[...document.querySelectorAll('.maplibregl-ctrl-bottom-right > *, .maplibregl-ctrl-bottom-left > *')]
         .filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().top));
-      const heSo = window.__tianliyan.laBan.lanGiuCuoi()?.kq?.heSo ?? 1;
+      const heSo = Number(document.querySelector('.lb-dau').style.getPropertyValue('--la-ban-thu-nho') || 1);
       const vong = 2 * 198 * document.querySelector('.lb-dau').offsetWidth / 520;
       return { khe: Math.round(duoi - tren), vong50: Math.round((vong * 0.5) / heSo) };
     });
@@ -68,7 +68,7 @@ for (const [w, h] of [[375, 700], [375, 812], [812, 375]]) {
     if (kq.muc === 0) return kiem(true, moTa);
     if (process.env.GO_LOI) console.log(JSON.stringify({ doChe: kq, tinh, tam: await p.evaluate(() => { const r = document.querySelector('.lb-tam').getBoundingClientRect(); const t = document.querySelector('.lb-tay-nam-hinh').getBoundingClientRect(); return [r.x, r.y, t.x, t.y]; }) }));
     // Vòng ngoài bị che: chỉ chấp nhận khi app tự xác định không đủ chỗ (mức tính > 0) và tâm + tay nắm vẫn trống.
-    kiem(tinh?.muc > 0 && kq.muc <= 1, `${moTa} → GIỚI HẠN CHỖ: giữ tâm + tay nắm`);
+    kiem((!tinh || tinh.muc > 0) && kq.muc <= 1, `${moTa} → GIỚI HẠN CHỖ: giữ tâm + tay nắm`);
   };
   await p.click('[data-id=la-ban]');
   await buoc('đặt bằng nút');

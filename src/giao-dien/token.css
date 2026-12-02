@@ -190,6 +190,7 @@
   --net-bieu-tuong: 2.5px;
   --co-chu-chi-bac: 10px; /* chữ "B" của mũi tên chỉ Bắc: ~14 px trên màn khi biểu tượng 34 px */
   --net-thuoc: 2px; /* viền thước tỉ lệ */
+  --rong-thuoc-toi-da: 80px; /* thước tỉ lệ dài tối đa: chừa chỗ cho ghi nguồn mở ở màn hẹp */
   /* Ghi nguồn khi mở: mỗi dòng cao bằng vùng chạm → link ở hai dòng kề nhau không chồng vùng bấm. */
   --dong-ghi-nguon: var(--nut-toi-thieu);
 
@@ -217,7 +218,8 @@
   --vach-dut-con-tro: 3px; /* vạch đứt con trỏ biểu đồ */
   --co-diem-bieu-do: 4px; /* bán kính chấm cao nhất/thấp nhất/con trỏ */
   --co-dau-mat-cat: 24px; /* dấu A, B trên bản đồ */
-  --co-dau-con-tro: 14px; /* dấu điểm đang rê trên biểu đồ */
+  --co-dau-con-tro: 32px; /* dấu điểm đang rê trên biểu đồ: vòng rỗng lớn hơn dấu A/B (đứng ở A/B vẫn đọc được chữ) */
+  --net-dau-con-tro: 4px;
   --co-o-mau: 14px; /* ô màu trong chú giải */
   --cao-mo-cuon: 28px; /* khu trên còn nội dung khuất: dải mờ dần ở mép dưới */
 }
@@ -240,4 +242,12 @@
   --mau-mat-cat: #f06292;
   --mau-mat-cat-vung: rgba(240, 98, 146, 0.2);
   --mau-mat-cat-thieu: rgba(167, 173, 181, 0.22);
+}
+
+/* Màn thấp (≤ 500 px cao, ví dụ điện thoại ngang): biểu đồ mặt cắt thấp lại để cả bảng vừa khu trên (tích hợp GĐ2).
+   Điểm ngắt giữ khớp --diem-ngat-man-nho (CSS không dùng được biến trong @media). */
+@media (max-height: 31.25em) {
+  :root {
+    --cao-bieu-do-mat-cat: 96px;
+  }
 }

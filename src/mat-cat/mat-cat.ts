@@ -163,6 +163,7 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
   nutGon.addEventListener('click', () => {
     nguoiDungChonGon = true;
     datGon(!gon);
+    if (!gon) hienTrongKhuTren();
   });
   const nutDong = tao('button', 'nut mc-dong', '×');
   nutDong.type = 'button';
@@ -384,6 +385,12 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     );
     nutGon.hidden = false;
     datGon(gon);
+    hienTrongKhuTren();
+  }
+
+  /** Khu trên thấp (điện thoại ngang) phải cuộn: đưa bảng mặt cắt vào tầm nhìn khi có kết quả / mở chi tiết. */
+  function hienTrongKhuTren() {
+    requestAnimationFrame(() => bang.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   }
 
   /** Vẽ (lại) biểu đồ theo bề rộng thật của khung (gọi khi có kết quả, khi đổi cỡ). */

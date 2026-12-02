@@ -127,12 +127,14 @@
   border-radius: 50%;
 }
 .mc-dau-con-tro {
+  /* Vòng rỗng (không phải chấm đặc): đứng trùng A/B thì chữ A/B vẫn đọc được qua lòng vòng (tích hợp GĐ2). */
   width: var(--co-dau-con-tro);
   height: var(--co-dau-con-tro);
+  box-sizing: border-box;
   border-radius: 50%;
-  background: var(--ban-do-mat-cat);
-  border: var(--vien-focus) solid var(--ban-do-mat-cat-vien);
-  box-shadow: var(--bong-noi);
+  background: transparent;
+  border: var(--net-dau-con-tro) solid var(--ban-do-mat-cat);
+  box-shadow: 0 0 0 var(--vien-focus) var(--ban-do-mat-cat-vien), inset 0 0 0 var(--vien-focus) var(--ban-do-mat-cat-vien);
   pointer-events: none;
 }
 
@@ -141,4 +143,10 @@
 #khu-tren[data-con-duoi] {
   -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--cao-mo-cuon)), transparent);
   mask-image: linear-gradient(to bottom, black calc(100% - var(--cao-mo-cuon)), transparent);
+}
+
+/* Dấu A, B, con trỏ nằm trên mặt la bàn (Q1) khi cả hai công cụ cùng bật (tích hợp GĐ2). */
+.mc-dau-diem,
+.mc-dau-con-tro {
+  z-index: 1;
 }
