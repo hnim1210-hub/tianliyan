@@ -341,20 +341,11 @@ Lưu điểm khảo sát: lưu nguyên đối tượng (đã là JSON thuần). 
 chèn ngay sau nhóm 2D|3D của thanh công cụ, trước `#nhom-cong-cu` (luôn hiện, cả màn nhỏ); thẻ đọc số nằm trong khe mới
 **`#khe-la-ban`** (`index.html`, ngay dưới `#khe-cao-do`; rỗng/ẩn thì không chiếm chỗ). Màn nhỏ thẻ mở dạng gọn (một dòng sơn 3 vòng),
 nút ▾ mở chi tiết; màn nhỏ mở ghi nguồn thì tạm ẩn thẻ.
-- **Giữ la bàn trong vùng trống** (`vung-trong.ts`, hàm thuần có test): sau mọi sự kiện (đặt, thả kéo tâm/tia, lớp phủ hiện/ẩn/đổi cỡ –
-  theo dõi bằng `ResizeObserver` trên `#khu-tren`, cột nút phải trên, góc dưới phải/trái –, xoay, nghiêng, đổi cỡ màn), tính vùng trống từ
-  mọi lớp phủ rồi `panBy` ít nhất có thể. Ưu tiên: trọn vòng ngoài + tay nắm (la bàn được co tới 50 %, qua biến `--la-ban-thu-nho` trên
-  `.lb-dau`) → tâm + tay nắm → tâm. Không co nhỏ tới mức vùng chạm tâm/tay nắm chồng nhau. Người dùng tự kéo bản đồ đưa la bàn ra khỏi
-  màn thì không kéo lại (chỉ kéo lại sau sự kiện của app). **Ai thêm lớp phủ mới lên bản đồ** (nút, thẻ…) đặt trong các vùng đã theo dõi
-  thì tự được tính; đặt chỗ khác thì thêm bộ chọn vào `LOP_PHU` trong `la-ban.ts`.
-`MUI_TEN` trong `thanh-cong-cu.ts` được `export` để dùng lại. Token mới: nhóm `--ban-do-la-ban-*` (màu, không
-đổi theo sáng/tối như các màu bản đồ khác), `--la-ban-*` (kích thước) và **`--diem-ngat-man-nho`** (điểm ngắt màn nhỏ cho `matchMedia`
-trong JS; CSS vẫn phải ghi số trong `@media`, giữ khớp).
+- **Giữ la bàn trong vùng trống:** đăng ký với bộ điều phối chung (mục 13): mức [vòng ngoài + tay nắm] → [tâm + tay nắm] → [tâm], co được
+  tới 50 % (`--la-ban-thu-nho` trên `.lb-dau`) nhưng không nhỏ tới mức vùng chạm tâm/tay nắm chồng nhau; hết cách thì thu gọn thẻ (trừ khi người dùng đã tự mở chi tiết).
 - Vùng kéo (tâm, tay nắm, dải dọc tia) là hình vô hình, bán kính tính lại theo cỡ la bàn và góc nghiêng (tới 60°) để luôn ≥ 44 px.
 - Chữ tên sơn lật theo góc xoay bản đồ (không lộn ngược). Nghiêng ≥ 75° hiện gợi ý giảm nghiêng (thẻ đọc số vẫn đúng).
-- Chạm giữ ~0,6 s lên bản đồ: đặt/dời la bàn tới chỗ đó. Chỉ cú click do con trỏ sinh ra khi nhả **chính lần giữ đó**, trong 300 ms,
-  bị chặn (ô cao độ không chọn điểm); mọi `pointerdown`/`keydown` xoá cờ nên không nuốt chạm hay phím thật. Menu ngữ cảnh chỉ bị chặn
-  lúc đang chạm giữ trên cảm ứng (lưu ý: MapLibre vốn luôn chặn menu chuột phải trên bản đồ vì giữ chuột phải để xoay – có sẵn ở `main`).
+- Chạm giữ ~0,6 s lên bản đồ: đặt/dời la bàn (cơ chế chạm chung, mục 13).
 - Kéo tia ở 3D: hướng = phương vị Mercator từ tâm tới **điểm mặt đất** dưới ngón tay (chạm bầu trời/sát chân trời thì bỏ qua,
   dùng `phanLoaiDiem` của P4).
 - Cửa kiểm thử: `window.__tianliyan.laBan` (`bat`, `tat`, `datTai`, `layLaBan`, `datLaBan`, `layKetQuaDoHuong`, `doLechHienTai`).
@@ -416,10 +407,8 @@ vĩ độ **từng hàng**, viền ô lấy từ 8 ô kề (`themVien`, vòng 2)
 [30,40) ≥ 40°, dưới 5° không tô; hướng sườn 8 hướng (hướng xuống dốc, Bắc = [337,5°; 22,5°)), chỉ tô chỗ dốc ≥ 5°. Nhìn xa
 (zoom < 11) chú giải nhắc "dốc hiện thoải hơn thực tế".
 
-**Vùng trống của bản đồ (`src/giao-dien/vung-trong.ts`, vòng 2):** `layVatCan()` → hình chữ nhật mọi lớp phủ đang hiện (thẻ khu trên
-đo từng thẻ con, bỏ phần đã cuộn khuất; nút MapLibre bốn góc; mã commit). `timDichChuyen(mucUuTien, vatCan, khung, le)` (thuần, chép
-nguyên của Q1) → dịch ngắn nhất ra vùng trống. `giuDiemTrongVungTrong(map, diem, { banKinh, thuNho?, thoiGian? })` dịch (và nếu cho phép
-thì thu nhỏ) bản đồ để mọi điểm lộ ra; dịch xong đo lại (3D nghiêng: dịch theo điểm ảnh lệch); hết cách thì gọi `khiKhongVua` (mặt cắt: tự thu gọn bảng). Mặt cắt giữ A, B, con trỏ CÙNG LÚC; gọi khi có kết quả, khi lớp phủ đổi cỡ, sau xoay/nghiêng/đổi cỡ màn, khi dời con trỏ. La bàn (Q1) nên dùng chung.
+**Vùng trống:** dùng bộ điều phối chung (mục 13). Mặt cắt đăng ký A, B, con trỏ với mức ưu tiên [A, B, con trỏ] → [con trỏ, A] →
+[con trỏ, B] → [con trỏ]; hết cách thì tự thu gọn bảng (trừ khi người dùng đã tự bấm Gọn/Mở).
 
 **Khu trên không lấn khu dưới (`src/mat-cat/giu-khu-tren.ts`):** ở mọi cỡ màn, chiều cao tối đa của `#khu-tren` = đỉnh khối góc dưới
 (ghi nguồn, ghi chú, thước, mã commit) nằm cùng cột − `--khoang-2`; dài hơn thì khu trên tự cuộn. Màn nhỏ vẫn giữ trần cũ của P2 nếu thấp hơn.
@@ -427,3 +416,40 @@ thì thu nhỏ) bản đồ để mọi điểm lộ ra; dịch xong đo lại (
 **Kiểm:** `npm test` (`tinh-mat-cat.test.ts`, `bieu-do.test.ts`, `tinh-do-doc.test.ts`); `node scripts/kiem-mat-cat.mjs` (cần build:
 mặt cắt Fansipan 2D/3D, rê biểu đồ, P4 không nhận chạm, độ dốc/hướng sườn Đà Lạt, 375 px, chụp `docs/anh/q2-*.png`);
 `scripts/kiem-bo-cuc.mjs` đã thêm bảng mặt cắt có kết quả + chú giải độ dốc vào ma trận.
+
+## 13. Phần chung sau tích hợp GĐ2 (Q1 + Q2, 02/12/2026)
+
+Ví dụ đời thường: hai người cùng làm trên một bàn – thay vì mỗi người tự đẩy bàn (giành nhau), có một người điều phối đẩy bàn một lần
+cho vừa cả hai.
+
+**Bộ điều phối vùng trống – `src/giao-dien/vung-trong.ts`:**
+```ts
+const bo = layBoGiu(map);            // một bộ cho mỗi bản đồ
+bo.dangKy({
+  hinh(f) { return [[...mức 0], [...mức 1], ...] | null },  // hình màn hình (đo MỚI mỗi lần), ở hệ số cỡ f; null = không giữ
+  trenMan() { ... },                  // đang trên màn? (người dùng tự kéo đi thì chỉ kéo lại sau sự kiện bắt buộc)
+  coToiThieu?() { ... }, datCo?(f) { ... },   // đối tượng co được (la bàn)
+  thuGon?() { ... return true },      // hết cách: thu gọn thẻ của mình (không thu cái người dùng đã tự mở)
+});
+bo.yeuCau(batBuoc?)                  // gộp trong một khung hình; batBuoc = sự kiện của app (đặt, thả, chọn điểm, dời con trỏ)
+bo.lanCuoi()                         // { dx, dy, muc, heSo } | null (null = không vừa) – cho script kiểm (`window.__tianliyan.vungTrong()`)
+```
+- Lớp phủ đo bằng hình học (`layVatCan()`: thẻ con khu trên – phần đang thấy –, nút 4 góc, ghi nguồn, ghi chú, thước, mã bản), kể cả lớp `pointer-events:none`.
+- Tự tính lại khi: lớp phủ đổi cỡ (ResizeObserver), khu trên cuộn, `rotateend`/`pitchend`/`resize` (bắt buộc).
+- Thứ tự khi không vừa: giữ mức ưu tiên cao nhất → trong mức, co đối tượng (la bàn) → hạ mức → thu gọn thẻ của công cụ (theo thứ tự đăng ký,
+  trừ thẻ người dùng đã tự mở). **Không bao giờ tự thu nhỏ (zoom out) bản đồ.**
+- Dịch: giải bằng phản hồi trong một khung hình (nhảy thử, đo lại thật, chọn lời giải có tổng quãng dịch ngắn nhất, vọt lố thì giảm nửa bước),
+  giữ trạng thái đã giải; đo lại sau một khung hình (tối đa 2 lượt). Mỗi yêu cầu mới đổi "thế hệ" → lượt cũ đang chờ bị bỏ (không dùng toạ độ cũ).
+- Hàm thuần `timDichChuyen(mucUuTien, vatCan, khung, le, daDich?)` (có test): các hình xét riêng (khe giữa hai đối tượng được có lớp phủ).
+
+**Chạm bản đồ – `src/giao-dien/cham-ban-do.ts`:** chạm/nhấp thường thuộc công cụ đang giữ `trangThai.congCuCham` ('cao-do' | 'mat-cat'),
+mỗi công cụ tự nghe `map.on('click')` và chỉ xử lý khi đúng tên mình. Chạm giữ: `ganChamGiu(map, khiGiu)` (la bàn) chạy ở mọi chế độ;
+chỉ cú click do chính lần giữ đó sinh ra (cùng `pointerId`, trong 300 ms, `detail > 0`) bị chặn; mọi `pointerdown`/`keydown` xoá cờ.
+Menu ngữ cảnh chỉ bị chặn lúc đang chạm giữ cảm ứng (MapLibre tự chặn chuột phải vì giữ chuột phải để xoay – có sẵn ở `main`).
+
+**Xếp lớp dấu:** dấu A, B, con trỏ mặt cắt (`z-index: 1`) nằm trên mặt la bàn (`z-index: 0`). Con trỏ là vòng rỗng lớn hơn dấu A/B.
+
+**Token thêm:** `--rong-thuoc-toi-da` (thước tỉ lệ 80 px, không đè ghi nguồn mở ở 375), `--net-dau-con-tro`; màn thấp (≤ 500 px cao)
+`--cao-bieu-do-mat-cat` = 96 px (`@media` cuối `token.css`).
+
+**Kiểm:** `node scripts/kiem-tranh-che-chung.mjs` (6 cỡ màn × 2D/3D 60° × chuỗi thao tác, la bàn + mặt cắt cùng bật).

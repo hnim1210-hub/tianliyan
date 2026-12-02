@@ -287,14 +287,17 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     const r = banKinhDau();
     return { left: c.left + p.x - r, right: c.left + p.x + r, top: c.top + p.y - r, bottom: c.top + p.y + r };
   };
-  boGiu.dangKy({
-    // Mức ưu tiên: cả A, B, con trỏ → (không vừa) con trỏ + A → con trỏ + B → con trỏ (điểm người dùng đang xem quan trọng nhất).
+  const dtMatCat = boGiu.dangKy({
+    // Mức ưu tiên: cả A, B, con trỏ → (không vừa) con trỏ + A → con trỏ + B → con trỏ (điểm người dùng đang xem quan trọng nhất);
+    // chưa có con trỏ: A + B → A → B.
     hinh: () => {
       const ds = bang.hidden ? [] : diemCanThay();
       if (!ds.length) return null;
       const h = ds.map(hinhDiem);
-      if (h.length < 3) return [h];
+      if (h.length === 1) return [h];
       const [hA, hB, hCon] = h;
+      // Không có con trỏ: A + B → A → B (ít nhất một đầu đoạn cắt lộ ra).
+      if (!hCon) return [h, [hA], [hB]];
       return [h, [hCon, hA], [hCon, hB], [hCon]];
     },
     trenMan: () => {
@@ -311,7 +314,7 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
       return true;
     },
   });
-  const giuTrong = () => boGiu.yeuCau(true);
+  const giuTrong = () => boGiu.yeuCau(true, dtMatCat);
 
   function datTin(chu: string, loi = false) {
     tin.textContent = chu;

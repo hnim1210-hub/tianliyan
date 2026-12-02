@@ -165,7 +165,7 @@ export function khoiTaoLaBan(map: BanDo) {
       ({ left: x - r * tiLe, right: x + r * tiLe, top: y - r * tiLe * det, bottom: y + r * tiLe * det });
     return { tiLe, tam, vong: elip(tam.x, tam.y, BAN_KINH_VONG.thien[1]), tay: elip(tay.x, tay.y, R_TAY_NAM_HINH), loi: elip(tam.x, tam.y, R_TAM) };
   }
-  boGiu.dangKy({
+  const dtLaBan = boGiu.dangKy({
     hinh: (f) => {
       if (!dangHien || dau.classList.contains('dang-keo')) return null; // đang kéo: không giành bản đồ với ngón tay
       const h = hinhChuan();
@@ -192,7 +192,7 @@ export function khoiTaoLaBan(map: BanDo) {
       return true;
     },
   });
-  const henBatBuoc = () => boGiu.yeuCau(true);
+  const henBatBuoc = () => boGiu.yeuCau(true, dtLaBan);
 
   function bat() {
     const c = map.getCenter();

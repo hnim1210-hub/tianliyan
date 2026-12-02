@@ -145,12 +145,12 @@ export interface KetQuaGiu {
 }
 
 export interface BoGiu {
-  dangKy(dt: DoiTuongGiu): void;
+  dangKy(dt: DoiTuongGiu): DoiTuongGiu;
   /**
    * Yêu cầu tính lại (gộp trong một khung hình). batBuoc = sự kiện của app (đặt, thả, xoay, nghiêng, đổi cỡ màn): kéo đối tượng
    * vào kể cả khi nó đang ngoài màn; không bắt buộc (lớp phủ đổi cỡ): đối tượng ngoài màn thì để yên.
    */
-  yeuCau(batBuoc?: boolean): void;
+  yeuCau(batBuoc?: boolean, nguon?: DoiTuongGiu): void;
   /** Kết quả lần tính gần nhất (cho script kiểm). */
   lanCuoi(): KetQuaGiu | null;
 }
@@ -166,9 +166,12 @@ export function layBoGiu(map: BanDo): BoGiu {
   let hen = 0;
   let batBuocCho = false;
   let lanCuoi: KetQuaGiu | null = null;
+  /** Công cụ người dùng vừa thao tác: không giữ được tất cả cùng lúc thì ưu tiên nó. */
+  let ganNhat: DoiTuongGiu | null = null;
 
-  function yeuCau(batBuoc = false) {
+  function yeuCau(batBuoc = false, nguon?: DoiTuongGiu) {
     batBuocCho ||= batBuoc;
+    if (nguon) ganNhat = nguon;
     if (hen) return;
     hen = requestAnimationFrame(() => {
       hen = 0;
@@ -188,13 +191,16 @@ export function layBoGiu(map: BanDo): BoGiu {
     const khung = { left: c.left, top: c.top, right: c.right, bottom: c.bottom };
     const le = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--khoang-2')) || 0;
     const vatCan = layVatCan();
-    const fMin = Math.min(1, ...hoatDong.map((d) => d.coToiThieu?.() ?? 1));
     // Thứ tự: giữ mức ưu tiên cao nhất có thể; trong một mức, giữ cỡ lớn nhất có thể (co đối tượng trước khi hạ mức).
-    const tim = (daDich = { x: 0, y: 0 }): KetQuaGiu | null => {
-      const soMuc = Math.max(...hoatDong.map((d) => d.hinh(1)?.length ?? 0));
+    // Không giữ được tất cả cùng lúc (hai công cụ ở hai đầu màn): giữ riêng công cụ vừa thao tác, rồi công cụ khác.
+    const nhom = [hoatDong, ...[...hoatDong].sort((p, q) => Number(q === ganNhat) - Number(p === ganNhat)).map((d) => [d])];
+    let dsGiu = hoatDong;
+    const timTrong = (ds: DoiTuongGiu[], daDich = { x: 0, y: 0 }): KetQuaGiu | null => {
+      const fMin = Math.min(1, ...ds.map((d) => d.coToiThieu?.() ?? 1));
+      const soMuc = Math.max(...ds.map((d) => d.hinh(1)?.length ?? 0));
       for (let muc = 0; muc < soMuc; muc++)
         for (let f = 1; f >= fMin - 1e-9; f -= BUOC_CO) {
-          const hinh = hoatDong.flatMap((d) => {
+          const hinh = ds.flatMap((d) => {
             const m = d.hinh(d.datCo ? Math.max(f, d.coToiThieu?.() ?? 1) : 1) ?? [[]];
             return m[Math.min(muc, m.length - 1)];
           });
@@ -204,10 +210,19 @@ export function layBoGiu(map: BanDo): BoGiu {
         }
       return null;
     };
+    const tim = (daDich?: { x: number; y: number }) => timTrong(dsGiu, daDich);
     const datCo = (k: KetQuaGiu) => {
-      for (const d of hoatDong) d.datCo?.(Math.max(k.heSo, d.coToiThieu?.() ?? 1));
+      for (const d of dsGiu) d.datCo?.(Math.max(k.heSo, d.coToiThieu?.() ?? 1));
     };
-    let kq = tim();
+    let kq: KetQuaGiu | null = null;
+    for (const ds of nhom) {
+      kq = timTrong(ds);
+      if (kq) {
+        dsGiu = ds;
+        break;
+      }
+      if (hoatDong.length === 1) break;
+    }
     if (!kq) {
       // Hết cách với cỡ và mức: thu gọn lớp phủ của chính các công cụ (theo thứ tự đăng ký), rồi đo lại.
       const daThu = hoatDong.some((d) => d.thuGon?.());
@@ -258,7 +273,7 @@ export function layBoGiu(map: BanDo): BoGiu {
   for (const su of ['rotateend', 'pitchend', 'resize'] as const) map.on(su, () => yeuCau(true));
 
   const bo: BoGiu = {
-    dangKy: (dt) => void ds.push(dt),
+    dangKy: (dt) => (ds.push(dt), dt),
     yeuCau,
     lanCuoi: () => lanCuoi,
   };
