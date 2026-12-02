@@ -30,3 +30,5 @@ Mỗi mục: chuyện gì xảy ra → nguyên nhân → lần sau làm gì.
 
 - **02/12/2026 – Script kiểm 44 px chỉ đo `<button>`, bỏ sót tay nắm kéo trong SVG (Q1).** → Tiêu chí vùng chạm áp cho **mọi phần tử tương tác** (nút, tay nắm kéo, vùng SVG), kể cả khi nghiêng 3D; script kiểm phải đo cả các phần tử đó.
 - **02/12/2026 – Gemini (agy -p) soi ảnh chụp tốt:** phát hiện thẻ che la bàn @375 và thứ bậc tương phản vòng mà fresher Claude bỏ sót. → Dùng Gemini soi ảnh trong vòng chấm giao diện.
+
+- **02/12/2026 – `codex exec` chạy nền bị treo ở 'Reading additional input from stdin'.** → Luôn thêm `< /dev/null` khi chạy codex exec trong nền/song song.
