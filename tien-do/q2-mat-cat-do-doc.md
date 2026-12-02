@@ -28,7 +28,12 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Codex/Gemini thì báo GM.
 
 ## Trạng thái
-**Vòng 3 (cuối) – đang chạy kiểm** (02/12/2026).
+**ĐÃ XONG vòng 3 – chờ GM chấm** (02/12/2026).
+
+Tự kiểm vòng 3: `npm run build` sạch; `npm test` 106/106; B13 grep rỗng; `kiem-mat-cat` 54 mục đạt (thêm: 5 cỡ màn × 3D nghiêng 60° xoay 70°,
+dời con trỏ, phím mũi tên 265 m Hà Nội, chênh cao khớp tuyệt đối); `kiem-bo-cuc` 3 lần liền 88/88 (sau khi sửa lỗi chập chờn: bộ giữ
+khu trên tính ngay trong ResizeObserver); `kiem-ban-phim-ghi-nguon`, `kiem-pwa`, `kiem-cham-3d`, `kiem-tim-kiem`, `kiem-nho-trang-thai` đạt.
+Ảnh mới: `docs/anh/q2-mat-cat-{375-nghieng,812-ngang,1280-nghieng,375,768,1280}.png`.
 
 ### Vòng 2 – lỗi GM chấm (fresher F + Codex + Gemini) và cách sửa
 | # | Lỗi | Nguyên nhân gốc | Sửa |
@@ -40,7 +45,7 @@ và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Code
 | 5 | Số cứng | – | `ANH_MAT_CAT_MAC_DINH` (800×300, ×2); hằng có tên trong script (`VUNG_CHAM`, `CAO_FANSIPAN`, `SAI_SO_DINH_NHON`, `CO_MAN_XOAY`…). |
 | 6 | Dòng cuối chú giải bị cắt nửa khi khu trên cuộn | Khu trên chạm trần → cuộn; mép cắt ngang chữ trông như lỗi | Gộp "dưới 5° không tô" vào tiêu đề chú giải (bớt một dòng), rút ghi chú biểu đồ; khu trên còn nội dung khuất thì mép dưới mờ dần (`data-con-duoi`, token `--cao-mo-cuon`). |
 | 7 | Nhãn đồng mức "2900 m" | Không phải Q2: `src/lop/nhan-met.ts` (P3, GĐ1) đã chèn U+202F và font OpenFreeMap có glyph này (đã kiểm tệp glyph 8192–8447) → chỉ là khoảng rất hẹp ở cỡ 12 px | Không sửa, báo GM. |
-| 8 | `kiem-bo-cuc` thỉnh thoảng sập | Chromium phần mềm chạy lâu một trình duyệt cho cả 8 khung → sập trang | Mỗi khung một trình duyệt riêng; sập thì chạy lại khung đó (tối đa 3 lần), chỉ cộng kết quả lần trọn vẹn. |
+| 8 | `kiem-bo-cuc` thỉnh thoảng sập / chập chờn | (a) Chromium phần mềm chạy lâu một trình duyệt cho cả 8 khung → sập trang; (b) bộ giữ khu trên tính lại ở khung hình KẾ, ở 3D máy yếu trễ hơn thời gian chờ → đo lúc bảng còn chồng ghi nguồn (641×800) | (a) Mỗi khung một trình duyệt riêng, sập thì chạy lại khung đó (tối đa 3 lần); (b) tính ngay trong callback ResizeObserver. 3 lần liền 88/88. |
 
 ### Vòng 1 – lỗi GM chấm (fresher D + Codex + Gemini) và cách sửa
 | # | Lỗi | Sửa |
