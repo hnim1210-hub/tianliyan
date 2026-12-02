@@ -85,7 +85,7 @@ kiem(await p.isVisible('.lb-canh-bao'), 'hiện cảnh báo nhiễu từ');
 // 6. Bật/tắt vòng.
 await p.click('[data-id=vong-nhan]');
 kiem(await p.evaluate(() => getComputedStyle(document.querySelector('.lb-vong-nhan')).display === 'none'), 'tắt vòng Nhân: ẩn trên mặt la bàn');
-kiem((await p.locator('.lb-bang tbody tr:nth-child(2)').isHidden()), 'tắt vòng Nhân: ẩn dòng trong bảng');
+kiem(await p.evaluate(() => [...document.querySelectorAll('.lb-bang tr > :nth-child(3)')].every((o) => o.hidden)), 'tắt vòng Nhân: ẩn cột Nhân trong bảng');
 await p.click('[data-id=vong-nhan]');
 kiem(await p.evaluate(() => getComputedStyle(document.querySelector('.lb-vong-nhan')).display !== 'none'), 'bật lại vòng Nhân');
 

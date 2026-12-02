@@ -144,10 +144,7 @@
   padding: 0 var(--khoang-3) 0 0;
   font-weight: normal;
 }
-.lb-bang thead th {
-  color: var(--mau-chu-phu);
-}
-.lb-bang tbody th {
+.lb-bang th {
   color: var(--mau-chu-phu);
 }
 .lb-bang td {
@@ -167,7 +164,9 @@
 .lb-chi-tiet {
   display: flex;
   flex-direction: column;
-  gap: var(--khoang-1);
+}
+.lb-bang {
+  margin-bottom: var(--khoang-1);
 }
 /* Dạng gọn: chỉ dòng hướng + tóm tắt sơn 3 vòng + cảnh báo; dạng mở: bảng thay cho dòng tóm tắt. */
 .lb-the[data-gon] > .lb-chi-tiet,

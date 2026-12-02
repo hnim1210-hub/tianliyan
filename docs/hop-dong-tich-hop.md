@@ -336,7 +336,7 @@ Lưu điểm khảo sát: lưu nguyên đối tượng (đã là JSON thuần). 
 `dinhDangDoLech(doLech)`, `phienBanWmm`, `ngay`, 3 vòng `son`/`sonToa` (tên vòng đầy đủ: `TEN_VONG` trong `son.ts`).
 
 **Gắn vào giao diện (chỉ thêm):** `main.ts` gọi `khoiTaoLaBan(map)` sau `khoiTaoTimKiem`; nút "La bàn" (`data-id="la-ban"`) được
-thêm vào cuối `#nhom-cong-cu` của thanh công cụ (màn nhỏ nằm sau nút "Công cụ"); thẻ đọc số nằm trong khe mới
+chèn ngay sau nhóm 2D|3D của thanh công cụ, trước `#nhom-cong-cu` (luôn hiện, cả màn nhỏ); thẻ đọc số nằm trong khe mới
 **`#khe-la-ban`** (`index.html`, ngay dưới `#khe-cao-do`; rỗng/ẩn thì không chiếm chỗ). Màn nhỏ thẻ mở dạng gọn (một dòng sơn 3 vòng),
 nút ▾ mở chi tiết. `MUI_TEN` trong `thanh-cong-cu.ts` được `export` để dùng lại. Token mới: nhóm `--ban-do-la-ban-*` (màu, không
 đổi theo sáng/tối như các màu bản đồ khác) và `--la-ban-*` (kích thước).

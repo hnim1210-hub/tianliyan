@@ -1,5 +1,5 @@
 // La bàn 24 sơn Tam Hợp trên bản đồ (Q1) – GOAL C1, C1b.
-// - Đặt: nút "La bàn" trên thanh công cụ (đặt ở giữa khung nhìn) hoặc chạm giữ ~0,6 s lên bản đồ (đặt tại chỗ chạm).
+// - Đặt: nút "La bàn" trên thanh công cụ (cạnh 2D|3D) (đặt ở giữa khung nhìn) hoặc chạm giữ ~0,6 s lên bản đồ (đặt tại chỗ chạm).
 // - Mặt la bàn là một Marker của MapLibre căn theo mặt bản đồ (rotation/pitchAlignment = 'map'): nằm trên mặt đất cả 2D lẫn 3D,
 //   xoay theo bản đồ nên chữ "B" luôn chỉ đúng bắc.
 // - Kéo tâm để dời la bàn; kéo tay nắm cuối tia để đổi hướng. Hướng = phương vị từ tâm tới ĐIỂM TRÊN MẶT ĐẤT dưới ngón tay
@@ -153,7 +153,10 @@ export function khoiTaoLaBan(map: BanDo) {
   nutLaBan.dataset.id = 'la-ban';
   nutLaBan.title = 'Đặt la bàn 24 sơn ở giữa bản đồ (hoặc chạm giữ lên bản đồ để đặt tại chỗ đó)';
   nhomNut.append(nutLaBan);
-  (document.getElementById('nhom-cong-cu') ?? document.getElementById('thanh-cong-cu'))?.append(nhomNut);
+  // Đứng ngay sau nhóm 2D|3D, trước các công cụ thu gọn: luôn hiện (cả điện thoại), không đẩy thanh công cụ thêm một dòng.
+  const nhomGon = document.getElementById('nhom-cong-cu');
+  if (nhomGon) nhomGon.before(nhomNut);
+  else document.getElementById('thanh-cong-cu')?.append(nhomNut);
 
   // ---------- Thẻ đọc số ----------
   const the = document.createElement('div');
@@ -183,20 +186,31 @@ export function khoiTaoLaBan(map: BanDo) {
   hangDau.append(chuGoc, nhomNutDau);
   const tomTat = tao('p', 'lb-tom-tat');
 
+  // Bảng: cột = 3 vòng, hàng = Hướng / Tọa (gọn hơn bảng dọc, thẻ thấp hơn ở tablet dọc).
   const bang = tao('table', 'lb-bang');
-  bang.innerHTML = '<thead><tr><th scope="col">Vòng</th><th scope="col">Hướng</th><th scope="col">Tọa</th></tr></thead>';
-  const than = tao('tbody');
-  const hang = {} as Record<Vong, { tr: HTMLTableRowElement; huong: HTMLElement; toa: HTMLElement }>;
+  const hangTieuDe = tao('tr');
+  hangTieuDe.append(tao('td'));
+  const hangHuong = tao('tr'), hangToa = tao('tr');
+  const thHuong = tao('th', '', 'Hướng'), thToa = tao('th', '', 'Tọa');
+  thHuong.scope = thToa.scope = 'row';
+  hangHuong.append(thHuong);
+  hangToa.append(thToa);
+  const cot = {} as Record<Vong, { o: HTMLElement[]; huong: HTMLElement; toa: HTMLElement }>;
   for (const v of CAC_VONG) {
-    const tr = tao('tr');
-    const th = tao('th', '', TEN_VONG[v]);
-    th.scope = 'row';
+    const th = tao('th', '', `${TEN_VONG_NGAN[v]} bàn`);
+    th.scope = 'col';
+    th.title = TEN_VONG[v];
     const huong = tao('td', 'lb-son'), toa = tao('td');
-    tr.append(th, huong, toa);
-    than.append(tr);
-    hang[v] = { tr, huong, toa };
+    hangTieuDe.append(th);
+    hangHuong.append(huong);
+    hangToa.append(toa);
+    cot[v] = { o: [th, huong, toa], huong, toa };
   }
-  bang.append(than);
+  const dauBang = tao('thead');
+  dauBang.append(hangTieuDe);
+  const than = tao('tbody');
+  than.append(hangHuong, hangToa);
+  bang.append(dauBang, than);
 
   const dieuKhien = tao('div', 'lb-dieu-khien');
   const nhomBac = tao('div', 'nhom');
@@ -252,14 +266,14 @@ export function khoiTaoLaBan(map: BanDo) {
     ve.tia.setAttribute('transform', `rotate(${t.gocBacThat})`);
     for (const v of CAC_VONG) {
       ve.vong[v].style.display = t.vong[v] ? '' : 'none';
-      hang[v].tr.hidden = !t.vong[v];
+      for (const o of cot[v].o) o.hidden = !t.vong[v];
       const iH = soSon(kq.goc, v), iT = (iH + 12) % 24;
       ve.quatSon[v].forEach((p, i) => {
         p.classList.toggle('huong', i === iH);
         p.classList.toggle('toa', i === iT);
       });
-      hang[v].huong.textContent = DANH_SACH_SON[iH];
-      hang[v].toa.textContent = DANH_SACH_SON[iT];
+      cot[v].huong.textContent = DANH_SACH_SON[iH];
+      cot[v].toa.textContent = DANH_SACH_SON[iT];
     }
     chuGoc.textContent = `Hướng ${kq.gocHienThi} (${TEN_BAC[kq.loaiBac]})`;
     const bat = CAC_VONG.filter((v) => t.vong[v]);
