@@ -32,7 +32,18 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Codex/Gemini thì báo GM.
 
 ## Trạng thái
-**ĐÃ XONG – chờ GM chấm** (02/12/2026, nhánh `claude/q1-la-ban`).
+**Đang sửa lỗi vòng 1** (GM chấm 02/12/2026: logic, WMM, hợp đồng dữ liệu ĐẠT; GM duyệt mặc định bắc từ, D1 để sau, đĩa phẳng nằm ngang là đúng).
+
+### Lỗi vòng 1 cần sửa
+Phải sửa: (1) vùng chạm kéo tâm/tay nắm ≥ 44 px mọi cỡ màn, kể cả 3D nghiêng ≤ 60°, có kiểm trong script;
+(2) chạm giữ chỉ chặn đúng click của lần giữ đó, có test; (3) 375 px thẻ không che la bàn, ảnh mới;
+(4) Địa bàn nổi bật nhất, chữ đọc được trên vệ tinh/bản đồ, ghi chú tên vòng.
+Nên sửa: (5) ranh giới ở mức 1 ulp (337,49999999999994 Địa phải Hợi; −1e-15 Thiên phải Nhâm); (6) test bất biến xoay/nghiêng thật;
+(7) dasharray + điểm ngắt → token; (8) bản đồ xoay thì chữ không lộn ngược; (9) dòng tóm tắt 375 px không ngắt xấu;
+(10) nghiêng ≥ 75° hiện gợi ý giảm nghiêng.
+
+### Lần nộp trước (vòng 1)
+ĐÃ XONG lần 1 (02/12/2026).
 
 Tự kiểm lần cuối: `npm run build` sạch · `npm test` 92/92 · `node scripts/kiem-la-ban.mjs` 28/28 đạt ·
 `node scripts/kiem-bo-cuc.mjs` 88 ô, 0 lỗi (có la bàn bật, thẻ mở chi tiết) · lệnh kiểm B13 (grep mã màu/px ngoài token.css) rỗng.
