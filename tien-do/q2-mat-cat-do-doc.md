@@ -28,4 +28,20 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Codex/Gemini thì báo GM.
 
 ## Trạng thái
-Chưa bắt đầu.
+Đang làm (02/12/2026).
+
+### Đã xong
+- Hàm thuần mặt cắt `src/mat-cat/tinh-mat-cat.ts` + test (9 ca, có dữ liệu thật Fansipan).
+- Hàm thuần độ dốc/hướng sườn `src/do-doc/tinh-do-doc.ts` (Horn, mét/điểm ảnh theo vĩ độ từng hàng) + test lưới giả (9 ca).
+
+### Đang làm
+- Token màu, biểu đồ SVG, giao diện mặt cắt, lớp độ dốc/hướng sườn.
+
+### Quyết định đã chốt
+- Mặt cắt lấy mẫu cách đều theo đường thẳng trên bản đồ (Web Mercator, trùng đường vẽ), bước = 1 điểm ảnh DEM tại vĩ độ
+  giữa đoạn (~17,7 m ở Fansipan), tối đa 1000 điểm (đoạn dài thì giãn bước). Đọc bằng đúng `taoBoDocCaoDo` (khớp số khi chạm),
+  mỗi ô xin một lần. `layMauMatCat(a, b, layO, maxzoom, kichThuocO)` nhận nguồn ô bất kỳ → Q3 truyền nguồn Copernicus cho bản xuất.
+- Độ dốc: 6 bậc [5,10) [10,15) [15,20) [20,30) [30,40) ≥40°, dưới 5° không tô. Hướng sườn 8 hướng (hướng xuống dốc), chỉ tô chỗ dốc ≥ 5°.
+- Bảng màu: độ dốc = một tông cam đậm dần (đã chạy bộ kiểm mù màu, ordinal PASS); hướng sườn = 8 màu phân loại theo thứ tự quanh
+  vòng tròn (cặp kề nhau đều PASS, kể cả cặp Tây Bắc–Bắc).
+
