@@ -31,20 +31,28 @@ export const DO_RONG_SON = 15;
 /** Góc bắt đầu của Nhâm (sơn số 0) trên Địa bàn. */
 const DAU_NHAM = 337.5;
 
-/** Số thực lớn nhất nhỏ hơn 360 (360 − 2⁻⁴⁴). */
-const SAT_DUOI_360 = 360 - 2 ** -44;
+/** Số thực liền trước x (x > 0). */
+function lienTruoc(x: number): number {
+  const f = new Float64Array([x]);
+  const n = new BigInt64Array(f.buffer);
+  n[0] -= 1n;
+  return f[0];
+}
 
 /**
  * Đưa góc bất kỳ (âm, ≥ 360, nhiều vòng) về [0, 360). Không phải số → NaN.
- * Góc âm rất nhỏ (−1e-15) cộng 360 sẽ làm tròn thành đúng 360: trả số lớn nhất dưới 360 thay vì nhảy về 0,
- * để góc "ngay trước 0°" vẫn thuộc sơn trước ranh 0° (ví dụ Thiên bàn: Nhâm, không phải Tý).
+ * - Góc ≥ 0: lấy dư cho 360 (phép % chính xác tuyệt đối).
+ * - Góc âm: dư + 360 phải làm tròn, và làm tròn "gần nhất" có thể nhảy LÊN đúng một ranh giới sơn
+ *   (−22,500000000000004 + 360 → 337,5; −1e-15 + 360 → 360). Ranh giới là số biểu diễn chính xác, nên làm tròn XUỐNG
+ *   luôn giữ góc ở đúng phía ranh: kết quả ≤ giá trị thật < ranh, hoặc ranh ≤ giá trị thật ⇒ ranh ≤ kết quả.
  */
 export function chuanHoaGoc(goc: number): number {
   if (!Number.isFinite(goc)) return NaN;
   const du = goc % 360; // chính xác tuyệt đối, cùng dấu với goc
   if (du >= 0) return du + 0; // + 0 đổi −0 thành 0
-  const g = du + 360;
-  return g >= 360 ? SAT_DUOI_360 : g;
+  let g = du + 360;
+  if (g - 360 > du) g = lienTruoc(g); // đã làm tròn lên (g − 360 tính chính xác) → lùi 1 ulp
+  return g;
 }
 
 /**
@@ -75,9 +83,18 @@ export function khoangSon(i: number, vong: Vong): [number, number] {
   return [dau, quanh(dau + DO_RONG_SON)];
 }
 
-/** Góc tọa (đối diện 180°) của một hướng. */
+/** Góc tọa (đối diện 180°) của một hướng – CHỈ để hiển thị số; tên sơn tọa lấy bằng soSonToa (không cộng rồi làm tròn). */
 export function gocToa(goc: number): number {
   return chuanHoaGoc(goc + 180);
+}
+
+/**
+ * Số thứ tự sơn tọa. 180° đúng bằng 12 sơn, nên sơn tọa luôn là sơn hướng + 12 – tính bằng chỉ số, không cộng 180° vào
+ * góc (phép cộng số thực có thể làm tròn qua ranh: 7,499999999999999 + 180 = 187,5 → sai sơn).
+ * Mọi nơi (thẻ, mặt la bàn, KetQuaDoHuong) dùng hàm này.
+ */
+export function soSonToa(goc: number, vong: Vong): number {
+  return (soSon(goc, vong) + 12) % 24;
 }
 
 export type SonBaVong = Record<Vong, TenSon>;
@@ -86,9 +103,9 @@ export type SonBaVong = Record<Vong, TenSon>;
 export function sonHuongToa(goc: number): { huong: SonBaVong; toa: SonBaVong } | null {
   const g = chuanHoaGoc(goc);
   if (Number.isNaN(g)) return null;
-  const t = gocToa(g);
-  const ba = (x: number) => ({ dia: sonTaiGoc(x, 'dia')!, nhan: sonTaiGoc(x, 'nhan')!, thien: sonTaiGoc(x, 'thien')! });
-  return { huong: ba(g), toa: ba(t) };
+  const ba = (f: (g: number, v: Vong) => number) =>
+    ({ dia: DANH_SACH_SON[f(g, 'dia')], nhan: DANH_SACH_SON[f(g, 'nhan')], thien: DANH_SACH_SON[f(g, 'thien')] });
+  return { huong: ba(soSon), toa: ba(soSonToa) };
 }
 
 /**

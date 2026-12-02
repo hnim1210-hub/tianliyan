@@ -3,8 +3,9 @@
 /* Khung Marker: phần lớn mặt la bàn để chạm xuyên xuống bản đồ (kéo/zoom bản đồ bình thường);
    chỉ tâm, tay nắm và dải dọc tia hướng nhận chạm. */
 .lb-dau {
-  width: min(var(--la-ban-co), var(--la-ban-ti-le-man));
-  height: min(var(--la-ban-co), var(--la-ban-ti-le-man));
+  /* --la-ban-thu-nho (JS đặt, 0,5–1): co la bàn vừa chỗ trống khi thẻ/ghi chú chiếm chỗ (xem giuTrong trong la-ban.ts). */
+  width: calc(min(var(--la-ban-co), var(--la-ban-ti-le-man)) * var(--la-ban-thu-nho, 1));
+  height: calc(min(var(--la-ban-co), var(--la-ban-ti-le-man)) * var(--la-ban-thu-nho, 1));
   pointer-events: none;
 }
 .lb-svg {
@@ -49,11 +50,15 @@
 .lb-vong-dia .lb-vien {
   stroke-width: var(--la-ban-net-vien-dia);
 }
-.lb-quat.huong + .lb-chu {
+.lb-svg .lb-chu.huong {
   fill: var(--ban-do-la-ban-huong-chu);
 }
-.lb-quat.toa + .lb-chu {
+.lb-svg .lb-chu.toa {
   fill: var(--ban-do-la-ban-toa-chu);
+}
+.lb-khung-ngoai {
+  fill: none;
+  pointer-events: none;
 }
 .lb-vien {
   fill: none;

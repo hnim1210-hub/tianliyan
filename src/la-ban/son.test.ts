@@ -9,6 +9,7 @@ import {
   khoangSon,
   sonHuongToa,
   sonTaiGoc,
+  soSonToa,
   type Vong,
 } from './son.ts';
 
@@ -137,8 +138,40 @@ test('các ca GM nêu (vòng 1)', () => {
   assert.equal(sonTaiGoc(-Number.MIN_VALUE, 'thien'), 'Nhâm');
   assert.equal(sonTaiGoc(-1e-15, 'nhan'), 'Tý');
   assert.equal(chuanHoaGoc(-1e-15), 360 - 2 ** -44);
+  // Vòng 2: góc âm làm tròn lên đúng ranh phải lùi về phía dưới.
+  assert.equal(sonTaiGoc(-22.500000000000004, 'dia'), 'Hợi');
+  assert.ok(chuanHoaGoc(-22.500000000000004) < 337.5);
+  assert.equal(sonTaiGoc(-22.5, 'dia'), 'Nhâm');
   assert.ok(chuanHoaGoc(-1e-15) < 360);
   assert.equal(chuanHoaGoc(-0), 0);
   assert.ok(Object.is(chuanHoaGoc(-0), 0));
   assert.equal(chuanHoaGoc(-360), 0);
 });
+
+for (const v of CAC_VONG)
+  test(`vòng ${v}: góc ÂM sát ranh (1 ulp hai phía) giữ đúng phía sau khi chuẩn hoá`, () => {
+    for (let i = 0; i < 24; i++) {
+      const ranh = chuanHoaGoc(DAU_TY[v] + i * 15);
+      const am = ranh - 360; // cùng ranh, viết dạng góc âm (biểu diễn chính xác)
+      if (am === 0) continue;
+      const sau = DANH_SACH_SON[(1 + i) % 24], truoc = DANH_SACH_SON[i % 24];
+      assert.equal(sonTaiGoc(am, v), sau, `${v} ${am}`);
+      assert.equal(sonTaiGoc(lienTruoc(am), v), truoc, `${v} ${lienTruoc(am)} phải là ${truoc}`);
+      assert.equal(sonTaiGoc(-lienTruoc(-am), v), sau, `${v} ${-lienTruoc(-am)} phải là ${sau}`);
+    }
+  });
+
+for (const v of CAC_VONG)
+  test(`vòng ${v}: sơn tọa = sơn hướng + 12, đúng tới 1 ulp hai phía mọi ranh (một hàm duy nhất)`, () => {
+    for (let i = 0; i < 24; i++) {
+      const ranh = chuanHoaGoc(DAU_TY[v] + i * 15);
+      for (const g of [ranh, lienTruoc(ranh === 0 ? 360 : ranh), ranh + 1e-9]) {
+        const kq = sonHuongToa(g)!;
+        const iH = DANH_SACH_SON.indexOf(kq.huong[v]);
+        assert.equal(kq.toa[v], DANH_SACH_SON[(iH + 12) % 24], `${v} ${g}`);
+        assert.equal(soSonToa(g, v), (iH + 12) % 24);
+      }
+    }
+    // Ca GM nêu: 7,499999999999999° Địa → hướng Tý, tọa Ngọ (không phải Đinh).
+    assert.deepEqual([sonHuongToa(7.499999999999999)!.huong.dia, sonHuongToa(7.499999999999999)!.toa.dia], ['Tý', 'Ngọ']);
+  });

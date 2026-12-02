@@ -13,8 +13,17 @@ import { docToken, docTokenSo } from '../giao-dien/token.ts';
 import { phanLoaiDiem } from '../tim-kiem/cao-do-diem.ts';
 import { dinhDangDoLech, phuongVi, TEN_BAC, type LoaiBac } from './do-huong.ts';
 import './la-ban.css';
-import { datVungCham, latChu, NUA_KHUNG, taoMatLaBan } from './mat-la-ban.ts';
-import { CAC_VONG, DANH_SACH_SON, soSon, TEN_VONG, TEN_VONG_NGAN, type Vong } from './son.ts';
+import {
+  BAN_KINH_VONG,
+  canChu,
+  datVungCham,
+  latChu,
+  NUA_KHUNG,
+  R_TAM,
+  R_TAY_NAM_HINH,
+  taoMatLaBan,
+} from './mat-la-ban.ts';
+import { CAC_VONG, DANH_SACH_SON, soSon, soSonToa, TEN_VONG, TEN_VONG_NGAN, type Vong } from './son.ts';
 import {
   datLaBan,
   doLechHienTai,
@@ -23,11 +32,26 @@ import {
   theoDoiLaBan,
   type TrangThaiLaBan,
 } from './trang-thai-la-ban.ts';
+import { chonCoVaDichChuyen, phongQuanh, type HinhChuNhat } from './vung-trong.ts';
 import { HET_HAN_WMM } from './wmm.ts';
 
 /** Chạm giữ bao lâu thì đặt la bàn; ngón tay xê dịch quá bấy nhiêu px thì coi là kéo bản đồ (huỷ). */
 const GIU_MS = 600;
 const XE_DICH_PX = 10;
+/** Chỉ chặn cú click đến trong khoảng này sau khi nhả lần giữ (click của chính lần nhả đó đến ngay lập tức). */
+const CHAN_CLICK_MS = 300;
+/** Chỗ trống không đủ cho la bàn cỡ chuẩn: thu nhỏ dần (bước 5 %) tới tối đa còn một nửa trước khi chịu để vòng ngoài bị che. */
+const THU_NHO_TOI_THIEU = 0.5;
+const BUOC_THU_NHO = 0.05;
+/** Lớp phủ trên bản đồ mà la bàn không được nằm dưới (khu trên, nút bản đồ, ghi nguồn, ghi chú, thước, mã bản). */
+const LOP_PHU = [
+  '#khu-tren > *',
+  '.maplibregl-ctrl-top-right > *',
+  '.maplibregl-ctrl-top-left > *',
+  '.maplibregl-ctrl-bottom-right > *',
+  '.maplibregl-ctrl-bottom-left > *',
+  '#phien-ban',
+];
 
 export const CHU_CANH_BAO_NHIEU = 'Thực địa có thể nhiễu từ (sắt thép, đường điện, xe cộ).';
 export const CHU_NGHIENG_NHIEU = 'Bản đồ nghiêng nhiều: giảm nghiêng để đọc chữ trên la bàn.';
@@ -92,7 +116,11 @@ export function khoiTaoLaBan(map: BanDo) {
     el.addEventListener('pointermove', (e) => {
       if ((el as Element).hasPointerCapture((e as PointerEvent).pointerId)) khiKeo(e as PointerEvent);
     });
-    const tha = () => dau.classList.remove('dang-keo');
+    const tha = () => {
+      if (!dau.classList.contains('dang-keo')) return;
+      dau.classList.remove('dang-keo');
+      henBatBuoc(); // thả tâm/tia dưới thẻ → tự dịch ra chỗ trống
+    };
     el.addEventListener('pointerup', tha);
     el.addEventListener('pointercancel', tha);
   }
@@ -112,19 +140,19 @@ export function khoiTaoLaBan(map: BanDo) {
 
   // ---------- Đặt bằng chạm giữ ----------
   let hen: ReturnType<typeof setTimeout> | undefined;
-  let diemDau: { x: number; y: number; id: number } | null = null;
+  let diemDau: { x: number; y: number; id: number; camUng: boolean } | null = null;
   /** Lần chạm giữ vừa đặt la bàn (id con trỏ): chỉ cú click sinh ra khi nhả CHÍNH lần giữ này bị chặn. */
   let giuVuaDat: number | null = null;
-  let chanClick = false;
+  /** Hạn chót chặn click (performance.now()); 0 = không chặn. */
+  let chanClickDen = 0;
   const huyGiu = () => {
     clearTimeout(hen);
     diemDau = null;
   };
   const vungBanDo = map.getCanvasContainer();
   vungBanDo.addEventListener('pointerdown', (e) => {
-    chanClick = false; // lần chạm mới: click của nó là click thật
-    if (!e.isPrimary || e.button > 0) return huyGiu(); // ngón thứ hai (chụm/xoay) → huỷ
-    diemDau = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    if (!e.isPrimary || e.button > 0) return huyGiu(); // ngón thứ hai (chụm/xoay) hoặc chuột phải → huỷ
+    diemDau = { x: e.clientX, y: e.clientY, id: e.pointerId, camUng: e.pointerType === 'touch' };
     clearTimeout(hen);
     hen = setTimeout(() => {
       if (!diemDau) return;
@@ -142,28 +170,37 @@ export function khoiTaoLaBan(map: BanDo) {
   });
   for (const loai of ['pointerup', 'pointercancel', 'pointerleave'] as const) vungBanDo.addEventListener(loai, huyGiu);
   map.on('movestart', huyGiu);
-  // Nhả tay sau lần giữ đã đặt la bàn: trình duyệt (chuột) sinh một "click" ngay sau đó → chặn đúng cú click này để ô cao độ
-  // không chọn điểm. Cảm ứng thường không sinh click: cờ tự xoá ở lần chạm kế tiếp (pointerdown) nên không nuốt chạm thật.
+  // Nhả tay sau lần giữ đã đặt la bàn: chuột sinh một "click" NGAY sau đó → chặn đúng cú click này để ô cao độ không chọn
+  // điểm. Chỉ chặn click do con trỏ sinh ra (detail > 0, không phải phím Enter/Space) và chỉ trong CHAN_CLICK_MS; mọi lần
+  // nhấn mới (pointerdown, phím) xoá cờ. Cảm ứng thường không sinh click: cờ hết hạn, không nuốt chạm/phím thật nào.
+  const xoaChan = () => {
+    chanClickDen = 0;
+    giuVuaDat = null;
+  };
+  document.addEventListener('pointerdown', xoaChan, true);
+  document.addEventListener('keydown', xoaChan, true);
   document.addEventListener(
     'pointerup',
     (e) => {
       if (giuVuaDat !== e.pointerId) return;
       giuVuaDat = null;
-      chanClick = true;
+      chanClickDen = performance.now() + CHAN_CLICK_MS;
     },
     true,
   );
   map.getContainer().addEventListener(
     'click',
     (e) => {
-      if (!chanClick) return;
-      chanClick = false;
+      if (!chanClickDen || performance.now() > chanClickDen || e.detail === 0) return;
+      chanClickDen = 0;
       e.stopPropagation();
     },
     true,
   );
-  // Chạm giữ trên máy Android còn bật menu ngữ cảnh của trình duyệt: không cần trên bản đồ.
-  vungBanDo.addEventListener('contextmenu', (e) => e.preventDefault());
+  // Chạm giữ trên cảm ứng: trình duyệt còn bật menu ngữ cảnh → chặn RIÊNG lúc đó; chuột phải trên máy tính giữ menu bình thường.
+  vungBanDo.addEventListener('contextmenu', (e) => {
+    if (diemDau?.camUng || giuVuaDat !== null) e.preventDefault();
+  });
 
   function datTai(lng: number, lat: number) {
     const t = layLaBan();
@@ -172,34 +209,83 @@ export function khoiTaoLaBan(map: BanDo) {
       (document.querySelector('.maplibregl-compact-show > .maplibregl-ctrl-attrib-button') as HTMLElement | null)?.click();
     // Lần đầu: tia chỉ lên phía trên màn hình (dễ thấy tay nắm). Các lần sau giữ hướng cũ.
     datLaBan({ bat: true, tam: { lng, lat }, ...(t.tam ? {} : { gocBacThat: map.getBearing() }) });
-    requestAnimationFrame(tranhChe);
+    henBatBuoc();
   }
 
-  /**
-   * Thẻ đọc số / khu trên không được che la bàn: nếu chồng lên nhau thì dịch bản đồ (xuống dưới, hoặc sang phải nếu ít hơn
-   * và màn đủ rộng) cho la bàn ra chỗ trống.
-   */
-  function tranhChe() {
-    if (!dangHien) return;
-    const ds = [...document.querySelectorAll<HTMLElement>('#khu-tren > *')].filter((e) => e.offsetParent && !e.hidden);
-    const khuTren = document.getElementById('khu-tren')!.getBoundingClientRect();
-    const cuaSo = map.getContainer().getBoundingClientRect();
-    const d = dau.getBoundingClientRect();
-    const KHE = docTokenSo('--khoang-2');
-    let duoi = 0, phai = 0;
-    for (const e of ds) {
-      const r = e.getBoundingClientRect();
-      const bottom = Math.min(r.bottom, khuTren.bottom); // khu trên cuộn được: phần khuất không che
-      if (r.right <= d.left || r.left >= d.right || bottom <= d.top || r.top >= d.bottom) continue;
-      duoi = Math.max(duoi, bottom);
-      phai = Math.max(phai, r.right);
-    }
-    if (!duoi) return;
-    const dy = duoi + KHE - d.top, dx = phai + KHE - d.left;
-    const vuaNgang = d.right + dx <= cuaSo.right - docTokenSo('--le-phai-khu-tren');
-    if (vuaNgang && dx < dy) map.panBy([-dx, 0], { duration: 300 });
-    else map.panBy([0, -dy], { duration: 300 });
+  // ---------- Giữ la bàn trong vùng trống ----------
+  // Sau MỌI sự kiện có thể làm la bàn bị che (đặt, thả kéo, thẻ/ô cao độ/thông báo/ghi chú/ghi nguồn hiện-ẩn-đổi cỡ, xoay,
+  // nghiêng, đổi cỡ màn), tính vùng trống từ tất cả lớp phủ và dịch bản đồ ít nhất có thể. Ưu tiên giữ trọn vòng ngoài + tay nắm;
+  // màn quá nhỏ thì giữ tâm + tay nắm; nữa thì giữ tâm. Người dùng tự kéo bản đồ đưa la bàn ra khỏi màn thì không kéo lại.
+  let henTrong = 0;
+  /** Lần tính sắp tới phải kéo la bàn vào màn kể cả khi nó đang ở ngoài (đặt, thả kéo, xoay, nghiêng, đổi cỡ màn). */
+  let batBuocLanToi = false;
+  /** Kết quả lần tính vùng trống gần nhất (cho script kiểm). */
+  let lanGiuCuoi: unknown = null;
+  function henGiuTrong(batBuoc = false) {
+    batBuocLanToi ||= batBuoc === true;
+    if (henTrong) return;
+    henTrong = requestAnimationFrame(() => {
+      henTrong = 0;
+      if (map.isMoving()) return map.once('moveend', () => henGiuTrong());
+      const bb = batBuocLanToi;
+      batBuocLanToi = false;
+      giuTrong(bb);
+    });
   }
+  const henBatBuoc = () => henGiuTrong(true);
+  const hcn = (e: Element): HinhChuNhat => e.getBoundingClientRect();
+  /** batBuoc = false (lớp phủ đổi cỡ): la bàn đang nằm ngoài màn do người dùng tự kéo bản đồ đi thì để yên. */
+  function giuTrong(batBuoc: boolean) {
+    if (!dangHien || dau.classList.contains('dang-keo')) return;
+    const khung = hcn(map.getContainer());
+    // Hình trên màn hình tính từ hình học (không dùng hình bao của phần tử: bản đồ xoay làm hình bao phình ra).
+    // Mặt la bàn nằm trên mặt đất: hình tròn bán kính r hiện thành elip rộng r, cao r·cos(nghiêng), không đổi theo góc xoay.
+    const tiLe = dau.offsetWidth / (2 * NUA_KHUNG);
+    const det = Math.cos((map.getPitch() * Math.PI) / 180);
+    const r0 = hcn(ve.tam);
+    const giuaTam = { x: (r0.left + r0.right) / 2, y: (r0.top + r0.bottom) / 2 };
+    const elip = (x: number, y: number, r: number): HinhChuNhat =>
+      ({ left: x - r * tiLe, right: x + r * tiLe, top: y - r * tiLe * det, bottom: y + r * tiLe * det });
+    const tam = elip(giuaTam.x, giuaTam.y, R_TAM);
+    const rTay = hcn(ve.tayNamHinh);
+    const tayNamHt = elip((rTay.left + rTay.right) / 2, (rTay.top + rTay.bottom) / 2, R_TAY_NAM_HINH);
+    const ngoaiMan = giuaTam.x < khung.left || giuaTam.x > khung.right || giuaTam.y < khung.top || giuaTam.y > khung.bottom;
+    if (ngoaiMan && !batBuoc) return;
+    const khuTren = hcn(document.getElementById('khu-tren')!);
+    const vatCan = LOP_PHU.flatMap((s) => [...document.querySelectorAll<HTMLElement>(s)])
+      .filter((e) => e.offsetParent && !e.hidden && e.offsetWidth && e.offsetHeight)
+      .map((e) => {
+        const r = hcn(e);
+        // Khu trên cuộn được: phần đã cuộn khuất không che bản đồ.
+        return e.parentElement?.id === 'khu-tren'
+          ? { left: r.left, right: r.right, top: Math.max(r.top, khuTren.top), bottom: Math.min(r.bottom, khuTren.bottom) }
+          : r;
+      })
+      .filter((r) => r.bottom > r.top);
+    // Đo ở cỡ hiện tại rồi quy về cỡ chuẩn (hệ số 1) quanh tâm, để chọn lại cỡ lớn nhất vừa chỗ trống mỗi lần.
+    const heSoCu = Number(dau.style.getPropertyValue('--la-ban-thu-nho') || 1);
+    const chuan = (r: HinhChuNhat) => phongQuanh(r, giuaTam, 1 / heSoCu);
+    const tayNam = chuan(tayNamHt), tamChuan = chuan(tam);
+    const vongNgoai = chuan(elip(giuaTam.x, giuaTam.y, BAN_KINH_VONG.thien[1]));
+    const kq = chonCoVaDichChuyen(
+      [[vongNgoai, tayNam], [tamChuan, tayNam], [tamChuan]],
+      giuaTam, vatCan, khung, docTokenSo('--khoang-2'), THU_NHO_TOI_THIEU, BUOC_THU_NHO,
+    );
+    lanGiuCuoi = { kq, vatCan, khung, heSoCu };
+    if (!kq) return;
+    if (kq.heSo !== heSoCu) {
+      dau.style.setProperty('--la-ban-thu-nho', String(kq.heSo));
+      capNhatVungCham();
+    }
+    if (kq.dx || kq.dy) map.panBy([-kq.dx, -kq.dy], { duration: 300 });
+  }
+  const theoDoiCo = new ResizeObserver(() => henGiuTrong());
+  for (const s of ['#khu-tren', '.maplibregl-ctrl-top-right', '.maplibregl-ctrl-bottom-right', '.maplibregl-ctrl-bottom-left'])
+    for (const e of document.querySelectorAll(s)) theoDoiCo.observe(e);
+  map.on('rotateend', henBatBuoc);
+  map.on('pitchend', henBatBuoc);
+  map.on('resize', henBatBuoc);
+
   function bat() {
     const c = map.getCenter();
     datTai(c.lng, c.lat);
@@ -235,10 +321,7 @@ export function khoiTaoLaBan(map: BanDo) {
   nutTat.dataset.id = 'la-ban-tat';
   nutTat.setAttribute('aria-label', 'Tắt la bàn');
   // Thu gọn / mở chi tiết (bảng 3 vòng, nút bắc từ/bắc thật, bật/tắt vòng, độ lệch). Dạng gọn vẫn hiện đủ sơn 3 vòng trên một dòng.
-  const nutChiTiet = nut('', () => {
-    datGon(the.dataset.gon === undefined);
-    requestAnimationFrame(tranhChe); // thẻ dài ra có thể che la bàn
-  });
+  const nutChiTiet = nut('', () => datGon(the.dataset.gon === undefined)); // thẻ đổi cỡ → ResizeObserver giữ la bàn không bị che
   nutChiTiet.innerHTML = MUI_TEN;
   nutChiTiet.classList.add('nut-thu-gon');
   nutChiTiet.dataset.id = 'la-ban-chi-tiet';
@@ -342,20 +425,26 @@ export function khoiTaoLaBan(map: BanDo) {
       marker.addTo(map);
       dangHien = true;
       capNhatVungCham();
+      canChu(ve);
+      void document.fonts?.ready.then(() => canChu(ve)); // phông nạp xong chữ đổi bề rộng
     }
 
     const kq = layKetQuaDoHuong()!;
     // Mặt la bàn: bắc của mặt = bắc đang dùng. Bắc từ nằm ở phương vị (bắc thật) = độ lệch.
-    ve.mat.setAttribute('transform', `rotate(${t.loaiBac === 'tu' ? kq.doLech : 0})`);
-    ve.tia.setAttribute('transform', `rotate(${t.gocBacThat})`);
+    for (const g of ve.mat) g.setAttribute('transform', `rotate(${t.loaiBac === 'tu' ? kq.doLech : 0})`);
+    for (const g of ve.tia) g.setAttribute('transform', `rotate(${t.gocBacThat})`);
     capNhatChu();
     for (const v of CAC_VONG) {
-      ve.vong[v].style.display = t.vong[v] ? '' : 'none';
+      for (const g of ve.vong[v]) g.style.display = t.vong[v] ? '' : 'none';
       for (const o of cot[v].o) o.hidden = !t.vong[v];
-      const iH = soSon(kq.goc, v), iT = (iH + 12) % 24;
+      // Một nguồn duy nhất cho sơn hướng/tọa: soSon / soSonToa (cùng hàm KetQuaDoHuong dùng).
+      const iH = soSon(kq.goc, v), iT = soSonToa(kq.goc, v);
+      const chuVong = ve.vong[v][1].children;
       ve.quatSon[v].forEach((p, i) => {
-        p.classList.toggle('huong', i === iH);
-        p.classList.toggle('toa', i === iT);
+        for (const e of [p, chuVong[i]]) {
+          e.classList.toggle('huong', i === iH);
+          e.classList.toggle('toa', i === iT);
+        }
       });
       cot[v].huong.textContent = DANH_SACH_SON[iH];
       cot[v].toa.textContent = DANH_SACH_SON[iT];
@@ -382,7 +471,7 @@ export function khoiTaoLaBan(map: BanDo) {
   theoDoiLaBan(capNhat);
   capNhat(layLaBan());
 
-  return { bat, tat, datTai, layKetQuaDoHuong, layLaBan, datLaBan, doLechHienTai };
+  return { bat, tat, datTai, layKetQuaDoHuong, layLaBan, datLaBan, doLechHienTai, lanGiuCuoi: () => lanGiuCuoi };
 }
 
 const VI_TRI_VONG: Record<Vong, string> = { dia: 'trong', nhan: 'giữa', thien: 'ngoài' };
