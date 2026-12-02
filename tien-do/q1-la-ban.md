@@ -32,7 +32,12 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Codex/Gemini thì báo GM.
 
 ## Trạng thái
-**Đang chạy kiểm cuối vòng 2** (02/12/2026). Vòng 2 đạt: logic, ranh giới các ca nêu, WMM, lật chữ, gợi ý nghiêng, token, vòng Địa nổi bật.
+**ĐÃ XONG – chờ GM chấm (vòng 3)** (02/12/2026). Tự kiểm: build sạch · `npm test` 108/108 · `kiem-la-ban.mjs` 51/51 ·
+`kiem-la-ban-tranh-che.mjs` 21/21 · `kiem-bo-cuc.mjs` 88 ô, **1 lỗi có sẵn từ main** (dưới) · grep B13 rỗng · ảnh 2D/3D/375 + 375 có ô cao độ + 375 mở chi tiết.
+
+**Lỗi bố cục có sẵn (không thuộc Q1, báo GM/P2):** màn 375 px mở ghi nguồn, thước tỉ lệ rộng gần 100 px (ví dụ zoom 12,8 ở Fansipan)
+→ thước đè mép trái ghi nguồn (ghi nguồn mở bắt đầu ở x ≈ 98, thước tới ≈ 99–105). Đo trên bản `main` (không có la bàn) cũng chồng.
+Trong `kiem-bo-cuc.mjs` lộ ra ở ô 375×700 3D ghi nguồn mở vì la bàn tự dịch bản đồ (đổi vĩ độ → đổi bề rộng thước). Vòng 2 đạt: logic, ranh giới các ca nêu, WMM, lật chữ, gợi ý nghiêng, token, vòng Địa nổi bật.
 
 ### Lỗi vòng 2 cần sửa (sửa theo nguyên nhân gốc)
 Phải: (1) la bàn bị che sau các sự kiện khác (thẻ cao độ, mở chi tiết, thông báo, ghi chú, thả kéo tâm) → giữ la bàn trong vùng trống sau mọi sự kiện,
