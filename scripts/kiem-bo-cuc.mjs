@@ -2,7 +2,7 @@
 // Mỗi ô ma trận phải: 0 chồng lấn giữa các khối giao diện, 0 khối ra ngoài màn, 0 tràn ngang,
 // 0 phần tử bấm được nhỏ hơn 44 × 44 px, 0 link ghi nguồn chồng vùng bấm, 0 nút lẻ một mình một dòng trong nhóm, chữ tương phản ≥ 4,5; nút "Công cụ" chỉ ở màn nhỏ; và đổi 2D ↔ 3D không làm nút trên thanh công cụ xê dịch.
 // Khe P4 (#khe-tim-kiem, #khe-cao-do) đang rỗng thì được lấp nội dung giả cỡ tối đa để kiểm trường hợp xấu nhất;
-// thông báo (#thong-bao) được bật với câu dài.
+// thông báo (#thong-bao) được bật với câu dài. Q2: bảng mặt cắt (có kết quả) và chú giải độ dốc cùng mở.
 // Chạy: npm run build && node scripts/kiem-bo-cuc.mjs
 import { GOC, batMayChu, moTrinhDuyet } from './chung.mjs';
 
@@ -10,11 +10,18 @@ const KHUNG = [[375, 700], [667, 375], [641, 800], [800, 1280], [920, 1280], [10
 const THONG_BAO = 'Ảnh Esri lỗi hoặc hết hạn mức – đã tự chuyển sang ảnh EOX.';
 
 const tat = await batMayChu();
-const b = await moTrinhDuyet();
-let loiTong = 0;
-let soO = 0;
+let loiTongCa = 0;
+let soOCa = 0;
 
-for (const [w, h] of KHUNG) {
+/**
+ * Kiểm một khung nhìn trong một trình duyệt RIÊNG (Chromium phần mềm trên máy chủ không GPU đôi khi sập trang khi chạy lâu:
+ * "Target page closed"). Sập thì chạy lại khung đó từ đầu (tối đa 3 lần); chỉ cộng kết quả của lần chạy trọn vẹn.
+ */
+async function kiemKhung(w, h) {
+  let loiTong = 0;
+  let soO = 0;
+  const b = await moTrinhDuyet();
+  try {
   const p = await b.newPage({ viewport: { width: w, height: h } });
   await p.goto(GOC + '#12.5/22.3031/103.7753/0/45');
   await p.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 60000 });
@@ -39,6 +46,16 @@ for (const [w, h] of KHUNG) {
     const ct = document.querySelector('[data-id=la-ban-chi-tiet]');
     if (ct?.getAttribute('aria-expanded') === 'false') ct.click();
   });
+  // Q2: bảng mặt cắt có kết quả đầy đủ (trường hợp cao nhất) + chú giải độ dốc cùng mở.
+  await p.evaluate(() => {
+    const t = window.__tianliyan;
+    t.datTrangThai({ congCuCham: 'mat-cat', diaThe: 'do-doc' });
+    for (const ll of [[103.765, 22.297], [103.785, 22.305]]) {
+      const point = t.map.project(ll);
+      t.map.fire('click', { lngLat: t.map.unproject(point), point, originalEvent: new MouseEvent('click') });
+    }
+  });
+  await p.waitForFunction(() => !document.querySelector('.mc-chi-tiet').hidden, null, { timeout: 60000 });
 
   for (const congCu of coNutGon ? ['gon', 'mo'] : ['du']) {
   for (const mau of ['sang', 'toi']) {
@@ -64,6 +81,7 @@ for (const [w, h] of KHUNG) {
         const kq = await p.evaluate(() => {
           const chon = {
             'tim-kiem': '#khe-tim-kiem', 'thanh-cong-cu': '#thanh-cong-cu', 'cao-do': '#khe-cao-do',
+            'mat-cat': '#khe-mat-cat', 'chu-giai': '#khe-chu-giai',
             'thong-bao': '#thong-bao', 'la-ban': '#khe-la-ban', 'cot-phai': '.maplibregl-ctrl-top-right', 'ghi-nguon': '.maplibregl-ctrl-attrib',
             'thuoc': '.maplibregl-ctrl-scale', 'ma-commit': '#phien-ban', 'ghi-chu': '.ghi-chu-du-lieu',
           };
@@ -183,8 +201,26 @@ for (const [w, h] of KHUNG) {
     console.log(`${w}x${h} bảng Lớp mở: ${loi ? 'LỖI' : 'ok'} mở=${kq.mo} chồng=[${kq.cham}] nút<44=${kq.nho} ngoài=${kq.ngoai} rộng=${kq.rong}`);
   }
   await p.close();
+  } finally {
+    await b.close().catch(() => {});
+  }
+  return { loiTong, soO };
 }
-console.log(`SỐ Ô KIỂM ${soO} · TỔNG LỖI ${loiTong}`);
-await b.close();
+
+for (const [w, h] of KHUNG) {
+  for (let lan = 1; ; lan++) {
+    try {
+      const kq = await kiemKhung(w, h);
+      loiTongCa += kq.loiTong;
+      soOCa += kq.soO;
+      break;
+    } catch (e) {
+      const sap = /closed|crash|Target/i.test(String(e));
+      if (!sap || lan >= 3) throw e;
+      console.log(`${w}x${h}: trình duyệt sập (${String(e).split('\n')[0]}) → chạy lại khung này (lần ${lan + 1}); kết quả lần sập bỏ`);
+    }
+  }
+}
+console.log(`SỐ Ô KIỂM ${soOCa} · TỔNG LỖI ${loiTongCa}`);
 tat();
-process.exit(loiTong ? 1 : 0);
+process.exit(loiTongCa ? 1 : 0);

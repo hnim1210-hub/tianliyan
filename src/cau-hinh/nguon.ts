@@ -61,6 +61,10 @@ export const ID_NGUON = {
   veTinh: 've-tinh',
   /** GeoJSON rỗng chỉ để mang dòng ghi nguồn FABDEM; lớp của nó bật khi khung nhìn có ô FABDEM. */
   ghiNguonFabdem: 'ghi-nguon-fabdem',
+  /** Raster độ dốc / hướng sườn (Q2), tính trong trình duyệt từ ô DEM chung qua giao thức riêng. */
+  diaThe: 'dia-the',
+  /** GeoJSON đường mặt cắt A–B (Q2). */
+  matCat: 'mat-cat',
 } as const;
 
 /** Id lớp, xếp từ dưới lên trên. Thêm lớp mới phải chèn đúng vị trí trong mảng này. */
@@ -68,6 +72,7 @@ export const THU_TU_LOP = [
   'nen',
   've-tinh',
   'do-bong',
+  'dia-the', // Q2: độ dốc / hướng sườn (raster tính từ ô DEM chung)
   'duong',
   'dong-muc-duong',
   'nuoc-duong',
@@ -76,6 +81,8 @@ export const THU_TU_LOP = [
   'khoi-nha',
   'duong-ten',
   'dong-muc-nhan',
+  'mat-cat-vien', // Q2: viền trắng của đường mặt cắt A–B
+  'mat-cat-duong', // Q2: đường mặt cắt A–B (trên nhãn đồng mức để luôn thấy)
   'ghi-nguon-fabdem',
 ] as const;
 

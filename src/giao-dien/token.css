@@ -124,6 +124,33 @@
   --la-ban-co: 420px;
   --la-ban-ti-le-man: 96vmin;
 
+  /* Q2 (02/12/2026): mặt cắt + độ dốc / hướng sườn */
+  /* Đường mặt cắt A–B trên bản đồ: hồng đậm, viền trắng – khác hẳn màu nước (xanh), đồng mức (nâu), đường (cam/vàng). */
+  --ban-do-mat-cat: #c2185b;
+  --ban-do-mat-cat-vien: #ffffff;
+  --ban-do-net-mat-cat: 3px;
+  --ban-do-net-mat-cat-vien: 6px;
+  /* Dấu A, B, con trỏ mặt cắt khi bị sườn núi che ở 3D (MapLibre mặc định 0,2 – gần như mất). */
+  --ban-do-do-mo-dau-khuat: 0.85;
+  /* Lớp tô màu địa thế: độ trong của cả lớp (vẫn thấy bóng núi, đường, nước bên dưới). */
+  --ban-do-do-mo-dia-the: 0.75;
+  /* Độ dốc: 6 bậc một tông cam đậm dần, bước độ sáng ~0,1 OKLab giữa hai bậc kề (vòng 2: tăng từ ~0,07; đã kiểm mù màu: ordinal PASS). Bậc: 5–10, 10–15, 15–20, 20–30, 30–40, ≥ 40°. */
+  --ban-do-do-doc-1: #f3a060;
+  --ban-do-do-doc-2: #df7430;
+  --ban-do-do-doc-3: #c4501a;
+  --ban-do-do-doc-4: #9a3610;
+  --ban-do-do-doc-5: #6c230a;
+  --ban-do-do-doc-6: #401404;
+  /* Hướng sườn: 8 màu phân loại xếp theo vòng (cặp hướng kề nhau đều phân biệt được, kể cả với người mù màu). */
+  --ban-do-huong-b: #257de0;
+  --ban-do-huong-db: #f47230;
+  --ban-do-huong-d: #00b894;
+  --ban-do-huong-dn: #f2a600;
+  --ban-do-huong-n: #ee7fac;
+  --ban-do-huong-tn: #008a17;
+  --ban-do-huong-t: #6a4ce2;
+  --ban-do-huong-tb: #ec4647;
+
   /* Chữ */
   --phong-chu: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --dong-chu: 1.4;
@@ -177,6 +204,22 @@
   --cao-cot-phai: 240px;
   /* Điểm ngắt màn nhỏ cho JS (matchMedia). CSS không dùng được biến trong @media nên giao-dien.css vẫn ghi số này (giữ khớp). */
   --diem-ngat-man-nho: (max-width: 40em), (max-height: 31.25em);
+
+  /* Q2: bảng mặt cắt + chú giải địa thế */
+  --mau-mat-cat: #c2185b; /* đường biểu đồ = màu đường mặt cắt trên bản đồ */
+  --mau-mat-cat-vung: rgba(194, 24, 91, 0.16);
+  --mau-mat-cat-thieu: rgba(87, 96, 106, 0.22); /* đoạn không có dữ liệu */
+  --cao-bieu-do-mat-cat: 150px;
+  --net-bieu-do: 2px;
+  --net-luoi-bieu-do: 1px; /* lưới, vạch chia, vạch con trỏ */
+  --dai-vach-bieu-do: 4px; /* vạch chia trục khoảng cách */
+  --net-vien-diem-bieu-do: 2px; /* viền chấm cao/thấp/con trỏ */
+  --vach-dut-con-tro: 3px; /* vạch đứt con trỏ biểu đồ */
+  --co-diem-bieu-do: 4px; /* bán kính chấm cao nhất/thấp nhất/con trỏ */
+  --co-dau-mat-cat: 24px; /* dấu A, B trên bản đồ */
+  --co-dau-con-tro: 14px; /* dấu điểm đang rê trên biểu đồ */
+  --co-o-mau: 14px; /* ô màu trong chú giải */
+  --cao-mo-cuon: 28px; /* khu trên còn nội dung khuất: dải mờ dần ở mép dưới */
 }
 
 :root[data-giao-dien='toi'] {
@@ -194,4 +237,7 @@
   --mau-chi-bac: #ff6f61;
   --mau-bong: rgba(0, 0, 0, 0.55);
   --bo-loc-bieu-tuong: invert(0.92);
+  --mau-mat-cat: #f06292;
+  --mau-mat-cat-vung: rgba(240, 98, 146, 0.2);
+  --mau-mat-cat-thieu: rgba(167, 173, 181, 0.22);
 }

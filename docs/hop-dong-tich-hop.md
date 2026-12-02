@@ -361,3 +361,69 @@ trong JS; CSS vẫn phải ghi số trong `@media`, giữ khớp).
 - Kiểm: `npm test` (`src/la-ban/*.test.ts`), `node scripts/kiem-la-ban.mjs` (cần build; chụp `docs/anh/la-ban-*.png`),
   `node scripts/kiem-la-ban-tranh-che.mjs` (375×700, 375×812, 812×375: đặt, ô cao độ, mở chi tiết, thông báo, đổi lớp, thả tâm, xoay),
   `scripts/kiem-bo-cuc.mjs` (đã gồm `#khe-la-ban`, la bàn bật, thẻ mở chi tiết).
+
+## 12. Mặt cắt + độ dốc / hướng sườn (Q2, 02/12/2026)
+
+Ví dụ đời thường: mặt cắt là "nhát dao" cắt ngang quả núi để nhìn dáng; độ dốc/hướng sườn là "tô màu" từng ô đất theo độ nghiêng
+và hướng nhìn ra.
+
+**Phần chung đã thêm (báo GM):**
+
+| Chỗ | Thêm |
+|---|---|
+| `TrangThai` | `diaThe: 'tat' \| 'do-doc' \| 'huong-suon'` (mặc định `'tat'`, **được nhớ** – đã thêm vào `TRUONG_NHO`); `congCuCham: 'cao-do' \| 'mat-cat'` (mặc định `'cao-do'`, không nhớ) |
+| `ID_NGUON` | `diaThe: 'dia-the'` (raster), `matCat: 'mat-cat'` (GeoJSON) |
+| `THU_TU_LOP` | `dia-the` ngay trên `do-bong` (dưới đường, đồng mức, nước); `mat-cat-vien`, `mat-cat-duong` ngay dưới `ghi-nguon-fabdem` |
+| `index.html` | khe `#khe-mat-cat`, `#khe-chu-giai` trong `#khu-tren`, sau `#khe-cao-do` (khe chỉ chứa phần tử đang ẩn thì tự ẩn) |
+| `ban-do/tao-ban-do.ts` | `lopNgayTren` được `export` để mảng khác chèn lớp đúng thứ tự (dùng thay cho bản chép) |
+| `tim-kiem/cao-do-diem.ts` | 1 dòng: chạm bản đồ chỉ đo cao độ khi `congCuCham === 'cao-do'` (rê chuột vẫn hiện cao độ tại con trỏ) |
+| `giao-dien/token.css` | `--ban-do-mat-cat(-vien)`, `--ban-do-net-mat-cat(-vien)`, `--ban-do-do-mo-dia-the`, `--ban-do-do-doc-1..6`, `--ban-do-huong-{b,db,d,dn,n,tn,t,tb}`, `--mau-mat-cat(-vung,-thieu)` (có bản tối), `--cao-bieu-do-mat-cat`, `--net-bieu-do`, `--co-diem-bieu-do`, `--co-dau-mat-cat`, `--co-dau-con-tro`, `--co-o-mau` |
+| `vite.config.ts` | `worker.rolldownOptions.output.entryFileNames` → `assets/[name]-[hash].mjs`: worker phải đuôi `.mjs`, nếu không service worker PWA bỏ cài (coi `assets/*.js` là tệp trang chính phải trỏ tới) |
+| `main.ts` | 3 dòng gọi `khoiTaoMatCat`, `khoiTaoDiaThe`, `giuKhuTrenTrenKhuDuoi` (sau `khoiTaoTimKiem`) |
+
+**Chạm bản đồ dùng chung (`congCuCham`):** công cụ nào cần nhận cú chạm bản đồ (ví dụ Q1 đặt la bàn) thì thêm giá trị mới vào
+`CongCuCham`, đặt trạng thái khi bật công cụ và trong `map.on('click')` của mình kiểm `layTrangThai().congCuCham`. Một lúc chỉ một công cụ nhận chạm.
+
+**Mặt cắt – dữ liệu (`src/mat-cat/tinh-mat-cat.ts`, hàm thuần, có test):**
+
+```ts
+const mc: MatCat = await layMauMatCat(a, b, layO, maxzoom, kichThuocO);
+// a, b: [lng, lat]; layO: (z, x, y) => Promise<OCaoDo> (cùng kiểu với taoBoDocCaoDo)
+// mc.diem: { d /* m từ A */, lng, lat, caoDo /* m | null = không có dữ liệu */ }[]
+// mc.tongKhoangCach, mc.buoc (m), mc.z, mc.soDiemThieu, mc.loiTai
+thongKe(mc)  // { caoNhat, thapNhat, chenhCao, chenhAB } | null
+doanThieu(mc) // [từ, đến][] (m) các đoạn không có dữ liệu
+```
+
+- Điểm mẫu cách đều trên **đường tròn lớn** A–B (vòng 2; qua kinh tuyến 180° đi đường ngắn), đường vẽ trên bản đồ là chính các điểm này; bước = 1 điểm ảnh DEM tại vĩ độ giữa đoạn
+  (~18 m ở Việt Nam), tối đa `SO_DIEM_TOI_DA` = 1000 điểm (đoạn dài thì giãn bước). Đọc bằng đúng `taoBoDocCaoDo` (số khớp ô cao độ khi
+  chạm, **không nhân phóng đại**), mỗi ô xin một lần.
+- **Cho bản xuất (Q3, C5 – giấy phép):** app dùng `nguonDem.getDemTile` (có FABDEM ở Việt Nam). Bản xuất cần Copernicus thì gọi lại
+  `layMauMatCat` với `layO` chỉ đọc Mapterhorn (tự tải + giải mã terrarium); hàm không phụ thuộc nguồn.
+- Mặt cắt đang hiện: `layMatCatHienTai()` (`src/mat-cat/mat-cat.ts`) → `MatCat | null`.
+- Vẽ lại thành ảnh: `await veAnhMatCat(mc, rong, cao, tiLe)` (mặc định `ANH_MAT_CAT_MAC_DINH` = 800 × 300, ×2) → `Blob` PNG (màu/chữ đọc từ token lúc gọi, nền
+  `--mau-be-mat`). Chuỗi SVG thuần: `taoSvgMatCat(mc, rong, cao, mau, coChu, phongChu)` (`src/mat-cat/bieu-do.ts`).
+
+**Mặt cắt – giao diện:** nút "Mặt cắt" trong `#nhom-cong-cu` (màn nhỏ nằm trong "Công cụ ▾") bật `congCuCham = 'mat-cat'` → chạm A,
+chạm B → bảng trong `#khe-mat-cat`: dài, cao nhất, thấp nhất, chênh cao (cao nhất − thấp nhất), A → B; biểu đồ SVG (dải xám = không có dữ liệu,
+ghi hệ số phóng trục đứng). Rê chuột / chạm-kéo ngón tay / phím mũi tên trên biểu đồ → dấu chạy trên bản đồ (Marker, đúng ở 2D và 3D).
+Dấu A/B kéo được để chỉnh. Chạm tiếp sau khi có B = mặt cắt mới. Đóng (×) hoặc bấm lại nút = bỏ đường, dấu, trả chạm cho đo cao độ.
+
+**Độ dốc / hướng sườn (`src/do-doc/`):** công tắc "Độ dốc", "Hướng sườn" (loại trừ nhau) trong bảng "Lớp ▾"; chú giải trong
+`#khe-chu-giai`. Ô màu tạo qua giao thức `tly-dia-the://<do-doc|huong-suon>/{z}/{x}/{y}`: lấy ô từ `nguonDem.getDemTile` (cùng bộ đệm,
+không tải thêm), tính trong web worker (`worker-dia-the.ts`, ~20 ms/ô trên máy chủ; huỷ theo id: `{ huy: id }`, hàng đợi `hang-doi.ts`), trả `ImageBitmap`. Horn 3×3, mét/điểm ảnh theo
+vĩ độ **từng hàng**, viền ô lấy từ 8 ô kề (`themVien`, vòng 2); hàng đợi LIFO, ô bị huỷ không tính. Độ dốc 6 bậc nửa khoảng [5,10) [10,15) [15,20) [20,30)
+[30,40) ≥ 40°, dưới 5° không tô; hướng sườn 8 hướng (hướng xuống dốc, Bắc = [337,5°; 22,5°)), chỉ tô chỗ dốc ≥ 5°. Nhìn xa
+(zoom < 11) chú giải nhắc "dốc hiện thoải hơn thực tế".
+
+**Vùng trống của bản đồ (`src/giao-dien/vung-trong.ts`, vòng 2):** `layVatCan()` → hình chữ nhật mọi lớp phủ đang hiện (thẻ khu trên
+đo từng thẻ con, bỏ phần đã cuộn khuất; nút MapLibre bốn góc; mã commit). `timDichChuyen(mucUuTien, vatCan, khung, le)` (thuần, chép
+nguyên của Q1) → dịch ngắn nhất ra vùng trống. `giuDiemTrongVungTrong(map, diem, { banKinh, thuNho?, thoiGian? })` dịch (và nếu cho phép
+thì thu nhỏ) bản đồ để mọi điểm lộ ra; dịch xong đo lại (3D nghiêng: dịch theo điểm ảnh lệch); hết cách thì gọi `khiKhongVua` (mặt cắt: tự thu gọn bảng). Mặt cắt giữ A, B, con trỏ CÙNG LÚC; gọi khi có kết quả, khi lớp phủ đổi cỡ, sau xoay/nghiêng/đổi cỡ màn, khi dời con trỏ. La bàn (Q1) nên dùng chung.
+
+**Khu trên không lấn khu dưới (`src/mat-cat/giu-khu-tren.ts`):** ở mọi cỡ màn, chiều cao tối đa của `#khu-tren` = đỉnh khối góc dưới
+(ghi nguồn, ghi chú, thước, mã commit) nằm cùng cột − `--khoang-2`; dài hơn thì khu trên tự cuộn. Màn nhỏ vẫn giữ trần cũ của P2 nếu thấp hơn.
+
+**Kiểm:** `npm test` (`tinh-mat-cat.test.ts`, `bieu-do.test.ts`, `tinh-do-doc.test.ts`); `node scripts/kiem-mat-cat.mjs` (cần build:
+mặt cắt Fansipan 2D/3D, rê biểu đồ, P4 không nhận chạm, độ dốc/hướng sườn Đà Lạt, 375 px, chụp `docs/anh/q2-*.png`);
+`scripts/kiem-bo-cuc.mjs` đã thêm bảng mặt cắt có kết quả + chú giải độ dốc vào ma trận.
