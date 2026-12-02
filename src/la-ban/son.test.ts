@@ -78,7 +78,7 @@ test('0° và 360°, góc âm, góc nhiều vòng', () => {
     assert.equal(sonTaiGoc(-367.5, v), sonTaiGoc(352.5, v));
     assert.equal(sonTaiGoc(-15, v), sonTaiGoc(345, v));
   }
-  assert.equal(chuanHoaGoc(-1e-20), 0);
+  assert.equal(chuanHoaGoc(-1e-20), 360 - 2 ** -44); // sát dưới 360, không nhảy về 0
   assert.equal(chuanHoaGoc(-90), 270);
   assert.equal(chuanHoaGoc(725), 5);
   assert.ok(Number.isNaN(chuanHoaGoc(NaN)));
@@ -108,4 +108,37 @@ test('sơn tọa = hướng + 180°, cả 3 vòng', () => {
       assert.equal(sonHuongToa(g)!.toa[v], DANH_SACH_SON[(i + 12) % 24]);
     }
   assert.equal(sonHuongToa(NaN), null);
+});
+
+/** Số thực liền trước x (x − 1 ulp). */
+function lienTruoc(x: number): number {
+  if (x === 0) return -Number.MIN_VALUE;
+  const f = new Float64Array([x]);
+  const n = new BigInt64Array(f.buffer);
+  n[0] += x > 0 ? -1n : 1n;
+  return f[0];
+}
+
+for (const v of CAC_VONG)
+  test(`vòng ${v}: ranh giới chính xác tới 1 ulp (ngay trước ranh = sơn trước, đúng ranh = sơn sau)`, () => {
+    for (let i = 0; i < 24; i++) {
+      const ranh = chuanHoaGoc(DAU_TY[v] + i * 15);
+      const sau = DANH_SACH_SON[(1 + i) % 24], truoc = DANH_SACH_SON[i % 24];
+      assert.equal(sonTaiGoc(ranh, v), sau, `${v} ${ranh}`);
+      assert.equal(sonTaiGoc(lienTruoc(ranh), v), truoc, `${v} ${lienTruoc(ranh)} phải là ${truoc}`);
+      if (ranh === 0) assert.equal(sonTaiGoc(lienTruoc(360), v), truoc);
+    }
+  });
+
+test('các ca GM nêu (vòng 1)', () => {
+  assert.equal(sonTaiGoc(337.49999999999994, 'dia'), 'Hợi');
+  assert.equal(sonTaiGoc(7.499999999999999, 'dia'), 'Tý');
+  assert.equal(sonTaiGoc(-1e-15, 'thien'), 'Nhâm');
+  assert.equal(sonTaiGoc(-Number.MIN_VALUE, 'thien'), 'Nhâm');
+  assert.equal(sonTaiGoc(-1e-15, 'nhan'), 'Tý');
+  assert.equal(chuanHoaGoc(-1e-15), 360 - 2 ** -44);
+  assert.ok(chuanHoaGoc(-1e-15) < 360);
+  assert.equal(chuanHoaGoc(-0), 0);
+  assert.ok(Object.is(chuanHoaGoc(-0), 0));
+  assert.equal(chuanHoaGoc(-360), 0);
 });

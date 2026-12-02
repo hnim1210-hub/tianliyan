@@ -1,6 +1,7 @@
 // Kiểm la bàn 24 sơn (Q1, GOAL C1/C1b) trên app thật: đặt bằng nút và chạm giữ, kéo tâm, kéo tia (chuột + cảm ứng),
 // góc đọc không đổi khi xoay/nghiêng bản đồ, kéo tia tới cùng một điểm mặt đất khi bản đồ xoay/nghiêng cho cùng số đọc,
-// bắc từ/bắc thật, bật/tắt vòng, nút ≥ 44 px. Chụp ảnh vào docs/anh/ (la-ban-2d, la-ban-3d, la-ban-375).
+// bắc từ/bắc thật, bật/tắt vòng, nút và vùng kéo (tâm, tay nắm) ≥ 44 px kể cả 3D nghiêng 60°, chạm giữ chỉ chặn đúng click của nó,
+// thẻ không che la bàn ở 375 px, chữ không lộn ngược khi bản đồ xoay, gợi ý giảm nghiêng ≥ 75°. Chụp ảnh vào docs/anh/ (la-ban-2d, la-ban-3d, la-ban-375).
 // Chạy: npm run build && node scripts/kiem-la-ban.mjs
 import { GOC, batMayChu, choBanDoXong, moTrinhDuyet } from './chung.mjs';
 
@@ -22,6 +23,32 @@ const tamPhanTu = (s) => p.evaluate((s) => {
   const r = document.querySelector(s).getBoundingClientRect();
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
 }, s);
+/** Vùng kéo (tâm, tay nắm) trên màn hình phải ≥ 44 × 44 px. */
+async function kiemVungKeo(trang, nhan) {
+  const kt = await trang.evaluate(() => ['.lb-tam-vung', '.lb-tay-nam'].map((s) => {
+    const r = document.querySelector(s).getBoundingClientRect();
+    return [s, Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10];
+  }));
+  for (const [s, w, h] of kt) kiem(w >= 44 && h >= 44, `${nhan}: vùng kéo ${s} ${w} × ${h} px ≥ 44`);
+}
+/** Chữ trên mặt la bàn đọc xuôi theo màn hình (không lộn ngược) ở góc xoay bản đồ hiện tại. */
+async function kiemChuXuoi(trang, nhan) {
+  const nguoc = await trang.evaluate(() => {
+    const t = window.__tianliyan, mat = document.querySelector('.lb-mat').getAttribute('transform');
+    const xoayMat = Number(/rotate\(([-\d.e]+)/.exec(mat)?.[1] ?? 0);
+    return [...document.querySelectorAll('.lb-chu')].filter((c) => {
+      const xoay = Number(/rotate\(([-\d.]+)/.exec(c.getAttribute('transform'))[1]);
+      const manHinh = ((((xoay + xoayMat - t.map.getBearing()) % 360) + 540) % 360) - 180; // (−180, 180]
+      return Math.abs(manHinh) > 90;
+    }).length;
+  });
+  kiem(nguoc === 0, `${nhan}: chữ lộn ngược = ${nguoc}`);
+}
+/** Chữ ô cao độ đang HIỆN (ô đóng thì rỗng, dù chữ cũ vẫn nằm trong DOM). */
+const oCaoDo = (trang) => trang.evaluate(() => {
+  const o = [...document.querySelectorAll('#khe-cao-do > *')].find((e) => e.offsetParent && !e.hidden);
+  return o?.textContent ?? '';
+});
 async function keo(tu, toi) {
   await p.mouse.move(tu.x, tu.y);
   await p.mouse.down();
@@ -35,6 +62,8 @@ let t = await lb();
 kiem(t.bat && Math.abs(t.tam.lng - 105.8542) < 1e-6, 'nút "La bàn" đặt la bàn ở giữa bản đồ');
 kiem(await p.isVisible('.lb-dau .lb-svg'), 'mặt la bàn hiện trên bản đồ (2D)');
 kiem((await p.getAttribute('[data-id=la-ban]', 'aria-pressed')) === 'true', 'nút "La bàn" ở trạng thái bật');
+await kiemVungKeo(p, '1280 px, 2D');
+await kiemChuXuoi(p, '1280 px, bản đồ không xoay');
 
 // 2. Kéo tay nắm tới một điểm → góc = phương vị tới điểm mặt đất đó.
 const tamMH = await p.evaluate(() => window.__tianliyan.map.project(window.__tianliyan.laBan.layLaBan().tam));
@@ -51,11 +80,20 @@ await p.evaluate(() => window.__tianliyan.datTrangThai({ cheDo: '3d' }));
 await p.waitForTimeout(500);
 await p.evaluate(() => window.__tianliyan.map.jumpTo({ bearing: 70, pitch: 60 }));
 await p.waitForTimeout(800);
+await kiemVungKeo(p, '1280 px, 3D nghiêng 60°');
+await kiemChuXuoi(p, 'bản đồ xoay 70°');
+kiem(await p.isHidden('[data-id=la-ban-goi-y-nghieng]'), 'nghiêng 60°: chưa hiện gợi ý giảm nghiêng');
+await p.evaluate(() => window.__tianliyan.map.jumpTo({ pitch: 80 }));
+await p.waitForTimeout(300);
+kiem(await p.isVisible('[data-id=la-ban-goi-y-nghieng]'), 'nghiêng 80°: hiện gợi ý giảm nghiêng');
+await p.evaluate(() => window.__tianliyan.map.jumpTo({ pitch: 60 }));
+await p.waitForTimeout(300);
 t = await lb();
 kiem(t.kq.goc === docDau && (await p.textContent('.lb-goc')) === chuDau, `xoay 70° + nghiêng 60°: số đọc giữ nguyên (${chuDau})`);
 await p.evaluate(() => window.__tianliyan.map.jumpTo({ bearing: -130, pitch: 30 }));
 await p.waitForTimeout(500);
 kiem((await lb()).kq.goc === docDau, 'xoay −130° + nghiêng 30°: số đọc giữ nguyên');
+await kiemChuXuoi(p, 'bản đồ xoay −130°');
 // Hình tia trên màn hình chỉ đúng hướng điểm G (tay nắm nằm trên đường từ tâm tới G).
 const lech = await p.evaluate((G) => {
   const m = window.__tianliyan.map, c = m.project(window.__tianliyan.laBan.layLaBan().tam), g = m.project(G);
@@ -91,7 +129,7 @@ kiem(await p.evaluate(() => getComputedStyle(document.querySelector('.lb-vong-nh
 
 // 7. Kéo tâm (3D nghiêng).
 const tamCu = (await lb()).tam;
-const tamMoi = await tamPhanTu('.lb-tam');
+const tamMoi = await tamPhanTu('.lb-tam-vung');
 await keo(tamMoi, { x: tamMoi.x - 150, y: tamMoi.y + 40 });
 t = await lb();
 kiem(Math.hypot(t.tam.lng - tamCu.lng, t.tam.lat - tamCu.lat) > 1e-4, 'kéo tâm dời la bàn (3D nghiêng)');
@@ -109,10 +147,19 @@ await p.mouse.up();
 t = await lb();
 const ll = await p.evaluate(() => window.__tianliyan.map.unproject([900, 600]));
 kiem(Math.hypot(t.tam.lng - ll.lng, t.tam.lat - ll.lat) < 1e-5, 'chạm giữ (chuột) đặt la bàn tại chỗ giữ');
-kiem(!(await p.textContent('#khe-cao-do')).includes('đã chọn'), 'chạm giữ không chọn điểm đo cao độ');
+kiem(!(await oCaoDo(p)).includes('đã chọn'), 'chạm giữ không chọn điểm đo cao độ');
 await p.mouse.click(700, 500);
 await p.waitForTimeout(300);
-kiem((await p.textContent('#khe-cao-do')).includes('đã chọn'), 'nhấp thường sau đó vẫn chọn điểm đo cao độ như cũ');
+kiem((await oCaoDo(p)).includes('đã chọn'), 'nhấp thường ngay sau đó (< 1 s) vẫn chọn điểm đo cao độ');
+// Giữ rất lâu (2,5 s) rồi nhả: click khi nhả vẫn bị chặn.
+await p.click('#khe-cao-do .tk-dong'); // đóng ô cao độ
+kiem(!(await oCaoDo(p)).includes('đã chọn'), 'đóng ô cao độ trước khi thử giữ lâu');
+await p.mouse.move(500, 650);
+await p.mouse.down();
+await p.waitForTimeout(2500);
+await p.mouse.up();
+await p.waitForTimeout(200);
+{ const kc = await oCaoDo(p); kiem(!kc.includes('đã chọn'), `giữ 2,5 s rồi nhả: không chọn điểm đo cao độ (ô cao độ: "${kc.slice(0, 60)}")`); }
 
 // 9. Nút trong thẻ ≥ 44 px.
 const nho = await p.evaluate(() => [...document.querySelectorAll('.lb-the .nut, [data-id=la-ban]')]
@@ -150,13 +197,30 @@ await q.goto(GOC + '#15/11.9404/108.4583/0/0');
 await q.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 60000 });
 const cdp = await ctx.newCDPSession(q);
 const cham = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y]) => ({ x, y })) });
+const ll2 = await q.evaluate(() => window.__tianliyan.map.unproject([190, 450])); // trước khi bản đồ tự dịch
 await cham('touchStart', [[190, 450]]);
 await q.waitForTimeout(900);
 await cham('touchEnd', []);
-const ll2 = await q.evaluate(() => window.__tianliyan.map.unproject([190, 450]));
 let t2 = await q.evaluate(() => window.__tianliyan.laBan.layLaBan());
 kiem(t2.bat && Math.hypot(t2.tam.lng - ll2.lng, t2.tam.lat - ll2.lat) < 1e-5, 'chạm giữ (cảm ứng) đặt la bàn tại chỗ chạm');
 kiem((await q.getAttribute('.lb-the', 'data-gon')) !== null, 'màn nhỏ: thẻ đọc số mở dạng gọn');
+// Chạm giữ trên cảm ứng không sinh click: chạm thật ngay sau đó (< 1 s) phải chọn được điểm đo cao độ.
+await cham('touchStart', [[30, 560]]);
+await cham('touchEnd', []);
+await q.waitForTimeout(400);
+kiem((await oCaoDo(q)).includes('đã chọn'), 'cảm ứng: chạm thường ngay sau chạm giữ vẫn chọn điểm đo cao độ');
+await q.click('#khe-cao-do .tk-dong');
+// Thẻ không che la bàn (bản đồ tự dịch).
+await q.waitForTimeout(600);
+const che = await q.evaluate(() => {
+  const d = document.querySelector('.lb-dau').getBoundingClientRect();
+  return [...document.querySelectorAll('#khu-tren > *')].filter((e) => e.offsetParent && !e.hidden).some((e) => {
+    const r = e.getBoundingClientRect();
+    return !(r.right <= d.left || r.left >= d.right || r.bottom <= d.top || r.top >= d.bottom);
+  });
+});
+kiem(!che, '375 px: thẻ / khu trên không che la bàn (bản đồ tự dịch)');
+await kiemVungKeo(q, '375 px, 2D');
 kiem(/Địa .+ · Nhân .+ · Thiên .+ — Tọa/.test(await q.textContent('.lb-tom-tat')), 'dạng gọn vẫn hiện sơn đủ 3 vòng + tọa');
 const h = await q.evaluate(() => { const r = document.querySelector('.lb-tay-nam').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
 const c = await q.evaluate(() => window.__tianliyan.map.project(window.__tianliyan.laBan.layLaBan().tam));
@@ -171,7 +235,6 @@ kiem(gan(t2.gocBacThat, mong2, 0.5), `kéo tia (cảm ứng): ${t2.gocBacThat.to
 const tamBdSau = await q.evaluate(() => window.__tianliyan.map.getCenter().toArray());
 kiem(tamBdSau[0] === tamBdTruoc[0] && tamBdSau[1] === tamBdTruoc[1], 'kéo tia không kéo theo bản đồ');
 await q.evaluate(() => window.__tianliyan.laBan.datLaBan({ gocBacThat: 130 }));
-await q.evaluate(() => window.__tianliyan.map.jumpTo({ center: window.__tianliyan.laBan.layLaBan().tam }));
 await choBanDoXong(q).catch(() => {});
 await q.screenshot({ path: 'docs/anh/la-ban-375.png' });
 const tran = await q.evaluate(() => document.documentElement.scrollWidth > innerWidth);

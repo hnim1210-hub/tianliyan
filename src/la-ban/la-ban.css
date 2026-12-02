@@ -34,11 +34,20 @@
   fill: var(--ban-do-la-ban-toa);
 }
 .lb-chu {
-  fill: var(--ban-do-la-ban-chu);
-  font-size: var(--la-ban-co-chu);
+  fill: var(--ban-do-la-ban-chu-phu);
+  font-size: var(--la-ban-co-chu-phu);
   font-weight: var(--dam-chu-nut);
   text-anchor: middle;
   dominant-baseline: central;
+}
+/* Vòng chính (Địa bàn): chữ to và đậm hơn, viền đậm. */
+.lb-vong-dia .lb-chu {
+  fill: var(--ban-do-la-ban-chu);
+  font-size: var(--la-ban-co-chu);
+  font-weight: var(--dam-chu-dam);
+}
+.lb-vong-dia .lb-vien {
+  stroke-width: var(--la-ban-net-vien-dia);
 }
 .lb-quat.huong + .lb-chu {
   fill: var(--ban-do-la-ban-huong-chu);
@@ -51,7 +60,7 @@
   stroke: var(--ban-do-la-ban-vach);
   stroke-width: var(--la-ban-net-tia);
 }
-.lb-vien:last-child {
+.lb-long {
   fill: var(--ban-do-la-ban-long);
 }
 .lb-chu-thap {
@@ -71,7 +80,7 @@
 .lb-tia-toa {
   stroke: var(--ban-do-la-ban-toa);
   stroke-width: var(--la-ban-net-tia);
-  stroke-dasharray: 6 5;
+  stroke-dasharray: var(--la-ban-net-dut);
 }
 .lb-tay-nam-hinh {
   fill: var(--ban-do-la-ban-huong);
@@ -79,6 +88,7 @@
   stroke-width: var(--la-ban-net-tam);
 }
 .lb-tam {
+  pointer-events: none;
   fill: var(--ban-do-la-ban-tam);
   stroke: var(--ban-do-la-ban-vach);
   stroke-width: var(--la-ban-net-tam);
@@ -88,21 +98,21 @@
   pointer-events: none;
 }
 /* Vùng nhận chạm (vô hình nhưng vẫn bắt chạm). */
-.lb-tam,
+.lb-tam-vung,
 .lb-tay-nam,
 .lb-tia-cham {
   pointer-events: auto;
   touch-action: none;
   cursor: grab;
 }
-.lb-tay-nam {
+.lb-tay-nam,
+.lb-tam-vung {
   fill: transparent;
 }
 .lb-tia-cham {
-  stroke: transparent;
-  stroke-width: var(--la-ban-net-cham);
+  stroke: transparent; /* độ rộng đặt bằng JS theo cỡ màn + góc nghiêng (vùng chạm ≥ 44 px) */
 }
-.lb-dau.dang-keo .lb-tam,
+.lb-dau.dang-keo .lb-tam-vung,
 .lb-dau.dang-keo .lb-tay-nam,
 .lb-dau.dang-keo .lb-tia-cham {
   cursor: grabbing;
@@ -179,9 +189,20 @@
   gap: var(--khoang-2);
 }
 
-/* Màn nhỏ: một bảng một lúc (như thanh công cụ) – ghi nguồn mở thì tạm ẩn thẻ la bàn, khỏi đè lên nhau. */
-@media (max-width: 40em), (max-height: 31.25em) {
-  body:has(.maplibregl-ctrl-attrib.maplibregl-compact-show) #khe-la-ban {
-    display: none;
-  }
+/* Màn nhỏ: một bảng một lúc (như thanh công cụ) – ghi nguồn mở thì tạm ẩn thẻ la bàn (JS đặt data-an-tam). */
+.lb-the[data-an-tam] {
+  display: none;
+}
+/* Nút bật/tắt vòng hai dòng: tên vòng + vị trí trên mặt la bàn. */
+.lb-nut-vong {
+  flex-direction: column;
+  gap: 0;
+  line-height: var(--dong-chu-gon);
+}
+.lb-vi-tri-vong {
+  font-size: var(--co-chu-rat-nho);
+  font-weight: normal;
+}
+.lb-cum {
+  white-space: nowrap;
 }

@@ -31,20 +31,35 @@ export const DO_RONG_SON = 15;
 /** Góc bắt đầu của Nhâm (sơn số 0) trên Địa bàn. */
 const DAU_NHAM = 337.5;
 
-/** Đưa góc bất kỳ (âm, ≥ 360, nhiều vòng) về [0, 360). Không phải số → NaN. */
+/** Số thực lớn nhất nhỏ hơn 360 (360 − 2⁻⁴⁴). */
+const SAT_DUOI_360 = 360 - 2 ** -44;
+
+/**
+ * Đưa góc bất kỳ (âm, ≥ 360, nhiều vòng) về [0, 360). Không phải số → NaN.
+ * Góc âm rất nhỏ (−1e-15) cộng 360 sẽ làm tròn thành đúng 360: trả số lớn nhất dưới 360 thay vì nhảy về 0,
+ * để góc "ngay trước 0°" vẫn thuộc sơn trước ranh 0° (ví dụ Thiên bàn: Nhâm, không phải Tý).
+ */
 export function chuanHoaGoc(goc: number): number {
   if (!Number.isFinite(goc)) return NaN;
-  const g = ((goc % 360) + 360) % 360;
-  return g >= 360 ? 0 : g; // (−1e-20 % 360) + 360 làm tròn thành đúng 360
+  const du = goc % 360; // chính xác tuyệt đối, cùng dấu với goc
+  if (du >= 0) return du + 0; // + 0 đổi −0 thành 0
+  const g = du + 360;
+  return g >= 360 ? SAT_DUOI_360 : g;
 }
 
-/** Số thứ tự sơn (0 = Nhâm … 23 = Hợi) tại góc trên một vòng. */
+/**
+ * Số thứ tự sơn (0 = Nhâm … 23 = Hợi) tại góc trên một vòng.
+ * So TRỰC TIẾP góc với các ranh giới (đều là bội của 0,5° nên biểu diễn chính xác), không trừ rồi chia:
+ * phép trừ/chia số thực có thể làm tròn góc sát ranh sang sơn bên kia (sai ở mức 1 ulp).
+ */
 export function soSon(goc: number, vong: Vong): number {
   const g = chuanHoaGoc(goc);
   if (Number.isNaN(g)) return NaN;
-  // Trừ ra số đo tính từ đầu Nhâm của vòng này; mọi giá trị trung gian là bội 0,5 nên ranh giới tính đúng tuyệt đối.
-  const tuNham = chuanHoaGoc(g - DAU_NHAM - LECH_VONG[vong]);
-  return Math.min(23, Math.floor(tuNham / DO_RONG_SON));
+  for (let i = 0; i < 24; i++) {
+    const [a, b] = khoangSon(i, vong);
+    if (a < b ? a <= g && g < b : g >= a || g < b) return i; // sơn vắt qua 0° (a > b): [a, 360) ∪ [0, b)
+  }
+  return NaN; // không xảy ra: 24 nửa khoảng phủ kín [0, 360)
 }
 
 /** Tên sơn tại góc trên một vòng (undefined khi góc không phải số). */
@@ -54,8 +69,10 @@ export function sonTaiGoc(goc: number, vong: Vong): TenSon | undefined {
 
 /** Khoảng [bắt đầu, kết thúc) của sơn thứ i trên một vòng, đã chuẩn hoá về [0, 360). */
 export function khoangSon(i: number, vong: Vong): [number, number] {
-  const dau = chuanHoaGoc(DAU_NHAM + LECH_VONG[vong] + i * DO_RONG_SON);
-  return [dau, chuanHoaGoc(dau + DO_RONG_SON)];
+  // Mọi số ở đây là bội của 0,5 → cộng/trừ chính xác tuyệt đối.
+  const quanh = (x: number) => (x >= 360 ? x - 360 : x < 0 ? x + 360 : x);
+  const dau = quanh(quanh(DAU_NHAM + LECH_VONG[vong]) + i * DO_RONG_SON);
+  return [dau, quanh(dau + DO_RONG_SON)];
 }
 
 /** Góc tọa (đối diện 180°) của một hướng. */

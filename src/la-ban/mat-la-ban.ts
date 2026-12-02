@@ -5,7 +5,8 @@ import { CAC_VONG, DANH_SACH_SON, khoangSon, type Vong } from './son.ts';
 
 /** Bán kính (đơn vị SVG) trong/ngoài của mỗi vòng: Địa trong cùng, Nhân giữa, Thiên ngoài cùng (như la bàn Tam Hợp). */
 export const BAN_KINH_VONG: Record<Vong, [number, number]> = { dia: [84, 122], nhan: [122, 160], thien: [160, 198] };
-const R_TAM = 26; // tâm kéo được (≥ 44 px trên màn khi la bàn đủ lớn)
+const R_TAM = 26; // hình tâm
+const R_TAM_TOI_DA = 80; // vùng chạm của tâm không lấn vào vòng Địa (bán kính trong 84)
 const R_TAY_NAM = 226; // tay nắm cuối tia hướng
 const R_TAY_NAM_CHAM = 30; // vùng chạm của tay nắm
 /** Nửa cạnh khung SVG. */
@@ -32,6 +33,14 @@ function quat(r1: number, r2: number, a: number, b: number): string {
   return `M${so(x1)} ${so(y1)}A${r2} ${r2} 0 0 1 ${so(x2)} ${so(y2)}L${so(x3)} ${so(y3)}A${r1} ${r1} 0 0 0 ${so(x4)} ${so(y4)}Z`;
 }
 
+/** Một chữ tên sơn: vị trí và góc giữa sơn trên mặt la bàn (để lật cho khỏi lộn ngược khi bản đồ xoay). */
+interface ChuSon {
+  el: SVGTextElement;
+  x: number;
+  y: number;
+  giua: number;
+}
+
 export interface MatLaBan {
   goc: SVGSVGElement;
   /** Nhóm quay theo loại bắc (bắc từ: mặt xoay theo độ lệch). */
@@ -43,11 +52,37 @@ export interface MatLaBan {
   tayNam: SVGCircleElement;
   duongTiaCham: SVGLineElement;
   tam: SVGCircleElement;
+  /** Vùng chạm vô hình của tâm (bán kính đổi theo cỡ la bàn và góc nghiêng, để luôn ≥ 44 px). */
+  tamVung: SVGCircleElement;
+  chu: ChuSon[];
+}
+
+/**
+ * Xoay chữ dọc theo bán kính sao cho đọc được từ trái sang phải TRÊN MÀN HÌNH.
+ * gocLech = góc mà hướng "lên" của mặt la bàn đang lệch so với hướng lên của màn hình (độ, theo chiều kim đồng hồ).
+ */
+export function latChu(mat: MatLaBan, gocLech: number): void {
+  for (const c of mat.chu) {
+    const manHinh = (((c.giua + gocLech) % 360) + 360) % 360;
+    const xoay = manHinh < 180 ? c.giua - 90 : c.giua + 90;
+    const tf = `rotate(${so(xoay)} ${so(c.x)} ${so(c.y)})`;
+    if (c.el.getAttribute('transform') !== tf) c.el.setAttribute('transform', tf);
+  }
+}
+
+/** Đặt bán kính vùng chạm (đơn vị SVG) cho tâm, tay nắm và độ rộng dải chạm dọc tia. */
+export function datVungCham(mat: MatLaBan, r: number): void {
+  mat.tamVung.setAttribute('r', so(Math.min(Math.max(r, R_TAM), R_TAM_TOI_DA)));
+  mat.tayNam.setAttribute('r', so(Math.max(r, R_TAY_NAM_CHAM)));
+  mat.duongTiaCham.style.strokeWidth = so(2 * r);
 }
 
 export function taoMatLaBan(): MatLaBan {
   const goc = svg('svg', 'lb-svg', { viewBox: `${-NUA_KHUNG} ${-NUA_KHUNG} ${2 * NUA_KHUNG} ${2 * NUA_KHUNG}`, 'aria-hidden': 'true' });
   const mat = svg('g', 'lb-mat');
+  // Lòng la bàn (trong vòng Địa): nền trong suốt nhẹ, vẽ TRƯỚC các vòng để không phủ lên chữ.
+  mat.append(svg('circle', 'lb-long', { r: BAN_KINH_VONG.dia[0] }));
+  const chu: ChuSon[] = [];
   const vong = {} as Record<Vong, SVGGElement>;
   const quatSon = {} as Record<Vong, SVGPathElement[]>;
   for (const v of CAC_VONG) {
@@ -63,16 +98,15 @@ export function taoMatLaBan(): MatLaBan {
       // Chữ xếp dọc theo bán kính, luôn đọc được từ trái sang phải (nửa trái lật 180°).
       const giua = a + 7.5;
       const [x, y] = diem((r1 + r2) / 2, giua);
-      const xoay = ((giua % 360) + 360) % 360 < 180 ? giua - 90 : giua + 90;
-      const t = svg('text', 'lb-chu', { x: so(x), y: so(y), transform: `rotate(${so(xoay)} ${so(x)} ${so(y)})` });
+      const t = svg('text', 'lb-chu', { x: so(x), y: so(y) });
       t.textContent = DANH_SACH_SON[i];
+      chu.push({ el: t, x, y, giua });
       g.append(t);
     }
-    g.append(svg('circle', 'lb-vien', { r: r2 }));
+    g.append(svg('circle', 'lb-vien', { r: r2 }), svg('circle', 'lb-vien', { r: r1 }));
     vong[v] = g;
     mat.append(g);
   }
-  mat.append(svg('circle', 'lb-vien', { r: BAN_KINH_VONG.dia[0] }));
   // Vạch bắc của mặt la bàn: tam giác đỏ ngoài vòng Thiên, kèm chữ "B"; đặt ở giữa Tý của Địa bàn (0°).
   const r = BAN_KINH_VONG.thien[1];
   mat.append(svg('path', 'lb-bac', { d: `M0 ${-r - 26}L-9 ${-r - 2}L9 ${-r - 2}Z` }));
@@ -91,6 +125,9 @@ export function taoMatLaBan(): MatLaBan {
   tia.append(duongTiaCham, svg('circle', 'lb-tay-nam-hinh', { cx: 0, cy: -R_TAY_NAM, r: 12 }), tayNam);
 
   const tam = svg('circle', 'lb-tam', { r: R_TAM });
-  goc.append(mat, tia, tam, svg('circle', 'lb-tam-cham', { r: 4 }));
-  return { goc, mat, vong, quatSon, tia, tayNam, duongTiaCham, tam };
+  const tamVung = svg('circle', 'lb-tam-vung', { r: R_TAM });
+  goc.append(mat, tia, tam, svg('circle', 'lb-tam-cham', { r: 4 }), tamVung);
+  const ket: MatLaBan = { goc, mat, vong, quatSon, tia, tayNam, duongTiaCham, tam, tamVung, chu };
+  latChu(ket, 0);
+  return ket;
 }

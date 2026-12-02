@@ -42,6 +42,20 @@ Nên sửa: (5) ranh giới ở mức 1 ulp (337,49999999999994 Địa phải H�
 (7) dasharray + điểm ngắt → token; (8) bản đồ xoay thì chữ không lộn ngược; (9) dòng tóm tắt 375 px không ngắt xấu;
 (10) nghiêng ≥ 75° hiện gợi ý giảm nghiêng.
 
+### Đã sửa vòng 1 (02/12/2026)
+| # | Lỗi | Cách sửa | Kiểm |
+|---|---|---|---|
+| 1 | Vùng kéo < 44 px | Vùng chạm vô hình riêng (`.lb-tam-vung`, `.lb-tay-nam`, dải tia), bán kính = 22 px ÷ (tỉ lệ khung × cos nghiêng), tính lại khi nghiêng/đổi cỡ (tới 60°) | `kiem-la-ban.mjs`: 375 & 1280 px, 2D và 3D nghiêng 60° (nhỏ nhất 45,4 px) |
+| 2 | Chạm giữ chặn mọi click 1 s | Chỉ đánh dấu khi nhả **chính** con trỏ của lần giữ (pointerup cùng id); cờ xoá ở lần chạm kế tiếp | giữ 0,9 s & 2,5 s (chuột) không chọn điểm; nhấp/chạm thật ngay sau đó vẫn chọn |
+| 3 | 375 px thẻ che la bàn | Đặt la bàn xong (và khi mở chi tiết) nếu khu trên che mặt la bàn → `panBy` dời xuống (hoặc sang phải nếu ít hơn và vừa) | kiểm không chồng ở 375 px; ảnh `la-ban-375.png` mới |
+| 4 | Tương phản / thứ bậc vòng | Lỗi gốc: viền mỗi vòng là `:last-child` nên bị tô nền lòng mờ đè lên chữ các vòng trong. Sửa: lòng là hình riêng vẽ trước; Địa nền trắng gần đặc, chữ to + đậm, viền đậm; Nhân/Thiên nền tint đặc hơn (0,93); nút vòng hai dòng "Địa/trong · Nhân/giữa · Thiên/ngoài" | ảnh 2D/3D/375 |
+| 5 | Ranh giới 1 ulp | `soSon` so trực tiếp với ranh (bội 0,5, chính xác); `chuanHoaGoc` âm rất nhỏ → 360 − 2⁻⁴⁴ | test 1 ulp hai phía cả 24 ranh × 3 vòng + các ca GM nêu |
+| 6 | Test bất biến hình thức | Test mô hình camera Mercator xoay 5 góc × nghiêng 3 mức: cùng điểm đất → cùng góc (trong khi góc màn hình đổi) | `do-huong.test.ts`; kiểm trên MapLibre thật ở `kiem-la-ban.mjs` |
+| 7 | Số cứng | `--la-ban-net-dut`, `--diem-ngat-man-nho` (JS đọc bằng `docToken`); bỏ `@media` trong la-ban.css (ẩn thẻ khi ghi nguồn mở do JS đặt `data-an-tam`) | grep B13 rỗng |
+| 8 | Chữ lộn ngược khi xoay | `latChu()` lật theo góc màn hình (độ lệch mặt − bearing), chạy khi xoay | kiểm 0 chữ lộn ngược ở 0°, 70°, −130° |
+| 9 | Tóm tắt ngắt xấu | Cụm `lb-cum` không xuống dòng giữa chừng | ảnh 375 px |
+| 10 | Nghiêng ≥ 75° | Dòng gợi ý "Bản đồ nghiêng nhiều: giảm nghiêng để đọc chữ trên la bàn." | kiểm hiện ở 80°, ẩn ở 60° |
+
 ### Lần nộp trước (vòng 1)
 ĐÃ XONG lần 1 (02/12/2026).
 
@@ -82,6 +96,9 @@ Tự kiểm lần cuối: `npm run build` sạch · `npm test` 92/92 · `node sc
 - **Kéo tia ở 3D:** hướng tới điểm mặt đất dưới ngón tay (ý "chỉ về ngọn núi kia"); chạm bầu trời bị bỏ qua.
 
 ### Bài học
+- Dùng `:last-child` để chọn "hình cuối cùng" trong SVG dễ trúng nhầm phần tử ở nhóm khác (viền mỗi vòng bị tô nền mờ đè chữ) → đặt lớp CSS riêng cho từng vai trò.
+- Đo vùng chạm phải đo phần tử kéo thật trên màn hình (kể cả khi nghiêng 3D), không chỉ `<button>`.
+- Kiểm "ô đang hiện" phải xét phần tử hiển thị, không đọc `textContent` (chữ cũ còn trong phần tử đã ẩn).
 - Kiểm bố cục lần đầu 28 lỗi (thẻ la bàn đẩy khu trên đè ghi nguồn khi mở ở 375/641 px). Sửa: nút La bàn lên cạnh 2D|3D (đỡ một dòng thanh công cụ ở 641 px),
   bảng xoay ngang, câu ngắn lại (thẻ mở 312 → 275 px ở 375, 258 → 204 px ở 641), màn nhỏ ẩn thẻ khi mở ghi nguồn. → Thêm khối mới vào khu trên thì chạy `kiem-bo-cuc.mjs` sớm.
 - Lọc log dài bằng `grep | head` khi chạy nền làm mất kết quả: ghi log ra tệp rồi mới lọc.
