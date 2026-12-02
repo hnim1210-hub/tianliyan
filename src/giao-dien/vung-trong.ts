@@ -248,11 +248,14 @@ export function layBoGiu(map: BanDo): BoGiu {
       // nửa bước. Giữ nguyên trạng thái đã giải (ở 3D có địa hình, chạy hoạt ảnh tới "cùng tâm" không cho lại đúng hình trên màn);
       // các bước chạy liền trong một khung hình nên chỉ thấy một lần dịch.
       const daDich = { x: 0, y: 0 };
+      const zoomGoc = map.getZoom();
       let buoc = 1, truoc = { dx: 0, dy: 0 };
       for (let i = 0; i < SO_BUOC_GIAI && kq && (kq.dx || kq.dy); i++) {
         if (kq.dx * truoc.dx + kq.dy * truoc.dy < 0) buoc /= 2;
         const d = { dx: kq.dx * buoc, dy: kq.dy * buoc };
         map.panBy([-d.dx, -d.dy], { animate: false });
+        // 3D có địa hình: MapLibre giữ độ cao camera nên dời tâm qua chỗ cao/thấp làm zoom tự đổi → trả đúng zoom cũ (không tự thu nhỏ).
+        if (map.getZoom() !== zoomGoc) map.jumpTo({ zoom: zoomGoc });
         daDich.x += d.dx;
         daDich.y += d.dy;
         truoc = kq;
