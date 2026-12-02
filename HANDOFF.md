@@ -1,12 +1,14 @@
 # HANDOFF: sổ giao ca GM
 
-_Cập nhật: 01/12/2026_
+_Cập nhật: 02/12/2026_
 
 ## Đã xong
 - Nghiên cứu công nghệ, chốt MapLibre + Mapterhorn + maplibre-contour + OSM + Esri imagery (xem `GOAL.md`).
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- **02/12 ~01:48 UTC – Người dùng duyệt tiêu chuẩn GĐ2 (GOAL v1).** Đã tạo Q1 La bàn (Opus, `session_017MdMegz1Jh7nbGyCFuKDiA`, nhánh `claude/q1-la-ban`) và Q2 Mặt cắt + độ dốc (Opus, `session_017MdMefTK4okoRHVsZx8Cpv`, nhánh `claude/q2-mat-cat-do-doc`). Lệnh giao: `tien-do/q1-la-ban.md`, `tien-do/q2-mat-cat-do-doc.md`. Q3 (điểm khảo sát + xuất) tạo sau Q1. Lịch kiểm 03:18 UTC.
+- 02/12: người dùng muốn **thêm Gemini vào phân việc khi cần**. Gemini CLI chưa cài; chờ người dùng cho biết cách đăng nhập/gói. Đã gắn repo GongGong vào phiên (người dùng yêu cầu).
 - **01/12 – GM ca 2 nhận ca.** Người dùng chọn (a): bản xuất chỉ dùng nguồn được phép thương mại. Bước tiếp: kiểm điều khoản Esri xuất ảnh tĩnh → chỉnh C5 → trình duyệt tiêu chuẩn GĐ2 + phiên con.
 - **01/12 ~15:00 UTC – ĐỔI CA GM (phiên GM cũ đầy context).** Giai đoạn 1 xong và người dùng nghiệm thu; 5 phiên con P1–P5 đã archive (người dùng đồng ý). Đang: **soạn tiêu chuẩn Giai đoạn 2** (`GOAL.md`, bản nháp + góp ý Codex). Bước tiếp cho GM mới: (1) hỏi người dùng quyết **giấy phép khi xuất cho thân chủ** (xem GOAL mục Góp ý Codex); (2) chỉnh tiêu chuẩn theo góp ý hợp lý; (3) trình người dùng duyệt tiêu chuẩn + phiên con (đề xuất: Q1 La bàn – Opus; Q2 Mặt cắt + độ dốc – Opus; sau đó Q3 Lưu điểm + xuất PNG/PDF; **tối đa 2 phiên chạy cùng lúc**, chấm lần lượt).
 - Quy tắc báo cáo ngắn (CLAUDE.md) – báo 1–3 dòng.
