@@ -8,6 +8,10 @@ export type NguonVeTinh = 'esri' | 'eox';
 export type CheDoMau = 'tu-dong' | 'sang' | 'toi';
 /** Khoảng cao đều đồng mức (m) do người dùng chọn, hoặc tự động theo zoom. */
 export type KhoangDongMuc = 'tu-dong' | 5 | 10 | 20 | 50;
+/** Lớp tô màu địa thế (Q2, C3): một lúc chỉ một kiểu. */
+export type DiaThe = 'tat' | 'do-doc' | 'huong-suon';
+/** Chạm/nhấp bản đồ đang phục vụ công cụ nào (Q2): 'cao-do' = đo cao độ tại điểm (P4), 'mat-cat' = chọn điểm A, B. */
+export type CongCuCham = 'cao-do' | 'mat-cat';
 
 export interface TrangThai {
   cheDo: CheDo;
@@ -29,6 +33,10 @@ export interface TrangThai {
   thongBao: string | null;
   /** Giao diện sáng/tối (P2, N1). */
   cheDoMau: CheDoMau;
+  /** Lớp độ dốc / hướng sườn (Q2). */
+  diaThe: DiaThe;
+  /** Công cụ đang nhận cú chạm bản đồ (Q2). */
+  congCuCham: CongCuCham;
 }
 
 export const TRANG_THAI_DAU: TrangThai = {
@@ -44,6 +52,8 @@ export const TRANG_THAI_DAU: TrangThai = {
   nguonVeTinh: 'esri',
   thongBao: null,
   cheDoMau: 'tu-dong',
+  diaThe: 'tat',
+  congCuCham: 'cao-do',
 };
 
 type NguoiNghe = (moi: TrangThai, cu: TrangThai) => void;

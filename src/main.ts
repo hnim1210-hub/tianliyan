@@ -3,12 +3,14 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import './giao-dien/token.css';
 import './giao-dien/giao-dien.css';
 import { taoBanDo } from './ban-do/tao-ban-do.ts';
+import { khoiTaoDiaThe } from './do-doc/lop-do-doc.ts';
 import { docCaoDo } from './cao-do/nguon-dem.ts';
 import { ChiBac } from './giao-dien/chi-bac.ts';
 import { apDungGiaoDien } from './giao-dien/chu-de.ts';
 import { giuHanhViGhiNguon } from './giao-dien/ghi-nguon.ts';
 import { batDauNho, khoiPhucTrangThai } from './giao-dien/nho-trang-thai.ts';
 import { taoThanhCongCu } from './giao-dien/thanh-cong-cu.ts';
+import { khoiTaoMatCat } from './mat-cat/mat-cat.ts';
 import { khoiTaoTimKiem } from './tim-kiem/tim-kiem.ts';
 import { datTrangThai, layTrangThai } from './trang-thai/trang-thai.ts';
 
@@ -23,6 +25,8 @@ map.addControl(new ChiBac(), 'top-right');
 giuHanhViGhiNguon($('ban-do'));
 taoThanhCongCu($('thanh-cong-cu'), $('thong-bao'), map);
 khoiTaoTimKiem(map);
+khoiTaoMatCat(map, $('khe-mat-cat'), $('nhom-cong-cu')); // Q2: mặt cắt (C2)
+khoiTaoDiaThe(map, $('bang-lop'), $('khe-chu-giai')); // Q2: độ dốc / hướng sườn (C3)
 $('phien-ban').textContent = `Bản ${__MA_COMMIT__}`;
 
 // PWA (N3): chỉ đăng ký ở bản build (bản dev không cần, tránh lưu nhầm tệp đang sửa).

@@ -49,13 +49,13 @@ test('Mặt nghiêng lên phía bắc: sườn nhìn Nam (180°); lên phía tâ
 });
 
 test('Tỉ lệ mét/điểm ảnh theo vĩ độ: cùng chênh 10 m mỗi điểm ảnh, ở 60° dốc hơn ở xích đạo (điểm ảnh chỉ còn nửa số mét)', () => {
-  const tang = (yO: number): OCaoDo => {
+  const tang = (): OCaoDo => {
     const data = new Float32Array(N * N);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) data[j * N + i] = i * 10;
     return { width: N, height: N, data };
   };
-  const xd = tinhDoDocHuong(tang(Y_XICH_DAO), Z, Y_XICH_DAO).doDoc[8 * N + 8];
-  const b60 = tinhDoDocHuong(tang(Y_60), Z, Y_60).doDoc[8 * N + 8];
+  const xd = tinhDoDocHuong(tang(), Z, Y_XICH_DAO).doDoc[8 * N + 8];
+  const b60 = tinhDoDocHuong(tang(), Z, Y_60).doDoc[8 * N + 8];
   const m0 = metMotDiemAnh(viDoHang(Z, Y_XICH_DAO, 8, N), Z, N);
   const m60 = metMotDiemAnh(viDoHang(Z, Y_60, 8, N), Z, N);
   gan(xd, (Math.atan(10 / m0) * 180) / Math.PI, 1e-3);

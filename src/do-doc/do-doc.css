@@ -1,0 +1,49 @@
+/* Chú giải lớp địa thế (Q2, C3). Chỉ dùng token (B13). Nằm trong luồng khu trên. */
+#khe-chu-giai:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.dt-chu-giai {
+  width: var(--rong-o-tim-kiem);
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-1);
+}
+.dt-chu-giai[hidden],
+.dt-ghi-chu[hidden] {
+  display: none;
+}
+.dt-o-mau {
+  display: inline-block;
+  flex: none;
+  width: var(--co-o-mau);
+  height: var(--co-o-mau);
+  border-radius: var(--khoang-1);
+  background: var(--mau-o);
+  /* Cùng độ trong với lớp trên bản đồ → màu ô khớp màu nhìn thấy. */
+  opacity: var(--ban-do-do-mo-dia-the);
+}
+.dt-ds-doc {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--khoang-1) var(--khoang-3);
+}
+.dt-ds-doc li,
+.dt-huong {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--khoang-1);
+}
+.dt-la-ban {
+  display: inline-grid;
+  grid-template-columns: repeat(3, auto);
+  gap: var(--khoang-1) var(--khoang-3);
+  align-items: center;
+}
+.dt-giua {
+  text-align: center;
+}

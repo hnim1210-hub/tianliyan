@@ -189,6 +189,6 @@ function ganVeTinh(map: BanDo, ch: CauHinhVeTinh) {
 }
 
 /** Id lớp đang có trên bản đồ nằm ngay trên `id` theo THU_TU_LOP (để addLayer chèn trước nó). */
-function lopNgayTren(map: BanDo, id: IdLop): string | undefined {
+export function lopNgayTren(map: BanDo, id: IdLop): string | undefined {
   return THU_TU_LOP.slice(THU_TU_LOP.indexOf(id) + 1).find((l) => map.getLayer(l));
 }

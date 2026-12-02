@@ -231,6 +231,7 @@ export function khoiTaoCaoDoDiem(map: BanDo, o: HTMLElement, tuyChon: TuyChonCao
   });
 
   map.on('click', (e: MapMouseEvent) => {
+    if (layTrangThai().congCuCham !== 'cao-do') return; // Q2: chạm đang dùng cho công cụ khác (mặt cắt)
     if (tuyChon.chanChon?.(e)) return;
     const loai = phanLoaiDiem(map, e);
     if (loai !== 'ok') {

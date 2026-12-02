@@ -98,6 +98,31 @@
   /* Khi bật ảnh vệ tinh: khối nhà trong hơn để thấy ảnh mái nhà bên dưới. */
   --ban-do-do-mo-nha-anh: 0.45;
 
+  /* Q2 (02/12/2026): mặt cắt + độ dốc / hướng sườn */
+  /* Đường mặt cắt A–B trên bản đồ: hồng đậm, viền trắng – khác hẳn màu nước (xanh), đồng mức (nâu), đường (cam/vàng). */
+  --ban-do-mat-cat: #c2185b;
+  --ban-do-mat-cat-vien: #ffffff;
+  --ban-do-net-mat-cat: 3px;
+  --ban-do-net-mat-cat-vien: 6px;
+  /* Lớp tô màu địa thế: độ trong của cả lớp (vẫn thấy bóng núi, đường, nước bên dưới). */
+  --ban-do-do-mo-dia-the: 0.6;
+  /* Độ dốc: 6 bậc một tông cam đậm dần (đã kiểm mù màu: ordinal PASS). Bậc: 5–10, 10–15, 15–20, 20–30, 30–40, ≥ 40°. */
+  --ban-do-do-doc-1: #f3a060;
+  --ban-do-do-doc-2: #e5803e;
+  --ban-do-do-doc-3: #d2632a;
+  --ban-do-do-doc-4: #b84b1b;
+  --ban-do-do-doc-5: #923612;
+  --ban-do-do-doc-6: #62220a;
+  /* Hướng sườn: 8 màu phân loại xếp theo vòng (cặp hướng kề nhau đều phân biệt được, kể cả với người mù màu). */
+  --ban-do-huong-b: #257de0;
+  --ban-do-huong-db: #f47230;
+  --ban-do-huong-d: #00b894;
+  --ban-do-huong-dn: #f2a600;
+  --ban-do-huong-n: #ee7fac;
+  --ban-do-huong-tn: #008a17;
+  --ban-do-huong-t: #6a4ce2;
+  --ban-do-huong-tb: #ec4647;
+
   /* Chữ */
   --phong-chu: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --dong-chu: 1.4;
@@ -149,6 +174,17 @@
   --cao-khu-duoi: 160px;
   /* Chiều cao cột nút góc phải trên (zoom 2 nút + chỉ Bắc + định vị + lề): ghi nguồn mở không được cao tới đây. */
   --cao-cot-phai: 240px;
+
+  /* Q2: bảng mặt cắt + chú giải địa thế */
+  --mau-mat-cat: #c2185b; /* đường biểu đồ = màu đường mặt cắt trên bản đồ */
+  --mau-mat-cat-vung: rgba(194, 24, 91, 0.16);
+  --mau-mat-cat-thieu: rgba(87, 96, 106, 0.22); /* đoạn không có dữ liệu */
+  --cao-bieu-do-mat-cat: 150px;
+  --net-bieu-do: 2px;
+  --co-diem-bieu-do: 4px; /* bán kính chấm cao nhất/thấp nhất/con trỏ */
+  --co-dau-mat-cat: 24px; /* dấu A, B trên bản đồ */
+  --co-dau-con-tro: 14px; /* dấu điểm đang rê trên biểu đồ */
+  --co-o-mau: 14px; /* ô màu trong chú giải */
 }
 
 :root[data-giao-dien='toi'] {
@@ -166,4 +202,7 @@
   --mau-chi-bac: #ff6f61;
   --mau-bong: rgba(0, 0, 0, 0.55);
   --bo-loc-bieu-tuong: invert(0.92);
+  --mau-mat-cat: #f06292;
+  --mau-mat-cat-vung: rgba(240, 98, 146, 0.2);
+  --mau-mat-cat-thieu: rgba(167, 173, 181, 0.22);
 }
