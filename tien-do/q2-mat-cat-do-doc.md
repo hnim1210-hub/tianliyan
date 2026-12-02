@@ -28,7 +28,11 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Codex/Gemini thì báo GM.
 
 ## Trạng thái
-Đang làm (02/12/2026).
+**ĐÃ XONG – chờ GM chấm** (02/12/2026).
+
+Tự kiểm: `npm run build` sạch; `npm test` 94/94; B13 grep rỗng; `kiem-mat-cat` tất cả đạt; `kiem-bo-cuc` 88/88 (đã thêm bảng
+mặt cắt + chú giải); hồi quy giai đoạn 1: `kiem-nho-trang-thai`, `kiem-pwa`, `kiem-cham-3d`, `kiem-tim-kiem`, `kiem-ban-phim-ghi-nguon`,
+`kiem-dinh-vi`, `kiem-fabdem` đều đạt.
 
 ### Đã xong
 - Hàm thuần mặt cắt `src/mat-cat/tinh-mat-cat.ts` + test (9 ca, có dữ liệu thật Fansipan); biểu đồ SVG thuần `bieu-do.ts` + test (5 ca).
@@ -45,6 +49,7 @@ và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Code
 - `src/cau-hinh/nguon.ts`: `ID_NGUON.diaThe/matCat`; `THU_TU_LOP` thêm `dia-the`, `mat-cat-vien`, `mat-cat-duong`.
 - `src/giao-dien/token.css`: nhóm token Q2 (cuối khối bản đồ, cuối `:root`, cuối khối tối).
 - `src/giao-dien/nho-trang-thai.ts`: nhớ `diaThe` (2 dòng). `src/ban-do/tao-ban-do.ts`: `export lopNgayTren`.
+- `vite.config.ts`: worker của app xuất đuôi `.mjs` (nếu `.js`, service worker PWA bỏ cài vì tưởng thiếu tệp trang chính).
 - `src/tim-kiem/cao-do-diem.ts`: 1 dòng chặn chạm khi `congCuCham !== 'cao-do'`. `index.html`: 2 khe. `main.ts`: 3 dòng + 3 import.
 
 ### Đo tham khảo (container không GPU, SwiftShader – chỉ so sánh)
@@ -68,3 +73,5 @@ và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Code
   Kịch bản điện thoại phải dùng chạm thật (`hasTouch`, `touchscreen.tap`).
 - `Math.hypot` chậm hơn `Math.sqrt(x*x+y*y)` nhiều lần trong vòng lặp 262 nghìn điểm ảnh.
 - Thêm bảng vào khu trên làm khu trên cao tới đáy màn ở cỡ 641×800 và 375 px → phải kiểm bố cục với bảng mới mở ở trạng thái lớn nhất.
+- Service worker PWA (`sw-mau.js`) coi mọi `assets/*.js` là tệp trang chính phải trỏ tới; worker mới đuôi `.js` làm cài PWA thất bại
+  âm thầm (kiem-pwa treo ở `serviceWorker.ready`). → Worker mới phải đuôi `.mjs` (đã đặt trong `vite.config.ts`); thêm worker thì chạy `kiem-pwa`.

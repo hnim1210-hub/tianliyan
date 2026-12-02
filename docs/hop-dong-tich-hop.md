@@ -309,6 +309,7 @@ và hướng nhìn ra.
 | `ban-do/tao-ban-do.ts` | `lopNgayTren` được `export` để mảng khác chèn lớp đúng thứ tự (dùng thay cho bản chép) |
 | `tim-kiem/cao-do-diem.ts` | 1 dòng: chạm bản đồ chỉ đo cao độ khi `congCuCham === 'cao-do'` (rê chuột vẫn hiện cao độ tại con trỏ) |
 | `giao-dien/token.css` | `--ban-do-mat-cat(-vien)`, `--ban-do-net-mat-cat(-vien)`, `--ban-do-do-mo-dia-the`, `--ban-do-do-doc-1..6`, `--ban-do-huong-{b,db,d,dn,n,tn,t,tb}`, `--mau-mat-cat(-vung,-thieu)` (có bản tối), `--cao-bieu-do-mat-cat`, `--net-bieu-do`, `--co-diem-bieu-do`, `--co-dau-mat-cat`, `--co-dau-con-tro`, `--co-o-mau` |
+| `vite.config.ts` | `worker.rolldownOptions.output.entryFileNames` → `assets/[name]-[hash].mjs`: worker phải đuôi `.mjs`, nếu không service worker PWA bỏ cài (coi `assets/*.js` là tệp trang chính phải trỏ tới) |
 | `main.ts` | 3 dòng gọi `khoiTaoMatCat`, `khoiTaoDiaThe`, `giuKhuTrenTrenKhuDuoi` (sau `khoiTaoTimKiem`) |
 
 **Chạm bản đồ dùng chung (`congCuCham`):** công cụ nào cần nhận cú chạm bản đồ (ví dụ Q1 đặt la bàn) thì thêm giá trị mới vào

@@ -42,6 +42,9 @@ function taoServiceWorker(): Plugin {
 
 export default defineConfig({
   plugins: [taoServiceWorker()],
+  // Worker của app (Q2: worker-dia-the) đặt đuôi .mjs như worker MapLibre: service worker PWA coi tệp assets/*.js là tệp
+  // trang chính phải trỏ tới, còn .mjs là worker tải sau (xem src/pwa/sw-mau.js) – đuôi .js làm hỏng bước cài PWA.
+  worker: { format: 'es', rolldownOptions: { output: { entryFileNames: 'assets/[name]-[hash].mjs' } } },
   base: '/tianliyan/',
   define: {
     __MA_COMMIT__: JSON.stringify(maCommit()),
