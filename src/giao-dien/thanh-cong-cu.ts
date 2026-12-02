@@ -25,7 +25,7 @@ const LOP: readonly [KhoaLop, string][] = [
   ['khoiNha', 'Nhà 3D'],
 ];
 const CAC_KHOANG: readonly KhoangDongMuc[] = ['tu-dong', 5, 10, 20, 50];
-const MUI_TEN =
+export const MUI_TEN =
   '<svg class="bieu-tuong mui-ten" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor"/></svg>';
 
 const VONG_MAU: readonly CheDoMau[] = ['tu-dong', 'sang', 'toi'];

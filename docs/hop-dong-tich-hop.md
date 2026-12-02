@@ -292,3 +292,72 @@ MapLibre). Thứ tự từ trên xuống:
 - Sáng/tối: token tự đổi theo `html[data-giao-dien="toi"]`; P4 dùng `var(--…)` là tự đúng cả hai chế độ.
 - Kiểm bố cục `scripts/kiem-bo-cuc.mjs` đã gom `#khe-tim-kiem`, `#khe-cao-do` vào danh sách phần tử phải không chồng
   lấn, không ra ngoài màn.
+
+## 11. La bàn 24 sơn (Q1, 02/12/2026)
+
+Ví dụ đời thường: la bàn là "máy đo"; Q3 chỉ cần đọc **phiếu kết quả** máy đo in ra, không cần biết máy chạy thế nào.
+
+**Thư mục `src/la-ban/`** (Q1):
+
+| File | Việc |
+|---|---|
+| `son.ts` | Hàm thuần 24 sơn 3 vòng: `DANH_SACH_SON`, `sonTaiGoc(goc, vong)`, `soSon`, `khoangSon`, `chuanHoaGoc`, `gocToa`, `sonHuongToa`, `dinhDangGoc` |
+| `wmm.ts` + `he-so-wmm2025.ts` | Độ lệch từ WMM2025 tự cài (hệ số chính thức NOAA, ghi nguồn + sha256): `tinhDoLech(lat, lng, ngay)`, `doLechTuNam`, `namThapPhan`, `ngayIso`, `PHIEN_BAN_WMM`, `HET_HAN_WMM` |
+| `do-huong.ts` | Kiểu **`KetQuaDoHuong`** (dữ liệu cho Q3), `phuongVi(a, b)`, `taoKetQuaDoHuong`, `dinhDangDoLech` |
+| `trang-thai-la-ban.ts` | Kho trạng thái la bàn (không DOM): `layLaBan`, `datLaBan`, `theoDoiLaBan`, **`layKetQuaDoHuong()`** |
+| `mat-la-ban.ts`, `la-ban.ts`, `la-ban.css` | Mặt la bàn SVG (Marker MapLibre nằm trên mặt đất), kéo tâm/kéo tia, chạm giữ, nút "La bàn", thẻ đọc số |
+
+**Quy ước góc:** độ, theo chiều kim đồng hồ từ Bắc, [0, 360) (góc âm rất nhỏ chuẩn hoá thành số lớn nhất dưới 360, không nhảy về 0;
+tên sơn so trực tiếp với ranh giới, đúng tới 1 ulp). **Sơn tọa** luôn = sơn hướng + 12 (`soSonToa`), không cộng 180° vào góc rồi
+phân loại; mọi nơi (thẻ, mặt la bàn, `KetQuaDoHuong`) dùng chung hàm này. Địa bàn chính châm: Tý ở giữa 0° (Tý = [352,5°; 7,5°));
+Nhân bàn trung châm lệch −7,5°; Thiên bàn phùng châm lệch +7,5°. Mỗi sơn là nửa khoảng [a, b). Tên sơn phân loại theo **góc gốc**
+(chưa làm tròn); `gocHienThi` làm tròn 1 số lẻ. Độ lệch từ **đông dương**: **bắc thật = bắc từ + độ lệch**.
+Tia lưu theo bắc thật (`gocBacThat`) nên đổi loại bắc không làm tia xoay trên mặt đất, chỉ đổi số đọc.
+
+**Dữ liệu cho Q3** (`import { layKetQuaDoHuong, theoDoiLaBan } from './la-ban/trang-thai-la-ban.ts'`):
+
+```ts
+interface KetQuaDoHuong {
+  tam: { lng: number; lat: number }; // tâm la bàn (WGS84)
+  goc: number;            // góc hướng GỐC theo loại bắc đang chọn, [0, 360)
+  gocHienThi: string;     // "123,4°"
+  loaiBac: 'tu' | 'that'; // bắc từ / bắc thật
+  gocBacThat: number;     // cùng hướng đọc theo bắc thật
+  gocBacTu: number;       // cùng hướng đọc theo bắc từ
+  doLech: number;         // độ lệch từ tại tâm (độ, đông dương)
+  ngay: string;           // ngày tính độ lệch, YYYY-MM-DD (lịch của máy)
+  phienBanWmm: string;    // 'WMM2025'
+  ngoaiHanWmm: boolean;   // sau 31/12/2029: độ lệch chỉ để tham khảo
+  son: { dia: TenSon; nhan: TenSon; thien: TenSon };    // sơn hướng 3 vòng
+  sonToa: { dia: TenSon; nhan: TenSon; thien: TenSon }; // sơn tọa (đối 180°) 3 vòng
+}
+layKetQuaDoHuong(): KetQuaDoHuong | null   // null khi la bàn tắt/chưa đặt
+theoDoiLaBan((t) => void): () => void      // nghe mọi thay đổi (đặt, kéo, đổi bắc, bật/tắt vòng)
+```
+Lưu điểm khảo sát: lưu nguyên đối tượng (đã là JSON thuần). Xuất PDF: in `gocHienThi`, `TEN_BAC[loaiBac]` (`do-huong.ts`),
+`dinhDangDoLech(doLech)`, `phienBanWmm`, `ngay`, 3 vòng `son`/`sonToa` (tên vòng đầy đủ: `TEN_VONG` trong `son.ts`).
+
+**Gắn vào giao diện (chỉ thêm):** `main.ts` gọi `khoiTaoLaBan(map)` sau `khoiTaoTimKiem`; nút "La bàn" (`data-id="la-ban"`) được
+chèn ngay sau nhóm 2D|3D của thanh công cụ, trước `#nhom-cong-cu` (luôn hiện, cả màn nhỏ); thẻ đọc số nằm trong khe mới
+**`#khe-la-ban`** (`index.html`, ngay dưới `#khe-cao-do`; rỗng/ẩn thì không chiếm chỗ). Màn nhỏ thẻ mở dạng gọn (một dòng sơn 3 vòng),
+nút ▾ mở chi tiết; màn nhỏ mở ghi nguồn thì tạm ẩn thẻ.
+- **Giữ la bàn trong vùng trống** (`vung-trong.ts`, hàm thuần có test): sau mọi sự kiện (đặt, thả kéo tâm/tia, lớp phủ hiện/ẩn/đổi cỡ –
+  theo dõi bằng `ResizeObserver` trên `#khu-tren`, cột nút phải trên, góc dưới phải/trái –, xoay, nghiêng, đổi cỡ màn), tính vùng trống từ
+  mọi lớp phủ rồi `panBy` ít nhất có thể. Ưu tiên: trọn vòng ngoài + tay nắm (la bàn được co tới 50 %, qua biến `--la-ban-thu-nho` trên
+  `.lb-dau`) → tâm + tay nắm → tâm. Không co nhỏ tới mức vùng chạm tâm/tay nắm chồng nhau. Người dùng tự kéo bản đồ đưa la bàn ra khỏi
+  màn thì không kéo lại (chỉ kéo lại sau sự kiện của app). **Ai thêm lớp phủ mới lên bản đồ** (nút, thẻ…) đặt trong các vùng đã theo dõi
+  thì tự được tính; đặt chỗ khác thì thêm bộ chọn vào `LOP_PHU` trong `la-ban.ts`.
+`MUI_TEN` trong `thanh-cong-cu.ts` được `export` để dùng lại. Token mới: nhóm `--ban-do-la-ban-*` (màu, không
+đổi theo sáng/tối như các màu bản đồ khác), `--la-ban-*` (kích thước) và **`--diem-ngat-man-nho`** (điểm ngắt màn nhỏ cho `matchMedia`
+trong JS; CSS vẫn phải ghi số trong `@media`, giữ khớp).
+- Vùng kéo (tâm, tay nắm, dải dọc tia) là hình vô hình, bán kính tính lại theo cỡ la bàn và góc nghiêng (tới 60°) để luôn ≥ 44 px.
+- Chữ tên sơn lật theo góc xoay bản đồ (không lộn ngược). Nghiêng ≥ 75° hiện gợi ý giảm nghiêng (thẻ đọc số vẫn đúng).
+- Chạm giữ ~0,6 s lên bản đồ: đặt/dời la bàn tới chỗ đó. Chỉ cú click do con trỏ sinh ra khi nhả **chính lần giữ đó**, trong 300 ms,
+  bị chặn (ô cao độ không chọn điểm); mọi `pointerdown`/`keydown` xoá cờ nên không nuốt chạm hay phím thật. Menu ngữ cảnh chỉ bị chặn
+  lúc đang chạm giữ trên cảm ứng (lưu ý: MapLibre vốn luôn chặn menu chuột phải trên bản đồ vì giữ chuột phải để xoay – có sẵn ở `main`).
+- Kéo tia ở 3D: hướng = phương vị Mercator từ tâm tới **điểm mặt đất** dưới ngón tay (chạm bầu trời/sát chân trời thì bỏ qua,
+  dùng `phanLoaiDiem` của P4).
+- Cửa kiểm thử: `window.__tianliyan.laBan` (`bat`, `tat`, `datTai`, `layLaBan`, `datLaBan`, `layKetQuaDoHuong`, `doLechHienTai`).
+- Kiểm: `npm test` (`src/la-ban/*.test.ts`), `node scripts/kiem-la-ban.mjs` (cần build; chụp `docs/anh/la-ban-*.png`),
+  `node scripts/kiem-la-ban-tranh-che.mjs` (375×700, 375×812, 812×375: đặt, ô cao độ, mở chi tiết, thông báo, đổi lớp, thả tâm, xoay),
+  `scripts/kiem-bo-cuc.mjs` (đã gồm `#khe-la-ban`, la bàn bật, thẻ mở chi tiết).
