@@ -25,3 +25,5 @@ Mỗi mục: chuyện gì xảy ra → nguyên nhân → lần sau làm gì.
 - **30/11/2026 – CORS R2 chỉ cho github.io + localhost:4173/5173.** Fresher chạy cổng khác thì app âm thầm dùng Mapterhorn, tưởng FABDEM hỏng. → Người chấm chạy app ở cổng 4173 (từng người một) hoặc chuyển tiếp R2 qua Playwright route.
 
 - **01/12/2026 – Phiên con P2, P4 lại chạm giới hạn 5 giờ (dừng 02:52→06:50 UTC) mà GM không biết suốt 4 giờ.** Hạn mức dùng chung cho mọi phiên của tài khoản. → Sau khi gửi việc, GM đặt lịch kiểm tra (send_later) để phát hiện phiên dừng vì hạn mức; ưu tiên một phiên làm việc nặng một lúc.
+
+- **02/12/2026 – Gemini CLI không đăng nhập được bằng tài khoản Google cá nhân.** Đăng nhập Google xong thì báo "client no longer supported"; Google ngừng phục vụ Gemini CLI cho tài khoản cá nhân (miễn phí, AI Pro, Ultra) từ 18/06/2026, thay bằng **Antigravity CLI (`agy`)**. → Dùng `agy` (cài từ antigravity.google, đăng nhập: chạy `agy`, mở link, dán mã vào terminal) hoặc khóa API Gemini. Kiểm hiện trạng công cụ trước khi hứa cách làm.
