@@ -24,6 +24,8 @@ export function timDichChuyen(
   vatCan: HinhChuNhat[],
   khung: HinhChuNhat,
   le: number,
+  /** Đã dịch sẵn bao nhiêu so với vị trí ban đầu: chọn lời giải có TỔNG quãng dịch ngắn nhất (giữ một vùng đích khi giải lặp). */
+  daDich: { x: number; y: number } = { x: 0, y: 0 },
 ): { dx: number; dy: number; muc: number } | null {
   const can = vatCan.map((o) => ({ left: o.left - le, top: o.top - le, right: o.right + le, bottom: o.bottom + le }));
   for (let muc = 0; muc < mucUuTien.length; muc++) {
@@ -36,8 +38,8 @@ export function timDichChuyen(
           r.bottom <= khung.bottom - le && !can.some((o) => chongNhau(r, o));
       });
     if (hopLe(0, 0)) return { dx: 0, dy: 0, muc };
-    // Ứng viên: đưa một hình sát mép một vật cản / mép khung theo mỗi trục; thử các cặp theo độ dài tăng dần.
-    const ungVienX = new Set([0]), ungVienY = new Set([0]);
+    // Ứng viên: đưa một hình sát mép một vật cản / mép khung theo mỗi trục (và về vị trí ban đầu); thử các cặp theo tổng quãng tăng dần.
+    const ungVienX = new Set([0, -daDich.x]), ungVienY = new Set([0, -daDich.y]);
     for (const T of ds) {
       ungVienX.add(khung.left + le - T.left).add(khung.right - le - T.right);
       ungVienY.add(khung.top + le - T.top).add(khung.bottom - le - T.bottom);
@@ -46,17 +48,18 @@ export function timDichChuyen(
         ungVienY.add(o.bottom - T.top).add(o.top - T.bottom);
       }
     }
-    const xs = [...ungVienX].sort((p, q) => Math.abs(p) - Math.abs(q));
-    const ys = [...ungVienY].sort((p, q) => Math.abs(p) - Math.abs(q));
+    const gx = daDich.x, gy = daDich.y;
+    const xs = [...ungVienX].sort((p, q) => Math.abs(p + gx) - Math.abs(q + gx));
+    const ys = [...ungVienY].sort((p, q) => Math.abs(p + gy) - Math.abs(q + gy));
     let tot: { dx: number; dy: number } | null = null;
     let totDai = Infinity;
     for (const dx of xs) {
-      if (Math.abs(dx) >= totDai) break;
+      if (Math.abs(dx + gx) >= totDai) break;
       for (const dy of ys) {
-        if (Math.hypot(dx, dy) >= totDai) break;
+        if (Math.hypot(dx + gx, dy + gy) >= totDai) break;
         if (hopLe(dx, dy)) {
           tot = { dx, dy };
-          totDai = Math.hypot(dx, dy);
+          totDai = Math.hypot(dx + gx, dy + gy);
         }
       }
     }
@@ -127,11 +130,12 @@ export function layVatCan(): HinhChuNhat[] {
   return kq;
 }
 
-/** Số lần đo lại sau mỗi lần dịch (3D nghiêng: dịch theo điểm ảnh lệch do phối cảnh). */
-const SO_LAN_THU = 4;
+/** Số lần đo lại sau hoạt ảnh / sau khi thu gọn thẻ. */
+const SO_LAN_THU = 2;
+/** Số bước nhảy thử khi giải vị trí bằng phản hồi (3D nghiêng). */
+const SO_BUOC_GIAI = 12;
 /** Bước giảm hệ số cỡ khi thử co đối tượng. */
 const BUOC_CO = 0.05;
-const THOI_GIAN_DICH_MS = 300;
 
 export interface KetQuaGiu {
   dx: number;
@@ -185,22 +189,25 @@ export function layBoGiu(map: BanDo): BoGiu {
     const le = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--khoang-2')) || 0;
     const vatCan = layVatCan();
     const fMin = Math.min(1, ...hoatDong.map((d) => d.coToiThieu?.() ?? 1));
-    const soMuc = Math.max(...hoatDong.map((d) => d.hinh(1)!.length));
     // Thứ tự: giữ mức ưu tiên cao nhất có thể; trong một mức, giữ cỡ lớn nhất có thể (co đối tượng trước khi hạ mức).
-    let kq: KetQuaGiu | null = null;
-    tim: for (let muc = 0; muc < soMuc; muc++)
-      for (let f = 1; f >= fMin - 1e-9; f -= BUOC_CO) {
-        const hinh = hoatDong.flatMap((d) => {
-          const m = d.hinh(d.datCo ? Math.max(f, d.coToiThieu?.() ?? 1) : 1)!;
-          return m[Math.min(muc, m.length - 1)];
-        });
-        const r = timDichChuyen([hinh], vatCan, khung, le);
-        if (r) {
-          kq = { dx: r.dx, dy: r.dy, muc, heSo: Math.round(f * 1000) / 1000 };
-          break tim;
+    const tim = (daDich = { x: 0, y: 0 }): KetQuaGiu | null => {
+      const soMuc = Math.max(...hoatDong.map((d) => d.hinh(1)?.length ?? 0));
+      for (let muc = 0; muc < soMuc; muc++)
+        for (let f = 1; f >= fMin - 1e-9; f -= BUOC_CO) {
+          const hinh = hoatDong.flatMap((d) => {
+            const m = d.hinh(d.datCo ? Math.max(f, d.coToiThieu?.() ?? 1) : 1) ?? [[]];
+            return m[Math.min(muc, m.length - 1)];
+          });
+          const r = timDichChuyen([hinh], vatCan, khung, le, daDich);
+          if (r) return { dx: r.dx, dy: r.dy, muc, heSo: Math.round(f * 1000) / 1000 };
+          if (fMin >= 1) break;
         }
-        if (fMin >= 1) break;
-      }
+      return null;
+    };
+    const datCo = (k: KetQuaGiu) => {
+      for (const d of hoatDong) d.datCo?.(Math.max(k.heSo, d.coToiThieu?.() ?? 1));
+    };
+    let kq = tim();
     if (!kq) {
       // Hết cách với cỡ và mức: thu gọn lớp phủ của chính các công cụ (theo thứ tự đăng ký), rồi đo lại.
       const daThu = hoatDong.some((d) => d.thuGon?.());
@@ -208,13 +215,36 @@ export function layBoGiu(map: BanDo): BoGiu {
       lanCuoi = null;
       return;
     }
-    lanCuoi = kq;
-    for (const d of hoatDong) d.datCo?.(Math.max(kq.heSo, d.coToiThieu?.() ?? 1));
+    datCo(kq);
+    const nhatKy = (globalThis as { __nhatKyVungTrong?: unknown[] }).__nhatKyVungTrong;
+    nhatKy?.push({ lanThu, batBuoc, kq });
     if (kq.dx || kq.dy) {
-      // Dịch theo điểm ảnh màn hình chỉ đúng ở 2D; nghiêng 3D thì phối cảnh làm lệch → dịch xong ĐO LẠI (lặp có giới hạn).
-      if (lanThu < SO_LAN_THU) map.once('moveend', () => giu(true, lanThu + 1, theNay));
-      map.panBy([-kq.dx, -kq.dy], { duration: THOI_GIAN_DICH_MS });
+      // Dịch theo điểm ảnh chỉ đúng ở 2D; nghiêng 3D thì phối cảnh làm điểm xa tâm đi lệch (có khi càng dịch càng xa). Nên GIẢI
+      // BẰNG PHẢN HỒI trong cùng một khung hình: nhảy thử tức thì, đo lại THẬT (vị trí dấu trên màn), lặp tới khi hết che; rồi
+      // trả bản đồ về chỗ cũ và chạy MỘT hoạt ảnh tới vị trí đã giải. Chỉ có khung hình cuối được vẽ nên không thấy nhảy.
+      // Giải bằng PHẢN HỒI: nhảy thử tức thì, đo lại thật, giải lại – nhưng luôn chọn lời giải có TỔNG quãng dịch (tính từ vị trí
+      // ban đầu) ngắn nhất, nên các bước không nhảy qua lại giữa hai vùng trống hai bên một thẻ. Vọt lố (bước sau đổi chiều) thì giảm
+      // nửa bước. Giữ nguyên trạng thái đã giải (ở 3D có địa hình, chạy hoạt ảnh tới "cùng tâm" không cho lại đúng hình trên màn);
+      // các bước chạy liền trong một khung hình nên chỉ thấy một lần dịch.
+      const daDich = { x: 0, y: 0 };
+      let buoc = 1, truoc = { dx: 0, dy: 0 };
+      for (let i = 0; i < SO_BUOC_GIAI && kq && (kq.dx || kq.dy); i++) {
+        if (kq.dx * truoc.dx + kq.dy * truoc.dy < 0) buoc /= 2;
+        const d = { dx: kq.dx * buoc, dy: kq.dy * buoc };
+        map.panBy([-d.dx, -d.dy], { animate: false });
+        daDich.x += d.dx;
+        daDich.y += d.dy;
+        truoc = kq;
+        const moi = tim(daDich);
+        nhatKy?.push({ buoc: i, moi });
+        if (!moi) break;
+        kq = moi;
+        datCo(kq);
+      }
+      // Đo lại sau một khung hình (địa hình 3D vừa nạp có thể làm dấu nhích đi).
+      if (lanThu < SO_LAN_THU) requestAnimationFrame(() => giu(true, lanThu + 1, theNay));
     }
+    lanCuoi = kq;
   }
 
   const ro = new ResizeObserver(() => yeuCau());

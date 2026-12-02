@@ -10,6 +10,7 @@ import { apDungGiaoDien } from './giao-dien/chu-de.ts';
 import { giuHanhViGhiNguon } from './giao-dien/ghi-nguon.ts';
 import { batDauNho, khoiPhucTrangThai } from './giao-dien/nho-trang-thai.ts';
 import { taoThanhCongCu } from './giao-dien/thanh-cong-cu.ts';
+import { layBoGiu } from './giao-dien/vung-trong.ts';
 import { khoiTaoLaBan } from './la-ban/la-ban.ts';
 import { giuKhuTrenTrenKhuDuoi } from './mat-cat/giu-khu-tren.ts';
 import { khoiTaoMatCat } from './mat-cat/mat-cat.ts';
@@ -52,5 +53,6 @@ map.getCanvas().addEventListener('webglcontextlost', () => soLanMatNguCanh++);
 
 // Cửa cho script đo hiệu năng / chụp ảnh (không dùng trong giao diện).
 Object.assign(window, {
-  __tianliyan: { map, docCaoDo, layTrangThai, datTrangThai, soLanMatNguCanh: () => soLanMatNguCanh, laBan },
+  __tianliyan: { map, docCaoDo, layTrangThai, datTrangThai, soLanMatNguCanh: () => soLanMatNguCanh, laBan,
+    vungTrong: () => layBoGiu(map).lanCuoi() },
 });

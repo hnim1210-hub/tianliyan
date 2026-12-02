@@ -51,8 +51,17 @@ async function moCongCuNeuGon(page) {
   }
 }
 
+/** Chờ có kết quả mặt cắt (nút Gọn/Mở hiện). Tích hợp GĐ2: bản đồ không tự thu nhỏ nữa – màn chật thì bảng tự thu gọn về
+ *  một dòng; muốn xem biểu đồ thì bấm "Mở" như người dùng (moChiTiet). */
 function choKetQua(page) {
-  return page.waitForFunction(() => !document.querySelector('.mc-chi-tiet').hidden, null, { timeout: 60_000 });
+  return page.waitForFunction(() => !document.querySelector('.mc-nut-gon').hidden, null, { timeout: 60_000 });
+}
+async function moChiTiet(page, cham = false) {
+  if (!(await page.evaluate(() => document.querySelector('.mc-chi-tiet').hidden))) return false;
+  console.log('   bảng tự thu gọn (màn chật, không tự thu nhỏ bản đồ) → bấm "Mở" như người dùng');
+  await (cham ? page.tap('.mc-nut-gon') : page.click('.mc-nut-gon'));
+  await page.waitForFunction(() => !document.querySelector('.mc-chi-tiet').hidden, null, { timeout: 5000 });
+  return true;
 }
 
 /** Phần tử thật sự nằm trên cùng tại tâm dấu (elementFromPoint) phải là chính dấu đó → không bị lớp phủ nào che. */
@@ -70,6 +79,20 @@ function kiemCheKhuat(page) {
     const [a, b] = [...document.querySelectorAll('.mc-dau-diem')];
     return { A: lo(a), B: lo(b), conTro: lo(document.querySelector('.mc-dau-con-tro')) };
   });
+}
+
+/**
+ * Tích hợp GĐ2 – bản đồ không tự thu nhỏ: A, B, con trỏ phải cùng lộ, TRỪ khi không vừa vùng trống (đoạn A–B trên màn dài hơn
+ * chỗ trống, người dùng đã tự "Mở" bảng nên không được thu gọn). Khi đó chấp nhận là GIỚI HẠN CHỖ nếu: bộ điều phối tự báo
+ * không vừa (mức > 0 hoặc null), con trỏ (điểm đang xem) vẫn lộ, và ít nhất một đầu A/B lộ.
+ */
+async function kiemLo(page, che, moTa, zoomTruoc) {
+  if (che.A && che.B && che.conTro) return dat(true, moTa);
+  const vt = await page.evaluate(() => window.__tianliyan.vungTrong());
+  const zoom = await page.evaluate(() => window.__tianliyan.map.getZoom());
+  const gioiHan = (!vt || vt.muc > 0) && che.conTro && (che.A || che.B) && !(zoom < zoomTruoc - 1e-6);
+  if (!gioiHan && process.env.GO_LOI) console.log(JSON.stringify(await page.evaluate(() => window.__nhatKyVungTrong?.map((x) => [x.lanThu, x.batBuoc, x.kq.muc, Math.round(x.kq.dx), Math.round(x.kq.dy)]))));
+  dat(gioiHan, `${moTa} → GIỚI HẠN CHỖ (không tự thu nhỏ bản đồ): giữ con trỏ + ${che.A ? 'A' : 'B'}; bộ điều phối ${JSON.stringify(vt)}; zoom ${zoom.toFixed(2)} (trước ${zoomTruoc.toFixed(2)})`);
 }
 
 /**
@@ -102,6 +125,7 @@ await kiemNutDong(page);
 await nhap(page, ...A);
 await nhap(page, ...B);
 await choKetQua(page);
+await moChiTiet(page);
 // Rê chuột qua bản đồ vẫn hiện "cao độ tại con trỏ" (P4) – đúng; nhưng CHẠM không được chọn điểm đo cao độ.
 const nguonCaoDo = await page.evaluate(() => document.querySelector('#khe-cao-do .tk-cao-do')?.dataset.nguon ?? null);
 const soDauP4 = await page.locator('.tk-dau').count();
@@ -239,8 +263,9 @@ for (const [rong, cao, cham, ten] of [[375, 740, true, '375'], [768, 1024, true,
   await chamMan(khung.w * 0.15, khung.h * 0.72);
   await chamMan(khung.w * 0.8, khung.h * 0.6);
   await choKetQua(page);
-  await page.waitForTimeout(1200); // chờ bản đồ dịch/thu nhỏ cho A, B lộ ra
+  await page.waitForTimeout(1200); // chờ bản đồ dịch cho A, B lộ ra
   await choBanDoXong(page);
+  await moChiTiet(page, cham);
   const svg = page.locator('.mc-svg');
   await svg.scrollIntoViewIfNeeded();
   const h = await svg.boundingBox();
@@ -297,6 +322,7 @@ for (const [rong, cao, cham] of CO_MAN_XOAY) {
   await choKetQua(page);
   await page.waitForTimeout(1200);
   await choBanDoXong(page);
+  await moChiTiet(page, cham);
   // Chọn một điểm con trỏ (chạm biểu đồ), rồi chuyển 3D, nghiêng 60° và xoay 70° (như hai ngón tay).
   const svg = page.locator('.mc-svg');
   await svg.scrollIntoViewIfNeeded();
@@ -306,6 +332,7 @@ for (const [rong, cao, cham] of CO_MAN_XOAY) {
   await page.evaluate(() => window.__tianliyan.datTrangThai({ cheDo: '3d' }));
   await page.waitForTimeout(2500); // hiệu ứng chuyển 3D + bản đồ tự dịch cho A, B lộ
   await choBanDoXong(page);
+  const zoomTruocXoay = await page.evaluate(() => ((window.__nhatKyVungTrong = []), window.__tianliyan.map.getZoom()));
   // Nghiêng + xoay như hai ngón tay vừa thả (phát pitchend/rotateend như cử chỉ thật).
   await page.evaluate(([n, x]) => window.__tianliyan.map.jumpTo({ pitch: n, bearing: x }), [NGHIENG_KIEM, XOAY_KIEM]);
   await page.waitForTimeout(3000); // bản đồ tự dịch/thu nhỏ (đo lại sau mỗi lần dịch)
@@ -313,7 +340,8 @@ for (const [rong, cao, cham] of CO_MAN_XOAY) {
   await page.waitForTimeout(800);
   const goc = await page.evaluate(() => ({ p: Math.round(window.__tianliyan.map.getPitch()), b: Math.round(window.__tianliyan.map.getBearing()) }));
   const che = await kiemCheKhuat(page);
-  dat(goc.p >= NGHIENG_KIEM - 1 && Math.abs(goc.b - XOAY_KIEM) <= 1 && che.A && che.B && che.conTro, `${ten} sau nghiêng ${goc.p}° xoay ${goc.b}°: A, B, dấu con trỏ đều lộ ${JSON.stringify(che)}`);
+  dat(goc.p >= NGHIENG_KIEM - 1 && Math.abs(goc.b - XOAY_KIEM) <= 1, `${ten}: nghiêng ${goc.p}° xoay ${goc.b}° đúng như thao tác`);
+  await kiemLo(page, che, `${ten} sau nghiêng ${goc.p}° xoay ${goc.b}°: A, B, dấu con trỏ đều lộ ${JSON.stringify(che)}`, zoomTruocXoay);
   const tuGon = await page.evaluate(() => document.querySelector('.mc-chi-tiet').hidden);
   if (tuGon) {
     console.log(`   ${ten}: màn quá chật sau nghiêng → bảng mặt cắt tự thu gọn về một dòng (bấm "Mở" để xem lại)`);
@@ -329,7 +357,7 @@ for (const [rong, cao, cham] of CO_MAN_XOAY) {
     await page.waitForTimeout(1500);
     await choBanDoXong(page);
     const che2 = await kiemCheKhuat(page);
-    dat(che2.A && che2.B && che2.conTro, `${ten}: dời con trỏ về B → A, B, con trỏ vẫn lộ ${JSON.stringify(che2)}`);
+    await kiemLo(page, che2, `${ten}: dời con trỏ về B → A, B, con trỏ vẫn lộ ${JSON.stringify(che2)}`, zoomTruocXoay);
   }
   if (rong === 1280) await page.screenshot({ path: `${ANH}q2-mat-cat-1280-nghieng.png` });
   if (rong === 812) await page.screenshot({ path: `${ANH}q2-mat-cat-812-ngang.png` });
@@ -343,6 +371,7 @@ for (const [rong, cao, cham] of CO_MAN_XOAY) {
   await nhap(page, 105.852, 21.028);
   await nhap(page, 105.8545, 21.0285);
   await choKetQua(page);
+  await moChiTiet(page);
   const svg = page.locator('.mc-svg');
   await svg.focus();
   await page.keyboard.press('Home');

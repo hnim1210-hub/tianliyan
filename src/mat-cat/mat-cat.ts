@@ -287,9 +287,14 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     return { left: c.left + p.x - r, right: c.left + p.x + r, top: c.top + p.y - r, bottom: c.top + p.y + r };
   };
   boGiu.dangKy({
+    // Mức ưu tiên: cả A, B, con trỏ → (không vừa) con trỏ + A → con trỏ + B → con trỏ (điểm người dùng đang xem quan trọng nhất).
     hinh: () => {
       const ds = bang.hidden ? [] : diemCanThay();
-      return ds.length ? [ds.map(hinhDiem)] : null;
+      if (!ds.length) return null;
+      const h = ds.map(hinhDiem);
+      if (h.length < 3) return [h];
+      const [hA, hB, hCon] = h;
+      return [h, [hCon, hA], [hCon, hB], [hCon]];
     },
     trenMan: () => {
       const c = map.getCanvas();
