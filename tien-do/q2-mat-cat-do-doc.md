@@ -28,7 +28,12 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Codex/Gemini thì báo GM.
 
 ## Trạng thái
-**Vòng 2 – đang sửa theo kết quả chấm vòng 1 của GM** (02/12/2026).
+**ĐÃ XONG vòng 2 – chờ GM chấm** (02/12/2026).
+
+Tự kiểm vòng 2: `npm run build` sạch; `npm test` 103/103; B13 grep rỗng; `kiem-mat-cat` tất cả đạt (Fansipan qua đỉnh 3 106 m;
+375/768/1280: A, B, dấu con trỏ không bị che – đo `elementFromPoint`; con trỏ hiện trong biểu đồ; bảng gọn 46 px khi chưa chọn điểm;
+nút × 44×44); `kiem-bo-cuc` 88/88; `kiem-ban-phim-ghi-nguon`, `kiem-pwa`, `kiem-cham-3d`, `kiem-tim-kiem`, `kiem-nho-trang-thai` đạt.
+Ảnh mới: `docs/anh/q2-mat-cat-{375,768,1280}.png`, `q2-do-doc-375.png`.
 
 ### Vòng 1 – lỗi GM chấm (fresher D + Codex + Gemini) và cách sửa
 | # | Lỗi | Sửa |

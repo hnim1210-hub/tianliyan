@@ -41,7 +41,7 @@ for (const [w, h] of KHUNG) {
     t.datTrangThai({ congCuCham: 'mat-cat', diaThe: 'do-doc' });
     for (const ll of [[103.765, 22.297], [103.785, 22.305]]) {
       const point = t.map.project(ll);
-      t.map.fire('click', { lngLat: { lng: ll[0], lat: ll[1] }, point, originalEvent: new MouseEvent('click') });
+      t.map.fire('click', { lngLat: t.map.unproject(point), point, originalEvent: new MouseEvent('click') });
     }
   });
   await p.waitForFunction(() => !document.querySelector('.mc-chi-tiet').hidden, null, { timeout: 60000 });
