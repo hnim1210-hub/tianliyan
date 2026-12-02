@@ -133,7 +133,7 @@ export function layVatCan(): HinhChuNhat[] {
 /** Số lần đo lại sau hoạt ảnh / sau khi thu gọn thẻ. */
 const SO_LAN_THU = 2;
 /** Số bước nhảy thử khi giải vị trí bằng phản hồi (3D nghiêng). */
-const SO_BUOC_GIAI = 12;
+const SO_BUOC_GIAI = 20;
 /** Trong khoảng này sau một sự kiện bắt buộc, lần đo lại khi bản đồ yên cũng là bắt buộc. */
 const BAT_BUOC_SAU_MS = 5000;
 /** Bước giảm hệ số cỡ khi thử co đối tượng. */
@@ -251,7 +251,8 @@ export function layBoGiu(map: BanDo): BoGiu {
       const zoomGoc = map.getZoom();
       let buoc = 1, truoc = { dx: 0, dy: 0 };
       for (let i = 0; i < SO_BUOC_GIAI && kq && (kq.dx || kq.dy); i++) {
-        if (kq.dx * truoc.dx + kq.dy * truoc.dy < 0) buoc /= 2;
+        // Vọt lố (đổi chiều) → giảm nửa bước; đi đúng chiều → tăng dần lại (tới cả bước).
+        buoc = kq.dx * truoc.dx + kq.dy * truoc.dy < 0 ? buoc / 2 : Math.min(1, buoc * 1.5);
         const d = { dx: kq.dx * buoc, dy: kq.dy * buoc };
         map.panBy([-d.dx, -d.dy], { animate: false });
         // 3D có địa hình: MapLibre giữ độ cao camera nên dời tâm qua chỗ cao/thấp làm zoom tự đổi → trả đúng zoom cũ (không tự thu nhỏ).
