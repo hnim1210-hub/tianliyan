@@ -38,3 +38,19 @@ test('không mức nào làm được → null', () => {
 test('phongQuanh: thu nhỏ quanh tâm giữ tâm, co đều hai phía', () => {
   assert.deepEqual(phongQuanh(hcn(0, 0, 100, 50), { x: 50, y: 25 }, 0.5), hcn(25, 12.5, 50, 25));
 });
+
+test('tích hợp: các hình xét RIÊNG – khe giữa hai đối tượng được phép có lớp phủ', () => {
+  // La bàn bên trái, điểm B bên phải, thẻ nằm giữa hai cái: không cần dịch (gộp thành một hình bao thì sẽ báo chồng).
+  const kq = timDichChuyen([[hcn(20, 400, 100, 100), hcn(300, 400, 30, 30)]], [hcn(150, 380, 100, 150)], hcn(0, 0, 375, 700), 8);
+  assert.deepEqual(kq, { dx: 0, dy: 0, muc: 0 });
+});
+
+test('tích hợp: hai đối tượng cùng dịch một lượng, không cái nào bị che sau khi dịch', () => {
+  const vatCan = [hcn(8, 8, 300, 250)];
+  const ds = [hcn(40, 200, 120, 120), hcn(250, 240, 30, 30)];
+  const kq = timDichChuyen([ds], vatCan, hcn(0, 0, 375, 700), 8)!;
+  for (const r of ds) {
+    const d = hcn(r.left + kq.dx, r.top + kq.dy, r.right - r.left, r.bottom - r.top);
+    assert.ok(d.top >= 266 || d.left >= 316, JSON.stringify({ kq, d }));
+  }
+});

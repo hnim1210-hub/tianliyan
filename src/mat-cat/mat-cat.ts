@@ -19,7 +19,7 @@ import {
   type BoCuc,
   type MauBieuDo,
 } from './bieu-do.ts';
-import { giuDiemTrongVungTrong } from '../giao-dien/vung-trong.ts';
+import { layBoGiu } from '../giao-dien/vung-trong.ts';
 import {
   diemGanNhat,
   chiSoSauPhim,
@@ -215,6 +215,7 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
       else b = [p.lng, p.lat];
       capNhatDuong();
       if (a && b) void tinh(false);
+      giuTrong(); // thả dấu dưới lớp phủ → dịch ra chỗ trống
     });
     return m;
   };
@@ -276,53 +277,35 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     }
     return ds;
   }
-  function giuTrong(thuNho: boolean, thoiGian?: number) {
-    const ds = diemCanThay();
-    if (!ds.length) return;
-    giuDiemTrongVungTrong(map, ds, {
-      banKinh: banKinhDau(),
-      thuNho,
-      thoiGian,
-      // Màn quá chật (điện thoại, nghiêng 3D, bảng + chú giải cùng mở): thu gọn bảng mặt cắt về một dòng tóm tắt
-      // (bấm "Mở" để xem lại) rồi đo lại – thấy được A, B trên bản đồ quan trọng hơn giữ biểu đồ mở.
-      khiKhongVua: () => {
-        if (gon || !matCatHienTai || nguoiDungChonGon) return; // người dùng đã tự bấm Gọn/Mở: tôn trọng, không tự đổi
-        tuThuGon = true;
-        datGon(true);
-        requestAnimationFrame(() => giuTrong(thuNho, thoiGian));
-      },
-    });
-  }
-  // Xoay, nghiêng, đổi cỡ màn (xoay máy): đo lại bắt buộc (kể cả khi điểm đã ra ngoài màn do chính phép xoay/nghiêng).
-  const sauXoayNghieng = () => {
-    if (bang.hidden || !a) return;
-    if (map.isMoving()) map.once('moveend', sauXoayNghieng);
-    else giuTrong(true);
+  // Giữ A, B, con trỏ trong vùng trống qua bộ điều phối chung (cùng la bàn): một lần dịch cho mọi công cụ, không tự thu nhỏ
+  // bản đồ. Không vừa thì thu gọn bảng mặt cắt về một dòng tóm tắt (trừ khi người dùng đã tự bấm Gọn/Mở) – thấy A, B quan trọng hơn.
+  const boGiu = layBoGiu(map);
+  const hinhDiem = (d: [number, number]) => {
+    const c = map.getContainer().getBoundingClientRect();
+    const p = map.project(d);
+    const r = banKinhDau();
+    return { left: c.left + p.x - r, right: c.left + p.x + r, top: c.top + p.y - r, bottom: c.top + p.y + r };
   };
-  map.on('rotateend', sauXoayNghieng);
-  map.on('pitchend', sauXoayNghieng);
-  map.on('resize', sauXoayNghieng);
-  // Lớp phủ đổi cỡ (mở bảng, hiện chú giải, xoay máy…): kiểm lại – chỉ khi A, B đang trên màn (người dùng tự kéo đi thì để yên).
-  let henGiu = 0;
-  const khiLopPhuDoi = () => {
-    if (henGiu || bang.hidden || !a) return;
-    henGiu = requestAnimationFrame(() => {
-      henGiu = 0;
-      if (map.isMoving() || !a) return;
+  boGiu.dangKy({
+    hinh: () => {
+      const ds = bang.hidden ? [] : diemCanThay();
+      return ds.length ? [ds.map(hinhDiem)] : null;
+    },
+    trenMan: () => {
       const c = map.getCanvas();
-      const trenMan = [a, duongVe.at(-1)].filter(Boolean).every((d) => {
+      return [a, duongVe.at(-1)].filter(Boolean).every((d) => {
         const p = map.project(d as [number, number]);
         return p.x >= 0 && p.y >= 0 && p.x <= c.clientWidth && p.y <= c.clientHeight;
       });
-      if (trenMan) giuTrong(true);
-    });
-  };
-  const roLopPhu = new ResizeObserver(khiLopPhuDoi);
-  roLopPhu.observe(document.getElementById('khu-tren') ?? khe);
-  map.once('load', () => {
-    for (const s of ['.maplibregl-ctrl-top-right', '.maplibregl-ctrl-bottom-right', '.maplibregl-ctrl-bottom-left'])
-      for (const e of document.querySelectorAll(s)) roLopPhu.observe(e);
+    },
+    thuGon: () => {
+      if (gon || !matCatHienTai || nguoiDungChonGon) return false; // người dùng đã tự bấm Gọn/Mở: tôn trọng
+      tuThuGon = true;
+      datGon(true);
+      return true;
+    },
   });
+  const giuTrong = () => boGiu.yeuCau(true);
 
   function datTin(chu: string, loi = false) {
     tin.textContent = chu;
@@ -359,7 +342,7 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     if (phienNay !== phien) return; // đã chọn điểm khác / đóng trong lúc đọc
     matCatHienTai = mc;
     hienKetQua(mc);
-    if (giuTrongSau) requestAnimationFrame(() => giuTrong(true)); // sau khi bảng đã giãn ra
+    if (giuTrongSau) giuTrong(); // bộ điều phối đo ở khung hình sau, khi bảng đã giãn ra
   }
 
   function tomTat(mc: MatCat): string {
@@ -458,7 +441,7 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     const viTri: [number, number] = duongVe[i] ?? [p.lng, p.lat];
     dauConTro.setLngLat(viTri).addTo(map);
     // Dấu con trỏ bị che (người dùng đã kéo bản đồ đi) → dịch cho lộ ra, giữ cả A, B cùng lộ.
-    if (giuThay) giuTrong(true, 200);
+    if (giuThay) giuTrong();
   }
 
   // Rê chuột / chạm-kéo ngón tay trên biểu đồ. Ngón tay nhấc lên vẫn giữ dấu (tablet không có rê).
@@ -512,6 +495,7 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
       boKetQua();
       datTin(CHU_CHON_B);
       capNhatDuong();
+      giuTrong();
     } else {
       b = p;
       capNhatDuong();

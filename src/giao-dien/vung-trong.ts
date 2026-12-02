@@ -1,10 +1,9 @@
-// VÙNG TRỐNG của bản đồ: phần màn hình không bị thẻ, thông báo, ghi chú, nút bản đồ che.
-// Dùng chung cho mọi thứ cần luôn nhìn thấy trên bản đồ (la bàn – Q1, đường mặt cắt + dấu – Q2).
-// `timDichChuyen`, `phongQuanh`, `HinhChuNhat`: CHÉP NGUYÊN từ src/la-ban/vung-trong.ts của Q1 (nhánh claude/q1-la-ban,
-// 1775ede) để GM gộp thành một module (Q1 giữ `chonCoVaDichChuyen` riêng cho việc co la bàn).
-// Ví dụ đời thường: đặt tấm bản vẽ lên bàn đầy giấy tờ – đẩy tấm bản vẽ ít nhất có thể sao cho phần quan trọng
-// không bị tờ nào đè lên.
-import type { LngLatLike, Map as BanDo } from 'maplibre-gl';
+// VÙNG TRỐNG của bản đồ: phần màn hình không bị thẻ, thông báo, ghi chú, nút bản đồ che – MỘT module chung (tích hợp GĐ2)
+// cho mọi thứ cần luôn nhìn thấy trên bản đồ: la bàn (Q1: tâm, tay nắm, vòng ngoài), mặt cắt (Q2: A, B, con trỏ).
+// Ví dụ đời thường: đặt hai tấm bản vẽ lên bàn đầy giấy tờ – đẩy cả bàn giấy ít nhất có thể sao cho phần quan trọng của
+// CẢ HAI tấm không bị tờ nào đè; vẫn không vừa thì gập bớt tờ giấy của chính mình (thu gọn thẻ), không bao giờ thu nhỏ bản đồ.
+import type { Map as BanDo } from 'maplibre-gl';
+
 export interface HinhChuNhat {
   left: number;
   top: number;
@@ -14,20 +13,11 @@ export interface HinhChuNhat {
 
 const chongNhau = (a: HinhChuNhat, b: HinhChuNhat) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-const gop = (ds: HinhChuNhat[]): HinhChuNhat => ({
-  left: Math.min(...ds.map((r) => r.left)),
-  top: Math.min(...ds.map((r) => r.top)),
-  right: Math.max(...ds.map((r) => r.right)),
-  bottom: Math.max(...ds.map((r) => r.bottom)),
-});
-const doi = (r: HinhChuNhat, dx: number, dy: number) => ({
-  left: r.left + dx, top: r.top + dy, right: r.right + dx, bottom: r.bottom + dy,
-});
 
 /**
- * Tìm dịch chuyển (dx, dy) nhỏ nhất đưa phần cần thấy ra vùng trống: nằm trong khung (cách mép `le`) và không chồng vật cản
- * nào (cách `le`). Thử lần lượt các mức ưu tiên (ví dụ: [vòng ngoài + tay nắm], rồi [tâm + tay nắm], rồi [tâm]); mức đầu tiên
- * làm được thì dùng. Không chồng sẵn → {0, 0}. Không mức nào làm được → null (màn quá nhỏ: để nguyên).
+ * Tìm dịch chuyển (dx, dy) ngắn nhất đưa MỌI hình của một mức ưu tiên ra vùng trống: từng hình nằm trong khung (cách mép `le`)
+ * và không chồng vật cản nào (cách `le`). Các hình xét riêng (khe giữa hai hình được phép có lớp phủ). Thử lần lượt các mức;
+ * mức đầu tiên làm được thì dùng. Không chồng sẵn → {0, 0}. Không mức nào làm được → null.
  */
 export function timDichChuyen(
   mucUuTien: HinhChuNhat[][],
@@ -37,24 +27,39 @@ export function timDichChuyen(
 ): { dx: number; dy: number; muc: number } | null {
   const can = vatCan.map((o) => ({ left: o.left - le, top: o.top - le, right: o.right + le, bottom: o.bottom + le }));
   for (let muc = 0; muc < mucUuTien.length; muc++) {
-    const T = gop(mucUuTien[muc]);
-    const hopLe = (dx: number, dy: number) => {
-      const r = doi(T, dx, dy);
-      return r.left >= khung.left + le && r.right <= khung.right - le && r.top >= khung.top + le &&
-        r.bottom <= khung.bottom - le && !can.some((o) => chongNhau(r, o));
-    };
+    const ds = mucUuTien[muc];
+    if (!ds.length) return { dx: 0, dy: 0, muc };
+    const hopLe = (dx: number, dy: number) =>
+      ds.every((T) => {
+        const r = { left: T.left + dx, top: T.top + dy, right: T.right + dx, bottom: T.bottom + dy };
+        return r.left >= khung.left + le && r.right <= khung.right - le && r.top >= khung.top + le &&
+          r.bottom <= khung.bottom - le && !can.some((o) => chongNhau(r, o));
+      });
     if (hopLe(0, 0)) return { dx: 0, dy: 0, muc };
-    // Ứng viên: sát mép từng vật cản / mép khung theo mỗi trục; thử mọi cặp, lấy dịch chuyển ngắn nhất.
-    const ungVienX = new Set([0, khung.left + le - T.left, khung.right - le - T.right]);
-    const ungVienY = new Set([0, khung.top + le - T.top, khung.bottom - le - T.bottom]);
-    for (const o of can) {
-      ungVienX.add(o.right - T.left).add(o.left - T.right);
-      ungVienY.add(o.bottom - T.top).add(o.top - T.bottom);
+    // Ứng viên: đưa một hình sát mép một vật cản / mép khung theo mỗi trục; thử các cặp theo độ dài tăng dần.
+    const ungVienX = new Set([0]), ungVienY = new Set([0]);
+    for (const T of ds) {
+      ungVienX.add(khung.left + le - T.left).add(khung.right - le - T.right);
+      ungVienY.add(khung.top + le - T.top).add(khung.bottom - le - T.bottom);
+      for (const o of can) {
+        ungVienX.add(o.right - T.left).add(o.left - T.right);
+        ungVienY.add(o.bottom - T.top).add(o.top - T.bottom);
+      }
     }
+    const xs = [...ungVienX].sort((p, q) => Math.abs(p) - Math.abs(q));
+    const ys = [...ungVienY].sort((p, q) => Math.abs(p) - Math.abs(q));
     let tot: { dx: number; dy: number } | null = null;
-    for (const dx of ungVienX)
-      for (const dy of ungVienY)
-        if (hopLe(dx, dy) && (!tot || Math.hypot(dx, dy) < Math.hypot(tot.dx, tot.dy))) tot = { dx, dy };
+    let totDai = Infinity;
+    for (const dx of xs) {
+      if (Math.abs(dx) >= totDai) break;
+      for (const dy of ys) {
+        if (Math.hypot(dx, dy) >= totDai) break;
+        if (hopLe(dx, dy)) {
+          tot = { dx, dy };
+          totDai = Math.hypot(dx, dy);
+        }
+      }
+    }
     if (tot) return { ...tot, muc };
   }
   return null;
@@ -70,9 +75,23 @@ export function phongQuanh(r: HinhChuNhat, c: { x: number; y: number }, f: numbe
   };
 }
 
-// ---------- Phần DOM (đo lớp phủ thật trên màn) ----------
+/** Một thứ cần giữ trong vùng trống (la bàn, mặt cắt…). */
+export interface DoiTuongGiu {
+  /**
+   * Các mức ưu tiên (mức 0 = muốn nhất), mỗi mức là các hình (toạ độ màn hình, đo MỚI mỗi lần gọi) phải lộ ra – ở hệ số cỡ `f`
+   * (1 = cỡ chuẩn; đối tượng không co được bỏ qua `f`). Trả null khi không cần giữ (đang ẩn).
+   */
+  hinh(f: number): HinhChuNhat[][] | null;
+  /** Đối tượng đang nằm trên màn? (người dùng tự kéo bản đồ đưa nó ra ngoài thì chỉ kéo lại sau sự kiện bắt buộc). */
+  trenMan(): boolean;
+  /** Đối tượng co được: hệ số nhỏ nhất cho phép (≤ 1) và hàm đặt cỡ. */
+  coToiThieu?(): number;
+  datCo?(f: number): void;
+  /** Hết cách: thu gọn lớp phủ của chính mình (KHÔNG thu cái người dùng đã tự mở). Trả true nếu đã thu được gì. */
+  thuGon?(): boolean;
+}
 
-/** Lớp phủ đè lên bản đồ (khớp LOP_PHU của Q1; riêng khu trên đo từng thẻ con, vì khe/thanh trải hết bề ngang khu trên). */
+/** Lớp phủ đè lên bản đồ. Khu trên đo từng thẻ con (khe/thanh trải hết bề ngang khu trên). */
 const LOP_PHU_GOC = [
   '.maplibregl-ctrl-top-right > *',
   '.maplibregl-ctrl-top-left > *',
@@ -80,8 +99,12 @@ const LOP_PHU_GOC = [
   '.maplibregl-ctrl-bottom-left > *',
   '#phien-ban',
 ];
+/** Vùng chứa lớp phủ: đổi cỡ thì tính lại. */
+const VUNG_LOP_PHU = ['#khu-tren', '.maplibregl-ctrl-top-right', '.maplibregl-ctrl-bottom-right', '.maplibregl-ctrl-bottom-left'];
 
-const hienThat = (e: HTMLElement) => !!e.offsetParent && !e.hidden && e.offsetWidth > 0 && e.offsetHeight > 0;
+// Đo bằng hình học, không theo pointer-events: lớp phủ không nhận chạm (pointer-events:none) vẫn che mắt nhìn.
+const hienThat = (e: HTMLElement) =>
+  !!e.offsetParent && !e.hidden && e.offsetWidth > 0 && e.offsetHeight > 0 && getComputedStyle(e).visibility !== 'hidden';
 
 /** Hình chữ nhật (toạ độ màn hình) của mọi lớp phủ đang hiện. Phần khu trên đã cuộn khuất không tính. */
 export function layVatCan(): HinhChuNhat[] {
@@ -104,67 +127,109 @@ export function layVatCan(): HinhChuNhat[] {
   return kq;
 }
 
-/** Số lần đo lại sau mỗi lần dịch/thu nhỏ (3D nghiêng: dịch theo điểm ảnh không chính xác ngay lần đầu). */
+/** Số lần đo lại sau mỗi lần dịch (3D nghiêng: dịch theo điểm ảnh lệch do phối cảnh). */
 const SO_LAN_THU = 4;
+/** Bước giảm hệ số cỡ khi thử co đối tượng. */
+const BUOC_CO = 0.05;
+const THOI_GIAN_DICH_MS = 300;
 
-export interface TuyChonGiuTrong {
-  /** Bán kính (điểm ảnh) quanh mỗi điểm cũng phải lộ ra (ví dụ nửa cỡ dấu). */
-  banKinh: number;
-  /** Cho phép thu nhỏ bản đồ khi các điểm không vừa vùng trống (mặc định chỉ dịch). */
-  thuNho?: boolean;
-  /** Thời gian chuyển cảnh (ms). */
-  thoiGian?: number;
-  /** Gọi khi đã thử hết (dịch, thu nhỏ) mà vẫn không vừa vùng trống – nơi gọi có thể thu gọn lớp phủ của mình rồi thử lại. */
-  khiKhongVua?: () => void;
+export interface KetQuaGiu {
+  dx: number;
+  dy: number;
+  muc: number;
+  heSo: number;
 }
 
-/**
- * Dịch (và nếu cần, thu nhỏ) bản đồ ít nhất để mọi điểm trong `diem` nằm trong vùng trống.
- * Trả false nếu màn quá nhỏ, không làm được (để nguyên).
- * Ví dụ đời thường: kéo tờ bản đồ trên bàn sao cho hai cái đinh ghim không bị cuốn sổ đè lên.
- */
-export function giuDiemTrongVungTrong(map: BanDo, diem: LngLatLike[], tc: TuyChonGiuTrong, lanThu = 0): boolean {
-  if (!diem.length) return true;
-  const c = map.getContainer().getBoundingClientRect();
-  const khung = { left: c.left, top: c.top, right: c.right, bottom: c.bottom };
-  const le = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--khoang-2')) || 0;
-  const diemMan = diem.map((d) => {
-    const p = map.project(d);
-    return { x: p.x + c.left, y: p.y + c.top };
-  });
-  const T = {
-    left: Math.min(...diemMan.map((p) => p.x)) - tc.banKinh,
-    right: Math.max(...diemMan.map((p) => p.x)) + tc.banKinh,
-    top: Math.min(...diemMan.map((p) => p.y)) - tc.banKinh,
-    bottom: Math.max(...diemMan.map((p) => p.y)) + tc.banKinh,
-  };
-  const vatCan = layVatCan();
-  const thoiGian = tc.thoiGian ?? 300;
-  const kq = timDichChuyen([[T]], vatCan, khung, le);
-  if (kq) {
-    if (kq.dx || kq.dy) {
-      // Dịch theo điểm ảnh màn hình chỉ đúng ở 2D; khi nghiêng 3D, phối cảnh làm điểm đi lệch → dịch xong đo lại,
-      // lặp tới khi lộ hết hoặc hết số lần (Q1 cũng gặp).
-      if (lanThu < SO_LAN_THU) map.once('moveend', () => giuDiemTrongVungTrong(map, diem, tc, lanThu + 1));
-      map.panBy([-kq.dx, -kq.dy], { duration: thoiGian });
+export interface BoGiu {
+  dangKy(dt: DoiTuongGiu): void;
+  /**
+   * Yêu cầu tính lại (gộp trong một khung hình). batBuoc = sự kiện của app (đặt, thả, xoay, nghiêng, đổi cỡ màn): kéo đối tượng
+   * vào kể cả khi nó đang ngoài màn; không bắt buộc (lớp phủ đổi cỡ): đối tượng ngoài màn thì để yên.
+   */
+  yeuCau(batBuoc?: boolean): void;
+  /** Kết quả lần tính gần nhất (cho script kiểm). */
+  lanCuoi(): KetQuaGiu | null;
+}
+
+const boGiuTheoMap = new WeakMap<BanDo, BoGiu>();
+
+/** Bộ điều phối vùng trống (một cho mỗi bản đồ). */
+export function layBoGiu(map: BanDo): BoGiu {
+  const co = boGiuTheoMap.get(map);
+  if (co) return co;
+  const ds: DoiTuongGiu[] = [];
+  let the = 0; // "thế hệ" yêu cầu: lượt cũ (đang chờ moveend) thấy thế hệ đổi thì bỏ – không dùng toạ độ cũ
+  let hen = 0;
+  let batBuocCho = false;
+  let lanCuoi: KetQuaGiu | null = null;
+
+  function yeuCau(batBuoc = false) {
+    batBuocCho ||= batBuoc;
+    if (hen) return;
+    hen = requestAnimationFrame(() => {
+      hen = 0;
+      const bb = batBuocCho;
+      batBuocCho = false;
+      const theNay = ++the;
+      if (map.isMoving()) map.once('moveend', () => theNay === the && yeuCau(bb));
+      else giu(bb, 0, theNay);
+    });
+  }
+
+  function giu(batBuoc: boolean, lanThu: number, theNay: number) {
+    if (theNay !== the) return;
+    const hoatDong = ds.filter((d) => d.hinh(1) && (batBuoc || d.trenMan()));
+    if (!hoatDong.length) return;
+    const c = map.getContainer().getBoundingClientRect();
+    const khung = { left: c.left, top: c.top, right: c.right, bottom: c.bottom };
+    const le = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--khoang-2')) || 0;
+    const vatCan = layVatCan();
+    const fMin = Math.min(1, ...hoatDong.map((d) => d.coToiThieu?.() ?? 1));
+    const soMuc = Math.max(...hoatDong.map((d) => d.hinh(1)!.length));
+    // Thứ tự: giữ mức ưu tiên cao nhất có thể; trong một mức, giữ cỡ lớn nhất có thể (co đối tượng trước khi hạ mức).
+    let kq: KetQuaGiu | null = null;
+    tim: for (let muc = 0; muc < soMuc; muc++)
+      for (let f = 1; f >= fMin - 1e-9; f -= BUOC_CO) {
+        const hinh = hoatDong.flatMap((d) => {
+          const m = d.hinh(d.datCo ? Math.max(f, d.coToiThieu?.() ?? 1) : 1)!;
+          return m[Math.min(muc, m.length - 1)];
+        });
+        const r = timDichChuyen([hinh], vatCan, khung, le);
+        if (r) {
+          kq = { dx: r.dx, dy: r.dy, muc, heSo: Math.round(f * 1000) / 1000 };
+          break tim;
+        }
+        if (fMin >= 1) break;
+      }
+    if (!kq) {
+      // Hết cách với cỡ và mức: thu gọn lớp phủ của chính các công cụ (theo thứ tự đăng ký), rồi đo lại.
+      const daThu = hoatDong.some((d) => d.thuGon?.());
+      if (daThu && lanThu < SO_LAN_THU) requestAnimationFrame(() => giu(batBuoc, lanThu + 1, theNay));
+      lanCuoi = null;
+      return;
     }
-    return true;
+    lanCuoi = kq;
+    for (const d of hoatDong) d.datCo?.(Math.max(kq.heSo, d.coToiThieu?.() ?? 1));
+    if (kq.dx || kq.dy) {
+      // Dịch theo điểm ảnh màn hình chỉ đúng ở 2D; nghiêng 3D thì phối cảnh làm lệch → dịch xong ĐO LẠI (lặp có giới hạn).
+      if (lanThu < SO_LAN_THU) map.once('moveend', () => giu(true, lanThu + 1, theNay));
+      map.panBy([-kq.dx, -kq.dy], { duration: THOI_GIAN_DICH_MS });
+    }
   }
-  if (!tc.thuNho || lanThu >= SO_LAN_THU) {
-    tc.khiKhongVua?.();
-    return false;
-  }
-  // Thu nhỏ quanh tâm nhóm điểm theo từng nấc ×0,8 cho tới khi vừa; thu xong đo lại (ở 3D phối cảnh làm co không đều).
-  const tam = { x: (T.left + T.right) / 2, y: (T.top + T.bottom) / 2 };
-  const loi = { left: T.left + tc.banKinh, right: T.right - tc.banKinh, top: T.top + tc.banKinh, bottom: T.bottom - tc.banKinh };
-  for (let f = 0.8; f > 0.02; f *= 0.8) {
-    const r = phongQuanh(loi, tam, f);
-    const nho = { left: r.left - tc.banKinh, right: r.right + tc.banKinh, top: r.top - tc.banKinh, bottom: r.bottom + tc.banKinh };
-    if (!timDichChuyen([[nho]], vatCan, khung, le)) continue;
-    map.easeTo({ zoom: map.getZoom() + Math.log2(f), around: map.unproject([tam.x - c.left, tam.y - c.top]), duration: thoiGian });
-    map.once('moveend', () => giuDiemTrongVungTrong(map, diem, tc, lanThu + 1));
-    return true;
-  }
-  tc.khiKhongVua?.();
-  return false;
+
+  const ro = new ResizeObserver(() => yeuCau());
+  const theoDoiLopPhu = () => {
+    for (const s of VUNG_LOP_PHU) for (const e of document.querySelectorAll(s)) ro.observe(e);
+  };
+  theoDoiLopPhu();
+  map.once('load', theoDoiLopPhu);
+  for (const su of ['rotateend', 'pitchend', 'resize'] as const) map.on(su, () => yeuCau(true));
+
+  const bo: BoGiu = {
+    dangKy: (dt) => void ds.push(dt),
+    yeuCau,
+    lanCuoi: () => lanCuoi,
+  };
+  boGiuTheoMap.set(map, bo);
+  return bo;
 }
