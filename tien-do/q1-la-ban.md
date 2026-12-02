@@ -32,7 +32,17 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Codex/Gemini thì báo GM.
 
 ## Trạng thái
-**ĐÃ XONG – chờ GM chấm (vòng 2)** (02/12/2026). Tự kiểm: build sạch · `npm test` 96/96 · `kiem-la-ban.mjs` 42/42 ·
+**Đang sửa lỗi vòng 2 (vòng cuối)** (02/12/2026). Vòng 2 đạt: logic, ranh giới các ca nêu, WMM, lật chữ, gợi ý nghiêng, token, vòng Địa nổi bật.
+
+### Lỗi vòng 2 cần sửa (sửa theo nguyên nhân gốc)
+Phải: (1) la bàn bị che sau các sự kiện khác (thẻ cao độ, mở chi tiết, thông báo, ghi chú, thả kéo tâm) → giữ la bàn trong vùng trống sau mọi sự kiện,
+script kiểm 375×700, 375×812, 812×375; (2) vùng chạm < 44 px khi màn thấp (trần bán kính 80) → sàn theo px, đo 812×375 + 3D 60°;
+(3) sơn tọa không nhất quán (gocToa cộng 180 làm tròn qua ranh) → một hàm duy nhất, test 1 ulp; (4) chặn click vẫn có thể nuốt click kế tiếp
+(kể cả bàn phím) → chỉ click của đúng lần thả trong khung ngắn, xoá cờ ở mọi pointerdown/keydown, có test.
+Nên: (5) chuanHoaGoc góc âm làm tròn lên ranh (−22,500000000000004 → 337,5); (6) không chặn menu chuột phải;
+(7) tia không cắt chữ sơn tô sáng; (8) chữ dài chừa lề trong ô. GM bác: đưa XE_DICH_PX/GIU_MS vào token.
+
+Vòng 2 nộp: ĐÃ XONG (02/12/2026). Tự kiểm: build sạch · `npm test` 96/96 · `kiem-la-ban.mjs` 42/42 ·
 `kiem-bo-cuc.mjs` 88 ô 0 lỗi · grep B13 rỗng · ảnh mới `docs/anh/la-ban-2d.png`, `la-ban-3d.png`, `la-ban-375.png`.
 
 Vòng 1 (GM chấm 02/12/2026: logic, WMM, hợp đồng dữ liệu ĐẠT; GM duyệt mặc định bắc từ, D1 để sau, đĩa phẳng nằm ngang là đúng).
