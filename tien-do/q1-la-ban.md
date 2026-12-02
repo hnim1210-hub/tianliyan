@@ -32,7 +32,10 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Codex/Gemini thì báo GM.
 
 ## Trạng thái
-**Đang làm** (02/12/2026): chạy kiểm bố cục chung, hoàn thiện ảnh chụp.
+**ĐÃ XONG – chờ GM chấm** (02/12/2026, nhánh `claude/q1-la-ban`).
+
+Tự kiểm lần cuối: `npm run build` sạch · `npm test` 92/92 · `node scripts/kiem-la-ban.mjs` 28/28 đạt ·
+`node scripts/kiem-bo-cuc.mjs` 88 ô, 0 lỗi (có la bàn bật, thẻ mở chi tiết) · lệnh kiểm B13 (grep mã màu/px ngoài token.css) rỗng.
 
 ### Đã xong
 - Hàm thuần 24 sơn `src/la-ban/son.ts` + test `son.test.ts` (24 ranh × 3 vòng × 2 phía, 0°/360°, góc âm, làm tròn sau phân loại, sơn tọa).
@@ -40,9 +43,10 @@ và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Code
   Test `wmm.test.ts`: khớp **100 ca kiểm chính thức NOAA** (≤ 0,005°) + máy tính NOAA tại Hà Nội, Đà Lạt, Fansipan (≤ 0,005°).
 
 - Kiểu dữ liệu `KetQuaDoHuong` + kho `trang-thai-la-ban.ts` (`layKetQuaDoHuong`, `theoDoiLaBan`) cho Q3; ghi ở `docs/hop-dong-tich-hop.md` mục 11.
-- Giao diện: mặt la bàn SVG là Marker căn theo mặt bản đồ (nằm trên mặt đất 2D/3D); nút "La bàn" + chạm giữ 0,6 s; kéo tâm; kéo tay nắm/dải dọc tia;
-  thẻ `#khe-la-ban`: góc 1 số lẻ + loại bắc, bảng hướng/tọa 3 vòng, Bắc từ|Bắc thật, Địa|Nhân|Thiên, độ lệch + WMM2025 + ngày, cảnh báo nhiễu từ;
-  màn nhỏ thẻ dạng gọn (một dòng sơn 3 vòng), nút ▾ mở chi tiết. Sơn hướng tô đỏ, sơn tọa tô xám xanh trên mặt la bàn.
+- Giao diện: mặt la bàn SVG là Marker căn theo mặt bản đồ (nằm trên mặt đất 2D/3D); nút "La bàn" (cạnh 2D|3D, luôn hiện) + chạm giữ 0,6 s; kéo tâm;
+  kéo tay nắm/dải dọc tia; thẻ `#khe-la-ban`: góc 1 số lẻ + loại bắc, bảng Hướng/Tọa × 3 vòng, Bắc từ|Bắc thật, Địa|Nhân|Thiên, độ lệch + WMM2025 + ngày,
+  cảnh báo nhiễu từ; màn nhỏ thẻ dạng gọn (một dòng sơn 3 vòng + tọa), nút ▾ mở chi tiết; màn nhỏ mở ghi nguồn thì tạm ẩn thẻ (một bảng một lúc).
+  Sơn hướng tô đỏ, sơn tọa tô xám xanh trên mặt la bàn.
 - `scripts/kiem-la-ban.mjs` (28 kiểm, đạt hết): nút + chạm giữ (chuột, cảm ứng), kéo tia (chuột, cảm ứng), xoay 70°/−130° + nghiêng 60°/30° số đọc
   giữ nguyên, tia vẽ chỉ đúng điểm đã kéo (lệch 0,15°), kéo lại tới cùng điểm khi bản đồ xoay/nghiêng cho cùng số, bắc từ/thật, bật/tắt vòng,
   kéo tâm ở 3D, nút ≥ 44 px, 375 px không tràn. Ảnh: `docs/anh/la-ban-2d.png`, `la-ban-3d.png`, `la-ban-375.png`.
@@ -51,7 +55,7 @@ và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Code
 - `index.html`: thêm khe `#khe-la-ban` dưới `#khe-cao-do`.
 - `src/main.ts`: import + gọi `khoiTaoLaBan(map)`, thêm `laBan` vào `window.__tianliyan`.
 - `src/giao-dien/token.css`: thêm nhóm `--ban-do-la-ban-*`, `--la-ban-*`.
-- `src/giao-dien/thanh-cong-cu.ts`: thêm `export` cho `MUI_TEN` (dùng lại biểu tượng ▾).
+- `src/giao-dien/thanh-cong-cu.ts`: thêm `export` cho `MUI_TEN` (dùng lại biểu tượng ▾). Nút "La bàn" do `la-ban.ts` chèn trước `#nhom-cong-cu` (không sửa thanh công cụ).
 - `scripts/kiem-bo-cuc.mjs`: bật la bàn + mở chi tiết trước khi đo, thêm `#khe-la-ban` vào danh sách khối.
 - `docs/hop-dong-tich-hop.md`: thêm mục 11 La bàn.
 
@@ -67,6 +71,9 @@ và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Code
 - **Kéo tia ở 3D:** hướng tới điểm mặt đất dưới ngón tay (ý "chỉ về ngọn núi kia"); chạm bầu trời bị bỏ qua.
 
 ### Bài học
+- Kiểm bố cục lần đầu 28 lỗi (thẻ la bàn đẩy khu trên đè ghi nguồn khi mở ở 375/641 px). Sửa: nút La bàn lên cạnh 2D|3D (đỡ một dòng thanh công cụ ở 641 px),
+  bảng xoay ngang, câu ngắn lại (thẻ mở 312 → 275 px ở 375, 258 → 204 px ở 641), màn nhỏ ẩn thẻ khi mở ghi nguồn. → Thêm khối mới vào khu trên thì chạy `kiem-bo-cuc.mjs` sớm.
+- Lọc log dài bằng `grep | head` khi chạy nền làm mất kết quả: ghi log ra tệp rồi mới lọc.
 - Màn 375 px: thẻ đọc số đầy đủ che nửa la bàn → làm dạng gọn mặc định ở màn nhỏ (cùng điểm ngắt với thanh công cụ).
 - Marker MapLibre: chặn `mousedown`/`touchstart` (không chỉ `pointerdown`) trên phần kéo được, nếu không bản đồ bị kéo theo.
 
