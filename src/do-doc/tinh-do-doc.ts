@@ -55,7 +55,7 @@ export function tinhDoDocHuong(o: OCaoDo, z: number, yO: number): DoDocHuong {
         huong[idx] = Number.NaN;
         continue;
       }
-      doDoc[idx] = (Math.atan(Math.hypot(dzDong, dzBac)) * 180) / Math.PI;
+      doDoc[idx] = (Math.atan(Math.sqrt(dzDong * dzDong + dzBac * dzBac)) * 180) / Math.PI; // sqrt nhanh hơn hypot nhiều lần
       // Hướng xuống dốc = ngược gradient; góc phương vị tính từ Bắc theo chiều kim đồng hồ.
       huong[idx] =
         dzDong === 0 && dzBac === 0 ? Number.NaN : ((Math.atan2(-dzDong, -dzBac) * 180) / Math.PI + 360) % 360;
@@ -66,6 +66,13 @@ export function tinhDoDocHuong(o: OCaoDo, z: number, yO: number): DoDocHuong {
 
 /** Bậc độ dốc: -1 = dưới bậc đầu (không tô) hoặc thiếu dữ liệu; 0…5 theo BAC_DO_DOC (nửa khoảng [a, b)). */
 export function bacDoDoc(doDoc: number): number {
+  return doDoc >= 0 && doDoc <= 90 ? BANG_BAC[Math.floor(doDoc)] : -1;
+}
+
+/** Tra bậc theo phần nguyên của độ (ngưỡng đều là số nguyên nên floor giữ đúng nửa khoảng [a, b)) – nhanh khi tô 262 nghìn điểm ảnh/ô. */
+const BANG_BAC = Int8Array.from({ length: 91 }, (_, d) => bacDoDocCham(d));
+
+function bacDoDocCham(doDoc: number): number {
   if (!(doDoc >= BAC_DO_DOC[0])) return -1;
   let k = 0;
   while (k + 1 < BAC_DO_DOC.length && doDoc >= BAC_DO_DOC[k + 1]) k++;
@@ -74,9 +81,11 @@ export function bacDoDoc(doDoc: number): number {
 
 /** Hướng 8 phương: 0 = Bắc [337,5°; 22,5°), 1 = Đông Bắc [22,5°; 67,5°)… 7 = Tây Bắc; -1 nếu không xác định. */
 export function huong8(goc: number): number {
-  if (!Number.isFinite(goc)) return -1;
-  const g = ((goc % 360) + 360) % 360;
-  return Math.floor((g + 22.5) / 45) % 8;
+  if (!(goc >= 0 && goc < 360)) {
+    if (!Number.isFinite(goc)) return -1;
+    goc = ((goc % 360) + 360) % 360;
+  }
+  return Math.floor((goc + 22.5) / 45) & 7;
 }
 
 export type KieuDiaThe = 'do-doc' | 'huong-suon';

@@ -10,6 +10,7 @@ import { apDungGiaoDien } from './giao-dien/chu-de.ts';
 import { giuHanhViGhiNguon } from './giao-dien/ghi-nguon.ts';
 import { batDauNho, khoiPhucTrangThai } from './giao-dien/nho-trang-thai.ts';
 import { taoThanhCongCu } from './giao-dien/thanh-cong-cu.ts';
+import { giuKhuTrenTrenKhuDuoi } from './mat-cat/giu-khu-tren.ts';
 import { khoiTaoMatCat } from './mat-cat/mat-cat.ts';
 import { khoiTaoTimKiem } from './tim-kiem/tim-kiem.ts';
 import { datTrangThai, layTrangThai } from './trang-thai/trang-thai.ts';
@@ -27,6 +28,7 @@ taoThanhCongCu($('thanh-cong-cu'), $('thong-bao'), map);
 khoiTaoTimKiem(map);
 khoiTaoMatCat(map, $('khe-mat-cat'), $('nhom-cong-cu')); // Q2: mặt cắt (C2)
 khoiTaoDiaThe(map, $('bang-lop'), $('khe-chu-giai')); // Q2: độ dốc / hướng sườn (C3)
+giuKhuTrenTrenKhuDuoi($('khu-tren')); // Q2: khu trên cao thêm → không lấn khối góc dưới, dài quá thì cuộn
 $('phien-ban').textContent = `Bản ${__MA_COMMIT__}`;
 
 // PWA (N3): chỉ đăng ký ở bản build (bản dev không cần, tránh lưu nhầm tệp đang sửa).

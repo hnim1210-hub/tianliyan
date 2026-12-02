@@ -1,0 +1,54 @@
+// Giữ khu trên (tìm kiếm, công cụ, cao độ, mặt cắt, chú giải, thông báo) không lấn xuống các khối góc dưới
+// (ghi nguồn, ghi chú dữ liệu, thước tỉ lệ, mã commit) ở MỌI cỡ màn: dài quá thì khu trên tự cuộn.
+// Cần từ Q2 vì bảng mặt cắt + chú giải làm khu trên cao hơn hẳn trước (C6: không chồng lấn).
+// Ví dụ đời thường: kệ treo tường không được dài chạm xuống mặt bàn – dài quá thì làm ngăn kéo trượt.
+
+/** Các khối góc dưới khu trên phải tránh. */
+const KHOI_DUOI = ['.maplibregl-ctrl-bottom-left', '.maplibregl-ctrl-bottom-right', '#phien-ban'];
+
+export function giuKhuTrenTrenKhuDuoi(khuTren: HTMLElement): void {
+  let hen = 0;
+  const tinh = () => {
+    hen = 0;
+    khuTren.style.maxHeight = '';
+    khuTren.style.overflowY = '';
+    const tren = khuTren.getBoundingClientRect().top;
+    const con = [...khuTren.children].filter((e) => (e as HTMLElement).offsetParent);
+    if (!con.length) return;
+    const trai = Math.min(...con.map((e) => e.getBoundingClientRect().left));
+    const phai = Math.max(...con.map((e) => e.getBoundingClientRect().right));
+    // Đỉnh thấp nhất có thể của khu trên = đỉnh của khối dưới nào nằm cùng cột ngang với nó.
+    let day = Number.POSITIVE_INFINITY;
+    for (const s of KHOI_DUOI)
+      for (const e of document.querySelectorAll(s))
+        for (const c of [e, ...e.children]) {
+          const r = c.getBoundingClientRect();
+          if (r.height > 0 && r.width > 0 && r.left < phai && r.right > trai) day = Math.min(day, r.top);
+        }
+    if (!Number.isFinite(day)) return;
+    const caoCss = Number.parseFloat(getComputedStyle(khuTren).maxHeight); // NaN khi "none"
+    const khoangHo = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--khoang-2'));
+    const toiDa = Math.min(day - tren - khoangHo, Number.isFinite(caoCss) ? caoCss : Number.POSITIVE_INFINITY);
+    if (khuTren.scrollHeight <= toiDa) return;
+    khuTren.style.maxHeight = `${Math.max(0, toiDa)}px`;
+    khuTren.style.overflowY = 'auto';
+  };
+  const hoan = () => {
+    if (!hen) hen = requestAnimationFrame(tinh);
+  };
+  const ro = new ResizeObserver(hoan);
+  for (const e of khuTren.children) ro.observe(e);
+  // Khối góc dưới do MapLibre tạo sau khi bản đồ dựng: tìm khi cây DOM đổi, rồi theo dõi cỡ của chúng
+  // (mở/đóng ghi nguồn, hiện/ẩn ghi chú đều làm khối đổi cỡ). Chỉ nghe thêm/bớt phần tử, không nghe đổi thuộc tính (rẻ khi kéo bản đồ).
+  const daTheoDoi = new WeakSet<Element>();
+  new MutationObserver(() => {
+    for (const s of KHOI_DUOI)
+      for (const e of document.querySelectorAll(s))
+        if (!daTheoDoi.has(e)) {
+          daTheoDoi.add(e);
+          ro.observe(e);
+        }
+  }).observe(document.body, { subtree: true, childList: true });
+  addEventListener('resize', hoan);
+  hoan();
+}

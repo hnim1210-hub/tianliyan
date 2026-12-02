@@ -9,16 +9,8 @@ import { DEM, ID_NGUON } from '../cau-hinh/nguon.ts';
 import { nguonDem } from '../cao-do/nguon-dem.ts';
 import { docToken, docTokenSo } from '../giao-dien/token.ts';
 import { datTrangThai, layTrangThai, theoDoi, type DiaThe } from '../trang-thai/trang-thai.ts';
-import {
-  BAC_DO_DOC,
-  TEN_HUONG,
-  TEN_HUONG_NGAN,
-  hexSangRgb,
-  tinhDoDocHuong,
-  toMau,
-  type KieuDiaThe,
-  type MauRgb,
-} from './tinh-do-doc.ts';
+import { BAC_DO_DOC, TEN_HUONG, TEN_HUONG_NGAN, hexSangRgb, type KieuDiaThe, type MauRgb } from './tinh-do-doc.ts';
+import type { YeuCauToMau } from './worker-dia-the.ts';
 import './do-doc.css';
 
 const GIAO_THUC = 'tly-dia-the';
@@ -39,6 +31,28 @@ function layBangMau(): Record<KieuDiaThe, MauRgb[]> {
   return bangMau;
 }
 
+let worker: Worker | null = null;
+let soYeuCau = 0;
+const dangCho = new Map<number, { xong: (px: Uint8ClampedArray<ArrayBuffer>) => void; hong: (e: Error) => void }>();
+
+/** Gửi ô cao độ sang worker tô màu (tạo worker ở lần dùng đầu). */
+function toMauTrongWorker(yc: Omit<YeuCauToMau, 'id'>): Promise<Uint8ClampedArray<ArrayBuffer>> {
+  if (!worker) {
+    worker = new Worker(new URL('./worker-dia-the.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e: MessageEvent<{ id: number; px?: Uint8ClampedArray<ArrayBuffer>; loi?: string }>) => {
+      const cho = dangCho.get(e.data.id);
+      dangCho.delete(e.data.id);
+      if (e.data.px) cho?.xong(e.data.px);
+      else cho?.hong(new Error(e.data.loi ?? 'Worker địa thế lỗi'));
+    };
+  }
+  const id = ++soYeuCau;
+  return new Promise((xong, hong) => {
+    dangCho.set(id, { xong, hong });
+    worker!.postMessage({ ...yc, id }, [yc.data.buffer]);
+  });
+}
+
 /** Giao thức ô: tly-dia-the://<kiểu>/<z>/<x>/<y> → ảnh RGBA đã giải mã (không cần mã hoá PNG). */
 async function taiODiaThe(thamSo: { url: string }, huy: AbortController) {
   const m = /^tly-dia-the:\/\/(do-doc|huong-suon)\/(\d+)\/(\d+)\/(\d+)$/.exec(thamSo.url);
@@ -46,8 +60,10 @@ async function taiODiaThe(thamSo: { url: string }, huy: AbortController) {
   const kieu = m[1] as KieuDiaThe;
   const [z, x, y] = [m[2], m[3], m[4]].map(Number);
   const o = await nguonDem.getDemTile(z, x, y, huy);
-  const anh = new ImageData(toMau(tinhDoDocHuong(o, z, y), kieu, layBangMau()[kieu]), o.width, o.height);
-  return { data: await createImageBitmap(anh) };
+  // Chép mảng cao độ trước khi chuyển sang worker: không đụng tới bản ô có thể đang nằm trong bộ đệm dùng chung.
+  const px = await toMauTrongWorker({ kieu, z, y, width: o.width, height: o.height, data: new Float32Array(o.data), mau: layBangMau()[kieu] });
+  if (huy.signal.aborted) throw new DOMException('Đã huỷ', 'AbortError');
+  return { data: await createImageBitmap(new ImageData(px, o.width, o.height)) };
 }
 
 function datLop(map: BanDo, diaThe: DiaThe) {

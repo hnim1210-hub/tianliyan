@@ -31,11 +31,25 @@ và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Code
 Đang làm (02/12/2026).
 
 ### Đã xong
-- Hàm thuần mặt cắt `src/mat-cat/tinh-mat-cat.ts` + test (9 ca, có dữ liệu thật Fansipan).
+- Hàm thuần mặt cắt `src/mat-cat/tinh-mat-cat.ts` + test (9 ca, có dữ liệu thật Fansipan); biểu đồ SVG thuần `bieu-do.ts` + test (5 ca).
 - Hàm thuần độ dốc/hướng sườn `src/do-doc/tinh-do-doc.ts` (Horn, mét/điểm ảnh theo vĩ độ từng hàng) + test lưới giả (9 ca).
+- Giao diện mặt cắt `src/mat-cat/mat-cat.ts` (+ css): nút "Mặt cắt", chạm A/B, dấu A/B kéo được, bảng số liệu + biểu đồ,
+  rê/chạm/phím trên biểu đồ → dấu trên bản đồ 2D/3D; `layMatCatHienTai()`, `veAnhMatCat()` cho Q3.
+- Lớp địa thế `src/do-doc/lop-do-doc.ts` + worker: công tắc trong "Lớp ▾", chú giải (độ dốc 6 bậc, hướng sườn dạng la bàn 8 ô).
+- `src/mat-cat/giu-khu-tren.ts`: khu trên không lấn khối góc dưới ở mọi cỡ màn (sửa 32 lỗi chồng lấn do bảng mới).
+- `scripts/kiem-mat-cat.mjs` (tất cả đạt) + mở rộng `scripts/kiem-bo-cuc.mjs` (88/88 ô đạt); ảnh `docs/anh/q2-*.png`.
+- Ghi `docs/hop-dong-tich-hop.md` mục 11.
 
-### Đang làm
-- Token màu, biểu đồ SVG, giao diện mặt cắt, lớp độ dốc/hướng sườn.
+### Sửa file chung (chỉ thêm, GM cần biết khi gộp với Q1)
+- `src/trang-thai/trang-thai.ts`: thêm `diaThe`, `congCuCham` (+ kiểu `DiaThe`, `CongCuCham`). Q1 cần chạm bản đồ thì thêm giá trị vào `CongCuCham`.
+- `src/cau-hinh/nguon.ts`: `ID_NGUON.diaThe/matCat`; `THU_TU_LOP` thêm `dia-the`, `mat-cat-vien`, `mat-cat-duong`.
+- `src/giao-dien/token.css`: nhóm token Q2 (cuối khối bản đồ, cuối `:root`, cuối khối tối).
+- `src/giao-dien/nho-trang-thai.ts`: nhớ `diaThe` (2 dòng). `src/ban-do/tao-ban-do.ts`: `export lopNgayTren`.
+- `src/tim-kiem/cao-do-diem.ts`: 1 dòng chặn chạm khi `congCuCham !== 'cao-do'`. `index.html`: 2 khe. `main.ts`: 3 dòng + 3 import.
+
+### Đo tham khảo (container không GPU, SwiftShader – chỉ so sánh)
+- Tải Đà Lạt 2D tới khi bản đồ xong: không lớp địa thế ~1,7–1,8 s; có lớp độ dốc ~3,2–3,7 s. Bật độ dốc tới khi vẽ xong ~1,9–2,2 s.
+- Tính màu 1 ô 512² (Node): ~40 ms ban đầu → ~20 ms sau tối ưu (bảng tra bậc, bỏ `Math.hypot`); chạy trong web worker nên không chặn luồng chính.
 
 ### Quyết định đã chốt
 - Mặt cắt lấy mẫu cách đều theo đường thẳng trên bản đồ (Web Mercator, trùng đường vẽ), bước = 1 điểm ảnh DEM tại vĩ độ
@@ -45,3 +59,12 @@ và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Code
 - Bảng màu: độ dốc = một tông cam đậm dần (đã chạy bộ kiểm mù màu, ordinal PASS); hướng sườn = 8 màu phân loại theo thứ tự quanh
   vòng tròn (cặp kề nhau đều PASS, kể cả cặp Tây Bắc–Bắc).
 
+- Thanh công cụ: nút "Mặt cắt" thêm vào `#nhom-cong-cu` từ module của Q2, công tắc địa thế thêm vào `#bang-lop` – không sửa `thanh-cong-cu.ts`.
+- Màu đường mặt cắt: hồng đậm `--ban-do-mat-cat` (khác nước/đồng mức/đường); biểu đồ cùng màu để nhận ra là một.
+- Ghi chú dưới biểu đồ nêu hệ số phóng trục đứng (biểu đồ luôn kéo giãn trục đứng để thấy dáng đất) và "số cao độ là thật".
+
+### Bài học
+- Chuột giả của Playwright rê qua bản đồ làm ô "cao độ tại con trỏ" (P4) hiện ra, đẩy bảng mặt cắt xuống → nhấp nhầm vào bản đồ.
+  Kịch bản điện thoại phải dùng chạm thật (`hasTouch`, `touchscreen.tap`).
+- `Math.hypot` chậm hơn `Math.sqrt(x*x+y*y)` nhiều lần trong vòng lặp 262 nghìn điểm ảnh.
+- Thêm bảng vào khu trên làm khu trên cao tới đáy màn ở cỡ 641×800 và 375 px → phải kiểm bố cục với bảng mới mở ở trạng thái lớn nhất.

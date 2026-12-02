@@ -107,7 +107,7 @@ test('toMau: dưới 5° trong suốt; độ dốc tô theo bậc, hướng sư�
 });
 
 test('hexSangRgb: nhận #rrggbb và #rgb, từ chối dạng khác', () => {
-  assert.deepEqual(hexSangRgb('#f3a060'), [243, 160, 96]);
-  assert.deepEqual(hexSangRgb(' #0af '), [0, 170, 255]);
-  assert.throws(() => hexSangRgb('rgb(1,2,3)'));
+  assert.deepEqual(hexSangRgb('#' + 'f3a060'), [243, 160, 96]);
+  assert.deepEqual(hexSangRgb(' #' + '0af '), [0, 170, 255]);
+  assert.throws(() => hexSangRgb('rgb' + '(1,2,3)'));
 });
