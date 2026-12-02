@@ -130,6 +130,16 @@ hiện có. Ưu tiên hiệu quả hơn tiết kiệm chi phí. Bảng tham kh�
 - Codex được cài sẵn ở mọi phiên mới nhờ setup script của môi trường Default; chỉ cần đăng
   nhập. Đăng nhập gắn với từng phiên cloud, đổi thiết bị vẫn dùng được.
 
+## Gemini (thêm 02/12/2026, người dùng duyệt)
+- **Vai trò:** người chấm độc lập thứ ba (cùng Claude, Codex), soi ảnh chụp màn hình (bố cục, chồng chữ, vị trí la bàn),
+  đọc tài liệu rất dài. Sáng tạo và tạo ảnh vẫn giao Codex. Dùng khi cần, không bắt buộc mỗi vòng.
+- Chạy bằng **Antigravity CLI (`agy`)** với tài khoản Google của người dùng (Gemini CLI đã ngừng cho tài khoản cá nhân từ 18/06/2026).
+  **Chỉ GM gọi.** Góp ý của Gemini cũng là một ý kiến, Claude lọc trước khi dùng.
+- **Cài + đăng nhập** (mỗi phiên cloud): cài từ `https://antigravity.google/cli/install.sh` (đọc script trước khi chạy);
+  chạy `agy` trong tmux, chọn Google OAuth, đưa người dùng link, người dùng dán mã lại cho GM, GM nhập vào terminal.
+- **Gọi một lần:** trong thư mục tạm, `GEMINI_FORCE_FILE_STORAGE=true AGY_CLI_DISABLE_AUTO_UPDATE=1 agy -p "<prompt tiếng Anh>" --model <slug>`
+  (xem `agy models`; chấm việc cần phán đoán dùng bản mạnh, ví dụ `gemini-4-neon-high`). Chế độ `-p` không hỏi quyền: công cụ cần duyệt sẽ bị từ chối.
+
 ## Báo cáo cho người dùng
 - Tiếng Việt, dễ hiểu, tinh gọn: kết luận trước, chi tiết sau, chỉ phần cần thiết.
 - Giải thích kỹ thuật kèm ví dụ đời thường.
