@@ -28,11 +28,22 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Codex/Gemini thì báo GM.
 
 ## Trạng thái
-**ĐÃ XONG – chờ GM chấm** (02/12/2026).
+**Vòng 2 – đang sửa theo kết quả chấm vòng 1 của GM** (02/12/2026).
 
-Tự kiểm: `npm run build` sạch; `npm test` 94/94; B13 grep rỗng; `kiem-mat-cat` tất cả đạt; `kiem-bo-cuc` 88/88 (đã thêm bảng
-mặt cắt + chú giải); hồi quy giai đoạn 1: `kiem-nho-trang-thai`, `kiem-pwa`, `kiem-cham-3d`, `kiem-tim-kiem`, `kiem-ban-phim-ghi-nguon`,
-`kiem-dinh-vi`, `kiem-fabdem` đều đạt.
+### Vòng 1 – lỗi GM chấm (fresher D + Codex + Gemini) và cách sửa
+| # | Lỗi | Sửa |
+|---|---|---|
+| 1 | Bảng/chú giải che A, B, dấu con trỏ (375/768/1280) | Module chung `src/giao-dien/vung-trong.ts`: `timDichChuyen`, `phongQuanh` chép nguyên từ Q1 (`src/la-ban/vung-trong.ts`, nhánh q1 @1775ede) + `layVatCan()` (đo lớp phủ thật, khu trên đo từng thẻ con, bỏ phần đã cuộn khuất) + `giuDiemTrongVungTrong(map, diem, {banKinh, thuNho})` (dịch ít nhất, không vừa thì thu nhỏ từng nấc ×0,8). Gọi khi có kết quả, khi lớp phủ đổi cỡ (chỉ khi A, B đang trên màn), khi dấu con trỏ bị che. **GM gộp:** Q1 nên import `timDichChuyen/phongQuanh/HinhChuNhat` từ module này (giữ `chonCoVaDichChuyen` của mình), có thể dùng luôn `layVatCan()` thay `LOP_PHU`. Kiểm bằng `elementFromPoint` tại tâm A, B, dấu con trỏ. |
+| 2 | Bảng chiếm ~300 px khi chưa chọn điểm | Chưa có kết quả: chỉ một dòng hướng dẫn + × (46 px). Có kết quả: nút "Gọn/Mở" thu về một dòng tóm tắt. Bật mặt cắt ở màn nhỏ thì tự thu "Công cụ". |
+| 3 | Con trỏ trong biểu đồ không hiện | Bật/tắt bằng lớp `.hien` (CSS), không dùng style inline. Script kiểm `display` thật + ảnh. |
+| 4 | Viền ô Horn kẹp → đường nối giả | `themVien(o, layKe)` ghép viền 1 điểm ảnh từ 8 ô kề (thiếu ô thì ngoại suy tuyến tính); test địa hình cong qua ranh 4 ô khớp hệt lưới liền. |
+| 5 | Ô đã bỏ vẫn được tính | Hàng đợi LIFO ở luồng chính, tối đa 2 ô trong worker; ô bị huỷ bỏ khỏi hàng trước khi gửi; huỷ được kiểm sau khi lấy ô DEM và sau khi tính. |
+| 6 | Khoảng cách, qua kinh tuyến 180° | Lấy mẫu theo đường tròn lớn (nội suy cầu), tổng = haversine; 179° Đ→179° T ở vĩ độ 20 ≈ 209 km (test). Đường vẽ = chính các điểm mẫu, kinh độ liền mạch. |
+| 7 | Trục Y thiếu "m"; nhãn con trỏ đè trục; dấu ngăn nghìn | Mốc trên cùng ghi "… m"; hàng trên cùng của biểu đồ dành cho nhãn con trỏ; dùng `dinhDangSoCaoDo`/`soNguyenNhomNghin` của GĐ1 (khoảng trắng hẹp). Thêm: chọn bước mốc gần 3 mốc nhất (lỗi cũ có lúc chỉ 1 mốc). |
+| 8 | Thang độ dốc khó phân biệt | Bước độ sáng ~0,10 OKLab (cũ ~0,07), độ đục lớp 0,6 → 0,75; vẫn PASS kiểm mù màu. |
+| 9 | Số cứng | Token `--net-luoi-bieu-do`, `--dai-vach-bieu-do`, `--net-vien-diem-bieu-do`, `--vach-dut-con-tro`; test màu đọc từ token.css. |
+| 10 | Tuyến Fansipan | Đi đúng qua đỉnh (A, B đối xứng qua 22.30306, 103.77528); ngưỡng 3 093–3 193 m → đo được 3 106 m. |
+| 11 | Nút × | Hàng đầu không còn lề âm đè lên dòng dưới; kiểm 44×44 + điểm mép 4 cạnh + tâm trúng nút (góc bo tròn thì trình duyệt không nhận chạm ở đúng góc). |
 
 ### Đã xong
 - Hàm thuần mặt cắt `src/mat-cat/tinh-mat-cat.ts` + test (9 ca, có dữ liệu thật Fansipan); biểu đồ SVG thuần `bieu-do.ts` + test (5 ca).
@@ -75,3 +86,5 @@ mặt cắt + chú giải); hồi quy giai đoạn 1: `kiem-nho-trang-thai`, `ki
 - Thêm bảng vào khu trên làm khu trên cao tới đáy màn ở cỡ 641×800 và 375 px → phải kiểm bố cục với bảng mới mở ở trạng thái lớn nhất.
 - Service worker PWA (`sw-mau.js`) coi mọi `assets/*.js` là tệp trang chính phải trỏ tới; worker mới đuôi `.js` làm cài PWA thất bại
   âm thầm (kiem-pwa treo ở `serviceWorker.ready`). → Worker mới phải đuôi `.mjs` (đã đặt trong `vite.config.ts`); thêm worker thì chạy `kiem-pwa`.
+- Đo vùng chạm bằng `elementFromPoint` sát góc nút bo tròn luôn trượt (góc nằm ngoài hình nút) → đo ở mép giữa 4 cạnh.
+- Hàm chọn bước mốc trục "làm tròn lên" có thể chỉ còn 1 mốc → chọn bước cho số mốc gần mong muốn nhất; test nhiều khoảng.

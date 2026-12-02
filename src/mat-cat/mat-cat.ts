@@ -19,14 +19,23 @@ import {
   type BoCuc,
   type MauBieuDo,
 } from './bieu-do.ts';
-import { diemGanNhat, layMauMatCat, thongKe, type DiemLngLat, type MatCat } from './tinh-mat-cat.ts';
+import { giuDiemTrongVungTrong } from '../giao-dien/vung-trong.ts';
+import {
+  diemGanNhat,
+  kinhDoLienMach,
+  layMauMatCat,
+  taoDiemMau,
+  thongKe,
+  type DiemLngLat,
+  type MatCat,
+} from './tinh-mat-cat.ts';
 import './mat-cat.css';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const CHU_CHON_A = 'Chạm bản đồ để chọn điểm đầu A.';
-const CHU_CHON_B = 'Chạm bản đồ để chọn điểm cuối B.';
+const CHU_CHON_A = 'Mặt cắt: chạm bản đồ chọn điểm đầu A.';
+const CHU_CHON_B = 'Mặt cắt: chạm bản đồ chọn điểm cuối B.';
 const CHU_DANG_DOC = 'Đang đọc cao độ dọc đường cắt…';
-const CHU_CHON_LAI = 'Chạm bản đồ để bắt đầu mặt cắt mới, hoặc kéo dấu A/B để chỉnh.';
+const CHU_CHON_LAI = 'Mặt cắt: chạm bản đồ để cắt mới, kéo dấu A/B để chỉnh.';
 
 let matCatHienTai: MatCat | null = null;
 
@@ -72,6 +81,9 @@ function mauManHinh(): MauBieuDo {
     chuPhu: 'var(--mau-chu-phu)',
     net: docTokenSo('--net-bieu-do'),
     banKinh: docTokenSo('--co-diem-bieu-do'),
+    netLuoi: docTokenSo('--net-luoi-bieu-do'),
+    daiVach: docTokenSo('--dai-vach-bieu-do'),
+    netVienDiem: docTokenSo('--net-vien-diem-bieu-do'),
   };
 }
 
@@ -87,6 +99,9 @@ function mauDaDoc(): MauBieuDo {
     nen: docToken('--mau-be-mat'),
     net: docTokenSo('--net-bieu-do'),
     banKinh: docTokenSo('--co-diem-bieu-do'),
+    netLuoi: docTokenSo('--net-luoi-bieu-do'),
+    daiVach: docTokenSo('--dai-vach-bieu-do'),
+    netVienDiem: docTokenSo('--net-vien-diem-bieu-do'),
   };
 }
 
@@ -110,33 +125,42 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
   const nut = tao('button', 'nut', 'Mặt cắt');
   nut.type = 'button';
   nut.dataset.id = 'mat-cat';
-  nut.addEventListener('click', () =>
-    datTrangThai({ congCuCham: layTrangThai().congCuCham === 'mat-cat' ? 'cao-do' : 'mat-cat' }),
-  );
+  nut.addEventListener('click', () => {
+    const bat = layTrangThai().congCuCham !== 'mat-cat';
+    datTrangThai({ congCuCham: bat ? 'mat-cat' : 'cao-do' });
+    // Màn nhỏ: bật xong thì thu gọn "Công cụ" để chừa chỗ chạm bản đồ (bước tiếp theo là chạm A).
+    const gon = document.querySelector<HTMLElement>('[data-id="cong-cu"]');
+    if (bat && gon?.offsetParent && gon.getAttribute('aria-expanded') === 'true') gon.click();
+  });
   nhomNut.append(nut);
   nhomCongCu.append(nhomNut);
 
-  // --- Bảng mặt cắt
+  // --- Bảng mặt cắt: chưa có kết quả thì chỉ một dòng hướng dẫn + nút đóng; có kết quả thì thêm số liệu + biểu đồ (thu gọn được).
   const bang = tao('section', 'the mc-bang');
   bang.setAttribute('aria-label', 'Mặt cắt địa hình');
   bang.hidden = true;
   const dau = tao('div', 'mc-dau');
-  const tieuDe = tao('strong', undefined, 'Mặt cắt địa hình');
+  const tin = tao('div', 'chu-phu mc-tin');
+  tin.setAttribute('role', 'status');
+  tin.setAttribute('aria-live', 'polite');
+  const nutGon = tao('button', 'nut mc-nut-gon');
+  nutGon.type = 'button';
+  nutGon.hidden = true;
+  nutGon.setAttribute('aria-controls', 'mc-chi-tiet');
+  nutGon.addEventListener('click', () => datGon(!gon));
   const nutDong = tao('button', 'nut mc-dong', '×');
   nutDong.type = 'button';
   nutDong.setAttribute('aria-label', 'Đóng mặt cắt');
   nutDong.addEventListener('click', () => datTrangThai({ congCuCham: 'cao-do' }));
-  dau.append(tieuDe, nutDong);
-  const tin = tao('div', 'chu-phu mc-tin');
-  tin.setAttribute('role', 'status');
-  tin.setAttribute('aria-live', 'polite');
+  dau.append(tin, nutGon, nutDong);
+  const chiTiet = tao('div', 'mc-chi-tiet');
+  chiTiet.id = 'mc-chi-tiet';
+  chiTiet.hidden = true;
   const soLieu = tao('dl', 'mc-so-lieu');
-  soLieu.hidden = true;
   const khungBieuDo = tao('div', 'mc-bieu-do');
-  khungBieuDo.hidden = true;
   const ghiChu = tao('div', 'chu-phu mc-ghi-chu');
-  ghiChu.hidden = true;
-  bang.append(dau, tin, soLieu, khungBieuDo, ghiChu);
+  chiTiet.append(soLieu, khungBieuDo, ghiChu);
+  bang.append(dau, chiTiet);
   khe.append(bang);
 
   const svg = document.createElementNS(SVG_NS, 'svg');
@@ -153,17 +177,25 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
   nhanConTro.hidden = true;
   khungBieuDo.append(svg, nhanConTro);
 
-  // --- Bản đồ: đường A–B + dấu A, B (kéo được) + dấu con trỏ
+  // --- Bản đồ: đường A–B (gấp khúc theo đường tròn lớn) + dấu A, B (kéo được) + dấu con trỏ
+  let a: DiemLngLat | null = null;
+  let b: DiemLngLat | null = null;
+  let duongVe: [number, number][] = []; // toạ độ vẽ (kinh độ liền mạch qua 180°)
+  let phien = 0;
+  let bc: BoCuc | null = null;
+  let dConTro: number | null = null;
+  let gon = false;
+
   const taoDau = (chu: string) => {
     const e = tao('div', 'mc-dau-diem', chu);
     e.setAttribute('aria-label', `Điểm ${chu} của mặt cắt (kéo để chỉnh)`);
     const m = new maplibregl.Marker({ element: e, anchor: 'center', draggable: true });
     m.on('dragend', () => {
-      const p = m.getLngLat();
+      const p = m.getLngLat().wrap();
       if (m === dauA) a = [p.lng, p.lat];
       else b = [p.lng, p.lat];
       capNhatDuong();
-      if (a && b) void tinh();
+      if (a && b) void tinh(false);
     });
     return m;
   };
@@ -171,52 +203,74 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
   const dauB = taoDau('B');
   const dauConTro = new maplibregl.Marker({ element: tao('div', 'mc-dau-con-tro'), anchor: 'center' });
 
-  let a: DiemLngLat | null = null;
-  let b: DiemLngLat | null = null;
-  let phien = 0;
-  let bc: BoCuc | null = null;
-  let dConTro: number | null = null;
-
   const themLop = () => {
     if (map.getSource(ID_NGUON.matCat)) return;
     map.addSource(ID_NGUON.matCat, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer(
-      {
-        id: 'mat-cat-vien',
-        type: 'line',
-        source: ID_NGUON.matCat,
-        layout: { 'line-cap': 'round' },
-        paint: { 'line-color': docToken('--ban-do-mat-cat-vien'), 'line-width': docTokenSo('--ban-do-net-mat-cat-vien') },
-      },
-      lopNgayTren(map, 'mat-cat-vien'),
-    );
-    map.addLayer(
-      {
-        id: 'mat-cat-duong',
-        type: 'line',
-        source: ID_NGUON.matCat,
-        layout: { 'line-cap': 'round' },
-        paint: { 'line-color': docToken('--ban-do-mat-cat'), 'line-width': docTokenSo('--ban-do-net-mat-cat') },
-      },
-      lopNgayTren(map, 'mat-cat-duong'),
-    );
+    for (const [id, mau, net] of [
+      ['mat-cat-vien', '--ban-do-mat-cat-vien', '--ban-do-net-mat-cat-vien'],
+      ['mat-cat-duong', '--ban-do-mat-cat', '--ban-do-net-mat-cat'],
+    ] as const)
+      map.addLayer(
+        {
+          id,
+          type: 'line',
+          source: ID_NGUON.matCat,
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': docToken(mau), 'line-width': docTokenSo(net) },
+        },
+        lopNgayTren(map, id),
+      );
   };
   if (map.loaded()) themLop();
   else map.once('load', themLop);
 
   function capNhatDuong() {
+    if (a && b) {
+      const { diem } = taoDiemMau(a, b, DEM.maxzoom, DEM.tileSize);
+      const lng = kinhDoLienMach(diem.map((p) => p.lng));
+      duongVe = diem.map((p, i) => [lng[i], p.lat]);
+    } else duongVe = [];
     if (!map.getSource(ID_NGUON.matCat)) themLop();
-    const nguon = map.getSource(ID_NGUON.matCat) as GeoJSONSource;
-    nguon.setData({
+    (map.getSource(ID_NGUON.matCat) as GeoJSONSource).setData({
       type: 'FeatureCollection',
-      features:
-        a && b ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[...a], [...b]] } }] : [],
+      features: duongVe.length ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: duongVe } }] : [],
     });
     if (a) dauA.setLngLat([...a]).addTo(map);
     else dauA.remove();
-    if (b) dauB.setLngLat([...b]).addTo(map);
+    // B vẽ theo kinh độ liền mạch với A (đường qua kinh tuyến 180° không bị dấu B nhảy sang mép kia).
+    if (b) dauB.setLngLat(duongVe.length ? duongVe[duongVe.length - 1] : [...b]).addTo(map);
     else dauB.remove();
   }
+
+  /** Giữ A, B (và dấu con trỏ nếu có) trong vùng trống của bản đồ – không bị bảng, chú giải, nút che. */
+  const banKinhDau = () => docTokenSo('--nut-toi-thieu') / 2;
+  function giuTrong(thuNho: boolean) {
+    if (!a) return;
+    const diem: [number, number][] = [[...a]];
+    if (duongVe.length) diem.push(duongVe[duongVe.length - 1]);
+    giuDiemTrongVungTrong(map, diem, { banKinh: banKinhDau(), thuNho });
+  }
+  // Lớp phủ đổi cỡ (mở bảng, hiện chú giải, xoay máy…): kiểm lại – chỉ khi A, B đang trên màn (người dùng tự kéo đi thì để yên).
+  let henGiu = 0;
+  const khiLopPhuDoi = () => {
+    if (henGiu || bang.hidden || !a) return;
+    henGiu = requestAnimationFrame(() => {
+      henGiu = 0;
+      if (map.isMoving() || !a) return;
+      const c = map.getCanvas();
+      const trenMan = [a, duongVe.at(-1)].filter(Boolean).every((d) => {
+        const p = map.project(d as [number, number]);
+        return p.x >= 0 && p.y >= 0 && p.x <= c.clientWidth && p.y <= c.clientHeight;
+      });
+      if (trenMan) giuTrong(true);
+    });
+  };
+  const roLopPhu = new ResizeObserver(khiLopPhuDoi);
+  roLopPhu.observe(document.getElementById('khu-tren') ?? khe);
+  map.once('load', () => {
+    for (const s of ['.maplibregl-ctrl-top-right', '.maplibregl-ctrl-bottom-right', '.maplibregl-ctrl-bottom-left'])
+      for (const e of document.querySelectorAll(s)) roLopPhu.observe(e);
+  });
 
   function datTin(chu: string, loi = false) {
     tin.textContent = chu;
@@ -224,16 +278,25 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     tin.classList.toggle('chu-phu', !loi);
   }
 
+  function datGon(g: boolean) {
+    gon = g;
+    chiTiet.hidden = g || !matCatHienTai;
+    nutGon.textContent = g ? 'Mở' : 'Gọn';
+    nutGon.setAttribute('aria-expanded', String(!g));
+    nutGon.setAttribute('aria-label', g ? 'Mở rộng bảng mặt cắt' : 'Thu gọn bảng mặt cắt');
+    if (matCatHienTai) datTin(g ? tomTat(matCatHienTai) : CHU_CHON_LAI);
+    if (!g) ve();
+  }
+
   function boKetQua() {
     phien++;
     matCatHienTai = null;
-    soLieu.hidden = true;
-    khungBieuDo.hidden = true;
-    ghiChu.hidden = true;
+    chiTiet.hidden = true;
+    nutGon.hidden = true;
     anConTro();
   }
 
-  async function tinh() {
+  async function tinh(giuTrongSau: boolean) {
     boKetQua();
     const phienNay = phien;
     datTin(CHU_DANG_DOC);
@@ -241,6 +304,14 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     if (phienNay !== phien) return; // đã chọn điểm khác / đóng trong lúc đọc
     matCatHienTai = mc;
     hienKetQua(mc);
+    if (giuTrongSau) requestAnimationFrame(() => giuTrong(true)); // sau khi bảng đã giãn ra
+  }
+
+  function tomTat(mc: MatCat): string {
+    const tk = thongKe(mc);
+    return tk
+      ? `${dinhDangKhoangCach(mc.tongKhoangCach)} · cao nhất ${dinhDangCao(tk.caoNhat.caoDo!)} · chênh ${dinhDangCao(tk.chenhCao)}`
+      : CHU_CHON_LAI;
   }
 
   function hienKetQua(mc: MatCat) {
@@ -254,7 +325,6 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
       );
       return;
     }
-    datTin(CHU_CHON_LAI);
     const muc: [string, string][] = [
       ['Dài', dinhDangKhoangCach(mc.tongKhoangCach)],
       ['Cao nhất', dinhDangCao(tk.caoNhat.caoDo!)],
@@ -269,16 +339,14 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
         return o;
       }),
     );
-    soLieu.hidden = false;
-    khungBieuDo.hidden = false;
-    ghiChu.hidden = false;
-    ve();
+    nutGon.hidden = false;
+    datGon(gon);
   }
 
   /** Vẽ (lại) biểu đồ theo bề rộng thật của khung (gọi khi có kết quả, khi đổi cỡ). */
   function ve() {
     const mc = matCatHienTai;
-    if (!mc || khungBieuDo.hidden) return;
+    if (!mc || chiTiet.hidden) return;
     const rong = Math.round(khungBieuDo.clientWidth);
     const cao = docTokenSo('--cao-bieu-do-mat-cat');
     if (rong <= 0) return;
@@ -295,18 +363,18 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     ghiChu.textContent =
       `Chạm hoặc rê trên biểu đồ để thấy vị trí trên bản đồ. Trục đứng phóng ×${phong >= 10 ? Math.round(phong) : phong.toFixed(1).replace('.', ',')} ` +
       `so với trục ngang; số cao độ là thật (không nhân phóng đại 3D). Lấy mẫu mỗi ~${Math.round(mc.buoc)} m.${thieu}`;
-    if (dConTro !== null) datConTro(dConTro);
+    if (dConTro !== null) datConTro(dConTro, false);
   }
   new ResizeObserver(() => ve()).observe(khungBieuDo);
 
   function anConTro() {
     dConTro = null;
-    conTro.style.display = 'none';
+    conTro.classList.remove('hien');
     nhanConTro.hidden = true;
     dauConTro.remove();
   }
 
-  function datConTro(d: number) {
+  function datConTro(d: number, giuThay = true) {
     const mc = matCatHienTai;
     if (!mc || !bc) return;
     const p = diemGanNhat(mc, d);
@@ -319,26 +387,30 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     line.setAttribute('y2', String(bc.cao - bc.duoi));
     circle.setAttribute('cx', String(x));
     circle.setAttribute('r', String(docTokenSo('--co-diem-bieu-do')));
-    circle.style.display = p.caoDo === null ? 'none' : '';
+    circle.style.visibility = p.caoDo === null ? 'hidden' : '';
     if (p.caoDo !== null) circle.setAttribute('cy', String(bc.y(p.caoDo)));
-    conTro.style.display = '';
+    conTro.classList.add('hien');
     const chu = `${p.caoDo === null ? 'Không có dữ liệu' : dinhDangCao(p.caoDo)} · cách A ${dinhDangKhoangCach(p.d)}`;
     nhanConTro.textContent = chu;
     nhanConTro.hidden = false;
-    // Nhãn nằm bên phải con trỏ; quá nửa biểu đồ thì lật sang trái để không tràn mép.
+    // Nhãn nằm ở hàng trên cùng (chừa sẵn trong bố cục), bên phải con trỏ; quá nửa biểu đồ thì lật sang trái.
     const lat = x > bc.rong / 2;
     nhanConTro.style.left = lat ? '' : `${x}px`;
     nhanConTro.style.right = lat ? `${bc.rong - x}px` : '';
     svg.setAttribute('aria-valuenow', String(Math.round(p.d)));
     svg.setAttribute('aria-valuetext', chu);
-    dauConTro.setLngLat([p.lng, p.lat]).addTo(map);
+    const i = mc.diem.indexOf(p);
+    const viTri: [number, number] = duongVe[i] ?? [p.lng, p.lat];
+    dauConTro.setLngLat(viTri).addTo(map);
+    // Dấu con trỏ bị bảng/nút che (người dùng đã kéo bản đồ đi) → dịch bản đồ cho lộ ra.
+    if (giuThay) giuDiemTrongVungTrong(map, [viTri], { banKinh: docTokenSo('--co-dau-con-tro'), thoiGian: 200 });
   }
 
   // Rê chuột / chạm-kéo ngón tay trên biểu đồ. Ngón tay nhấc lên vẫn giữ dấu (tablet không có rê).
   const theoCon = (e: PointerEvent) => {
     if (!bc) return;
     const r = svg.getBoundingClientRect();
-    datConTro(bc.d(e.clientX - r.left));
+    datConTro(bc.d(e.clientX - r.left), e.type !== 'pointermove' || e.pointerType !== 'mouse');
   };
   svg.addEventListener('pointerdown', (e) => {
     svg.setPointerCapture(e.pointerId);
@@ -346,6 +418,9 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
   });
   svg.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'mouse' || svg.hasPointerCapture(e.pointerId)) theoCon(e);
+  });
+  svg.addEventListener('pointerup', (e) => {
+    if (dConTro !== null && e.pointerType !== 'mouse') datConTro(dConTro); // nhấc ngón: dấu cuối cùng phải lộ
   });
   svg.addEventListener('pointerleave', (e) => {
     if (e.pointerType === 'mouse') anConTro();
@@ -374,17 +449,19 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
       datTin(loai === 'troi' ? CHU_BAU_TROI : CHU_QUA_XA, true);
       return;
     }
-    const p: DiemLngLat = [e.lngLat.lng, e.lngLat.lat];
+    const w = e.lngLat.wrap();
+    const p: DiemLngLat = [w.lng, w.lat];
     if (!a || b) {
       a = p;
       b = null;
       boKetQua();
       datTin(CHU_CHON_B);
+      capNhatDuong();
     } else {
       b = p;
-      void tinh();
+      capNhatDuong();
+      void tinh(true);
     }
-    capNhatDuong();
   });
 
   // --- Bật/tắt chế độ theo trạng thái chung

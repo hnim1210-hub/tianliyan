@@ -1,5 +1,5 @@
 // Độ dốc và hướng sườn (GOAL C3) từ một ô cao độ. Hàm thuần, không phụ thuộc MapLibre/DOM → test bằng Node.
-// Phương pháp Horn (1981) trên cửa sổ 3×3, khoảng cách điểm ảnh tính theo vĩ độ TỪNG HÀNG (Web Mercator: càng xa xích
+// Phương pháp Horn (1981) trên cửa sổ 3×3 (viền ô lấy từ ô kề), khoảng cách điểm ảnh tính theo vĩ độ TỪNG HÀNG (Web Mercator: càng xa xích
 // đạo, một điểm ảnh càng ít mét).
 // Ví dụ đời thường: đặt một tấm ván nhỏ lên từng ô đất rồi đo xem ván nghiêng bao nhiêu độ và nghiêng về hướng nào.
 import type { OCaoDo } from '../cao-do/doc-cao-do.ts';
@@ -25,32 +25,77 @@ export interface DoDocHuong {
   huong: Float32Array;
 }
 
+/** Lấy ô kề theo hướng (dx, dy) ∈ {-1, 0, 1}²; null = không có (ngoài lưới, lỗi tải). */
+export type LayOKe = (dx: number, dy: number) => OCaoDo | null;
+
 /**
- * Tính độ dốc + hướng sườn cho mọi điểm ảnh của ô DEM ở (z, yO) (yO = số hàng ô, cần để biết vĩ độ).
- * Mép ô: lấy điểm ảnh mép (kẹp) và chia đúng khoảng cách thật (1 thay vì 2 điểm ảnh) → không có vạch ở ranh giới ô.
+ * Ghép viền 1 điểm ảnh quanh ô từ 8 ô kề → lưới (w+2)×(h+2), để Horn ở mép ô dùng đúng điểm ảnh của ô bên cạnh
+ * (không có đường nối giả ở ranh giới ô). Thiếu ô kề thì ngoại suy tuyến tính (2·mép − trong; góc = cạnh + cạnh − mép),
+ * giữ đúng mặt phẳng.
  */
-export function tinhDoDocHuong(o: OCaoDo, z: number, yO: number): DoDocHuong {
-  const { width: w, height: h, data } = o;
+export function themVien(o: OCaoDo, layKe: LayOKe): OCaoDo {
+  const { width: w, height: h } = o;
+  const W = w + 2;
+  const H = h + 2;
+  const p = new Float32Array(W * H);
+  const dat = (i: number, j: number, v: number) => (p[(j + 1) * W + i + 1] = v);
+  const lay = (i: number, j: number) => p[(j + 1) * W + i + 1];
+  for (let j = 0; j < h; j++) p.set(o.data.subarray(j * w, j * w + w), (j + 1) * W + 1);
+  const ke = (dx: number, dy: number) => {
+    const k = layKe(dx, dy);
+    return k && k.width === w && k.height === h ? k : null;
+  };
+  // Bốn cạnh
+  const tren = ke(0, -1), duoi = ke(0, 1), trai = ke(-1, 0), phai = ke(1, 0);
+  for (let i = 0; i < w; i++) {
+    dat(i, -1, tren ? tren.data[(h - 1) * w + i] : 2 * lay(i, 0) - lay(i, Math.min(1, h - 1)));
+    dat(i, h, duoi ? duoi.data[i] : 2 * lay(i, h - 1) - lay(i, Math.max(h - 2, 0)));
+  }
+  for (let j = 0; j < h; j++) {
+    dat(-1, j, trai ? trai.data[j * w + w - 1] : 2 * lay(0, j) - lay(Math.min(1, w - 1), j));
+    dat(w, j, phai ? phai.data[j * w] : 2 * lay(w - 1, j) - lay(Math.max(w - 2, 0), j));
+  }
+  // Bốn góc
+  for (const [dx, dy, i, j, iKe, jKe] of [
+    [-1, -1, -1, -1, w - 1, h - 1],
+    [1, -1, w, -1, 0, h - 1],
+    [-1, 1, -1, h, w - 1, 0],
+    [1, 1, w, h, 0, 0],
+  ] as const) {
+    const k = ke(dx, dy);
+    const iM = i < 0 ? 0 : w - 1; // điểm ảnh mép ở góc này
+    const jM = j < 0 ? 0 : h - 1;
+    dat(i, j, k ? k.data[jKe * w + iKe] : lay(i, jM) + lay(iM, j) - lay(iM, jM));
+  }
+  return { width: W, height: H, data: p };
+}
+
+/**
+ * Tính độ dốc + hướng sườn cho ô DEM ở (z, yO) (yO = số hàng ô, cần để biết vĩ độ).
+ * @param luoi ô đã ghép viền (`themVien`): (w+2)×(h+2); kết quả là w×h điểm ảnh bên trong.
+ */
+export function tinhDoDocHuong(luoi: OCaoDo, z: number, yO: number): DoDocHuong {
+  const W = luoi.width;
+  const data = luoi.data;
+  const w = W - 2;
+  const h = luoi.height - 2;
   const doDoc = new Float32Array(w * h);
   const huong = new Float32Array(w * h);
   const chuVi = 2 * Math.PI * BAN_KINH_XICH_DAO;
   for (let j = 0; j < h; j++) {
     const m = (chuVi * Math.cos((viDoHang(z, yO, j, h) * Math.PI) / 180)) / (w * 2 ** z);
-    const jt = Math.max(j - 1, 0);
-    const jd = Math.min(j + 1, h - 1);
-    const nhipDoc = (jd - jt) * m; // khoảng cách thật giữa hàng trên và hàng dưới (m)
+    const tren = j * W; // hàng phía bắc trong lưới có viền
+    const giua = tren + W;
+    const duoi = giua + W;
+    const chia = 8 * m; // Horn: trọng số 1-2-1, nhịp 2 điểm ảnh
     for (let i = 0; i < w; i++) {
-      const it = Math.max(i - 1, 0);
-      const ip = Math.min(i + 1, w - 1);
-      const nhipNgang = (ip - it) * m;
       const idx = j * w + i;
-      const a = data[jt * w + it], b = data[jt * w + i], c = data[jt * w + ip];
-      const d = data[j * w + it], f = data[j * w + ip];
-      const g = data[jd * w + it], hh = data[jd * w + i], k = data[jd * w + ip];
-      // Horn: trọng số 1-2-1; chia 4 × nhịp (nhịp = 2 điểm ảnh ở giữa ô → 8m như công thức gốc).
-      const dzDong = (c + 2 * f + k - (a + 2 * d + g)) / (4 * nhipNgang);
-      const dzBac = (a + 2 * b + c - (g + 2 * hh + k)) / (4 * nhipDoc); // hàng trên là phía bắc
-      if (!Number.isFinite(dzDong) || !Number.isFinite(dzBac) || !Number.isFinite(data[idx])) {
+      const a = data[tren + i], b = data[tren + i + 1], c = data[tren + i + 2];
+      const d = data[giua + i], e = data[giua + i + 1], f = data[giua + i + 2];
+      const g = data[duoi + i], hh = data[duoi + i + 1], k = data[duoi + i + 2];
+      const dzDong = (c + 2 * f + k - (a + 2 * d + g)) / chia;
+      const dzBac = (a + 2 * b + c - (g + 2 * hh + k)) / chia; // hàng trên là phía bắc
+      if (!Number.isFinite(dzDong) || !Number.isFinite(dzBac) || !Number.isFinite(e)) {
         doDoc[idx] = Number.NaN;
         huong[idx] = Number.NaN;
         continue;

@@ -9,6 +9,7 @@ import {
   diemGanNhat,
   doanThieu,
   khoangCachM,
+  kinhDoLienMach,
   layMauMatCat,
   metMotDiemAnh,
   taoDiemMau,
@@ -48,18 +49,30 @@ test('buocLayMau: bằng độ phân giải dữ liệu; đoạn dài thì giãn
   assert.ok(dai / buocLayMau(dai, 22, 12, 512) + 1 <= SO_DIEM_TOI_DA + 1e-9);
 });
 
-test('taoDiemMau: hai đầu đúng A, B; khoảng cách tăng dần; tổng ≈ haversine A–B; số điểm ≤ giới hạn', () => {
+test('taoDiemMau: hai đầu đúng A, B; khoảng cách tăng dần; tổng = haversine A–B; số điểm ≤ giới hạn', () => {
   const a = [103.70, 22.25] as const;
   const b = [103.85, 22.35] as const;
   const { diem, tong, buoc } = taoDiemMau(a, b, 12, 512);
   assert.deepEqual([diem[0].lng, diem[0].lat], [...a]);
   assert.deepEqual([diem.at(-1)!.lng, diem.at(-1)!.lat], [...b]);
   for (let i = 1; i < diem.length; i++) assert.ok(diem[i].d > diem[i - 1].d);
-  gan(tong, khoangCachM(a, b), khoangCachM(a, b) * 0.001, 'tổng');
+  gan(tong, khoangCachM(a, b), 1e-6, 'tổng');
+  // Mọi điểm nằm trên đường tròn lớn: tổng hai đoạn A→P, P→B = A→B.
+  for (const p of [diem[1], diem[Math.floor(diem.length / 2)], diem.at(-2)!])
+    gan(khoangCachM(a, [p.lng, p.lat]) + khoangCachM([p.lng, p.lat], b), tong, 0.01, 'trên đường tròn lớn');
   gan(buoc, buocLayMau(khoangCachM(a, b), 22.3, 12, 512), 0.5, 'bước');
   assert.ok(diem.length <= SO_DIEM_TOI_DA);
   const xa = taoDiemMau([100, 10], [108, 22], 12, 512);
   assert.ok(xa.diem.length <= SO_DIEM_TOI_DA);
+});
+
+test('taoDiemMau: qua kinh tuyến 180° đi đường ngắn (179° Đ → 179° T ở vĩ độ 20 ≈ 209 km)', () => {
+  const { diem, tong } = taoDiemMau([179, 20], [-179, 20], 12, 512);
+  gan(tong, 209_000, 1000, 'tổng');
+  assert.ok(diem.every((p) => Math.abs(p.lng) >= 178.99 && Math.abs(p.lng) <= 180), 'có điểm đi vòng qua kinh tuyến 0');
+  const lien = kinhDoLienMach(diem.map((p) => p.lng));
+  for (let i = 1; i < lien.length; i++) assert.ok(Math.abs(lien[i] - lien[i - 1]) < 0.1, 'đường vẽ không nhảy 360°');
+  gan(lien.at(-1)!, 181, 1e-9);
 });
 
 test('layMauMatCat: số khớp bộ đọc cao độ chung tại từng điểm; mỗi ô chỉ xin một lần', async () => {

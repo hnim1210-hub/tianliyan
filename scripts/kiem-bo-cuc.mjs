@@ -44,7 +44,7 @@ for (const [w, h] of KHUNG) {
       t.map.fire('click', { lngLat: { lng: ll[0], lat: ll[1] }, point, originalEvent: new MouseEvent('click') });
     }
   });
-  await p.waitForFunction(() => !document.querySelector('.mc-bieu-do').hidden, null, { timeout: 60000 });
+  await p.waitForFunction(() => !document.querySelector('.mc-chi-tiet').hidden, null, { timeout: 60000 });
 
   for (const congCu of coNutGon ? ['gon', 'mo'] : ['du']) {
   for (const mau of ['sang', 'toi']) {

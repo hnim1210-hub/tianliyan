@@ -17,22 +17,35 @@
 .mc-dau {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--khoang-2);
-  font-size: var(--co-chu);
-}
-.mc-dong {
-  border-radius: var(--bo-goc);
+  gap: var(--khoang-1);
+  /* Thẻ có đệm trong; hàng đầu kéo sát mép phải/trên/dưới để thẻ khi chỉ có một dòng hướng dẫn gọn nhất (≈ 1 nút cao). */
   margin: calc(-1 * var(--khoang-2)) calc(-1 * var(--khoang-3)) calc(-1 * var(--khoang-2)) 0;
+}
+.mc-tin {
+  flex: 1;
+  min-width: 0;
+}
+.mc-dau > .nut {
+  flex: none;
+  border-radius: var(--bo-goc);
+}
+.mc-nut-gon[hidden] {
+  display: none;
+}
+.mc-chi-tiet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-2);
+  margin-top: var(--khoang-2);
+}
+.mc-chi-tiet[hidden] {
+  display: none;
 }
 .mc-so-lieu {
   display: flex;
   flex-wrap: wrap;
   gap: var(--khoang-1) var(--khoang-3);
   margin: 0;
-}
-.mc-so-lieu[hidden] {
-  display: none;
 }
 .mc-muc dt {
   font-size: var(--co-chu-nho);
@@ -46,9 +59,6 @@
   position: relative;
   width: 100%;
   min-height: var(--cao-bieu-do-mat-cat);
-}
-.mc-bieu-do[hidden] {
-  display: none;
 }
 .mc-svg {
   display: block;
@@ -65,14 +75,18 @@
   display: none;
   pointer-events: none;
 }
+.mc-con-tro.hien {
+  display: inline;
+}
 .mc-con-tro line {
   stroke: var(--mau-chu-phu);
-  stroke-dasharray: 3 3;
+  stroke-width: var(--net-luoi-bieu-do);
+  stroke-dasharray: var(--vach-dut-con-tro);
 }
 .mc-con-tro circle {
   fill: var(--mau-mat-cat);
   stroke: var(--mau-be-mat);
-  stroke-width: 2;
+  stroke-width: var(--net-vien-diem-bieu-do);
 }
 .mc-nhan-con-tro {
   position: absolute;

@@ -9,7 +9,8 @@ import { DEM, ID_NGUON } from '../cau-hinh/nguon.ts';
 import { nguonDem } from '../cao-do/nguon-dem.ts';
 import { docToken, docTokenSo } from '../giao-dien/token.ts';
 import { datTrangThai, layTrangThai, theoDoi, type DiaThe } from '../trang-thai/trang-thai.ts';
-import { BAC_DO_DOC, TEN_HUONG, TEN_HUONG_NGAN, hexSangRgb, type KieuDiaThe, type MauRgb } from './tinh-do-doc.ts';
+import type { OCaoDo } from '../cao-do/doc-cao-do.ts';
+import { BAC_DO_DOC, TEN_HUONG, TEN_HUONG_NGAN, hexSangRgb, themVien, type KieuDiaThe, type MauRgb } from './tinh-do-doc.ts';
 import type { YeuCauToMau } from './worker-dia-the.ts';
 import './do-doc.css';
 
@@ -31,25 +32,58 @@ function layBangMau(): Record<KieuDiaThe, MauRgb[]> {
   return bangMau;
 }
 
+/** Số ô gửi worker cùng lúc: ít để ô đang nhìn không phải xếp sau cả loạt ô cũ. */
+const SO_O_DANG_TINH = 2;
+const loiHuy = () => new DOMException('Đã huỷ', 'AbortError');
+
+interface Viec {
+  yc: Omit<YeuCauToMau, 'id'>;
+  huy: AbortSignal;
+  xong: (px: Uint8ClampedArray<ArrayBuffer>) => void;
+  hong: (e: unknown) => void;
+}
 let worker: Worker | null = null;
 let soYeuCau = 0;
-const dangCho = new Map<number, { xong: (px: Uint8ClampedArray<ArrayBuffer>) => void; hong: (e: Error) => void }>();
+let dangTinh = 0;
+/** Hàng đợi LIFO: ô xin sau cùng thường là ô đang nhìn (kéo/zoom tới đâu xin tới đó) → tính trước. */
+const hangDoi: Viec[] = [];
+const dangCho = new Map<number, Viec>();
 
-/** Gửi ô cao độ sang worker tô màu (tạo worker ở lần dùng đầu). */
-function toMauTrongWorker(yc: Omit<YeuCauToMau, 'id'>): Promise<Uint8ClampedArray<ArrayBuffer>> {
-  if (!worker) {
-    worker = new Worker(new URL('./worker-dia-the.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = (e: MessageEvent<{ id: number; px?: Uint8ClampedArray<ArrayBuffer>; loi?: string }>) => {
-      const cho = dangCho.get(e.data.id);
-      dangCho.delete(e.data.id);
-      if (e.data.px) cho?.xong(e.data.px);
-      else cho?.hong(new Error(e.data.loi ?? 'Worker địa thế lỗi'));
-    };
+function layWorker(): Worker {
+  if (worker) return worker;
+  worker = new Worker(new URL('./worker-dia-the.ts', import.meta.url), { type: 'module' });
+  worker.onmessage = (e: MessageEvent<{ id: number; px?: Uint8ClampedArray<ArrayBuffer>; loi?: string }>) => {
+    const v = dangCho.get(e.data.id);
+    dangCho.delete(e.data.id);
+    dangTinh--;
+    if (v) {
+      if (e.data.px) v.xong(e.data.px);
+      else v.hong(new Error(e.data.loi ?? 'Worker địa thế lỗi'));
+    }
+    chay();
+  };
+  return worker;
+}
+
+function chay() {
+  while (dangTinh < SO_O_DANG_TINH && hangDoi.length) {
+    const v = hangDoi.pop()!;
+    if (v.huy.aborted) {
+      v.hong(loiHuy()); // ô đã bị MapLibre bỏ (kéo đi, đổi lớp): không tính nữa
+      continue;
+    }
+    const id = ++soYeuCau;
+    dangTinh++;
+    dangCho.set(id, v);
+    layWorker().postMessage({ ...v.yc, id }, [v.yc.data.buffer]);
   }
-  const id = ++soYeuCau;
+}
+
+/** Xếp ô vào hàng đợi tô màu của worker. */
+function toMauTrongWorker(yc: Omit<YeuCauToMau, 'id'>, huy: AbortSignal): Promise<Uint8ClampedArray<ArrayBuffer>> {
   return new Promise((xong, hong) => {
-    dangCho.set(id, { xong, hong });
-    worker!.postMessage({ ...yc, id }, [yc.data.buffer]);
+    hangDoi.push({ yc, huy, xong, hong });
+    chay();
   });
 }
 
@@ -59,11 +93,25 @@ async function taiODiaThe(thamSo: { url: string }, huy: AbortController) {
   if (!m) throw new Error(`URL ô địa thế sai: ${thamSo.url}`);
   const kieu = m[1] as KieuDiaThe;
   const [z, x, y] = [m[2], m[3], m[4]].map(Number);
-  const o = await nguonDem.getDemTile(z, x, y, huy);
-  // Chép mảng cao độ trước khi chuyển sang worker: không đụng tới bản ô có thể đang nằm trong bộ đệm dùng chung.
-  const px = await toMauTrongWorker({ kieu, z, y, width: o.width, height: o.height, data: new Float32Array(o.data), mau: layBangMau()[kieu] });
-  if (huy.signal.aborted) throw new DOMException('Đã huỷ', 'AbortError');
-  return { data: await createImageBitmap(new ImageData(px, o.width, o.height)) };
+  const n = 2 ** z;
+  // Ô giữa + 8 ô kề (để Horn ở mép ô dùng đúng điểm ảnh bên cạnh). Ô kề đều nằm trong bộ đệm DEM chung khi đang xem vùng đó;
+  // ô kề lỗi/ngoài lưới thì ngoại suy (themVien).
+  const layO = (dx: number, dy: number) =>
+    y + dy < 0 || y + dy >= n
+      ? Promise.resolve(null)
+      : nguonDem.getDemTile(z, (x + dx + n) % n, y + dy, huy).then((o) => o as OCaoDo, () => null);
+  const cacDx = [-1, 0, 1];
+  const cacO = await Promise.all(cacDx.flatMap((dy) => cacDx.map((dx) => layO(dx, dy))));
+  if (huy.signal.aborted) throw loiHuy();
+  const giua = cacO[4];
+  if (!giua) throw new Error(`Không tải được ô cao độ ${z}/${x}/${y}`);
+  const luoi = themVien(giua, (dx, dy) => cacO[(dy + 1) * 3 + dx + 1]);
+  const px = await toMauTrongWorker(
+    { kieu, z, y, width: luoi.width, height: luoi.height, data: luoi.data as Float32Array<ArrayBuffer>, mau: layBangMau()[kieu] },
+    huy.signal,
+  );
+  if (huy.signal.aborted) throw loiHuy();
+  return { data: await createImageBitmap(new ImageData(px, giua.width, giua.height)) };
 }
 
 function datLop(map: BanDo, diaThe: DiaThe) {

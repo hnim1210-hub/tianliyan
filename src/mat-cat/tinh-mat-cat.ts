@@ -1,7 +1,7 @@
 // Mặt cắt địa hình (GOAL C2): lấy mẫu cao độ dọc đoạn A–B và tính thống kê.
 // Hàm thuần, không phụ thuộc MapLibre/DOM → test được bằng Node.
 // Ví dụ đời thường: căng một sợi dây giữa hai cọc rồi cứ vài bước chân lại thả thước dây xuống đo độ cao mặt đất.
-import { taoBoDocCaoDo, toaDoO, type LayOCaoDo, type OCaoDo } from '../cao-do/doc-cao-do.ts';
+import { taoBoDocCaoDo, type LayOCaoDo, type OCaoDo } from '../cao-do/doc-cao-do.ts';
 
 /** Bán kính xích đạo WGS84 (m) – cũng là bán kính Web Mercator. */
 const BAN_KINH_XICH_DAO = 6_378_137;
@@ -62,33 +62,57 @@ export function buocLayMau(tong: number, latGiua: number, z: number, kichThuocO:
   return Math.max(metMotDiemAnh(latGiua, z, kichThuocO), tong / (SO_DIEM_TOI_DA - 1));
 }
 
-/** Vĩ độ từ tọa độ y Web Mercator chuẩn hoá [0, 1]. */
-function viDoTuY(y: number): number {
-  return deg(Math.atan(Math.sinh(Math.PI * (1 - 2 * y))));
+/** Vectơ đơn vị 3D của một điểm trên mặt cầu. */
+function vecto(p: DiemLngLat): [number, number, number] {
+  const lat = rad(p[1]);
+  const lng = rad(p[0]);
+  return [Math.cos(lat) * Math.cos(lng), Math.cos(lat) * Math.sin(lng), Math.sin(lat)];
 }
 
 /**
- * Các điểm mẫu dọc đoạn A–B, cách đều theo đường thẳng TRÊN BẢN ĐỒ (Web Mercator) – trùng đường vẽ trên màn,
- * nên điểm đánh dấu khi rê biểu đồ luôn nằm trên đường. Khoảng cách cộng dồn đo bằng haversine giữa các điểm liền nhau.
+ * Các điểm mẫu dọc ĐƯỜNG TRÒN LỚN A–B (đường ngắn nhất trên mặt đất), cách đều; khoảng cách đúng theo đường tròn lớn.
+ * Đi qua kinh tuyến 180° thì đi đường ngắn (179° Đ → 179° T là 2°, không phải 358°). Kinh độ trả về trong [-180, 180].
+ * Giao diện vẽ đường mặt cắt bằng CHÍNH các điểm này (gấp khúc rất mịn) nên dấu khi rê biểu đồ luôn nằm trên đường vẽ.
  */
 export function taoDiemMau(a: DiemLngLat, b: DiemLngLat, z: number, kichThuocO: number) {
-  const ta = toaDoO(a[0], a[1], 0);
-  const tb = toaDoO(b[0], b[1], 0);
-  const tong0 = khoangCachM(a, b);
-  const buoc0 = buocLayMau(tong0, (a[1] + b[1]) / 2, z, kichThuocO);
-  const n = Math.max(2, Math.ceil(tong0 / buoc0) + 1);
+  const tong = khoangCachM(a, b);
+  const goc = tong / BAN_KINH_TB; // góc ở tâm Trái Đất (radian)
+  const buoc0 = buocLayMau(tong, (a[1] + b[1]) / 2, z, kichThuocO);
+  const n = Math.max(2, Math.ceil(tong / buoc0) + 1);
+  const va = vecto(a);
+  const vb = vecto(b);
+  const sinGoc = Math.sin(goc);
   const diem: { d: number; lng: number; lat: number }[] = [];
-  let d = 0;
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1);
-    const lng = i === n - 1 ? b[0] : (ta.x + (tb.x - ta.x) * t) * 360 - 180;
-    const lat = i === 0 ? a[1] : i === n - 1 ? b[1] : viDoTuY(ta.y + (tb.y - ta.y) * t);
-    const p = { d: 0, lng: i === 0 ? a[0] : lng, lat };
-    if (i > 0) d += khoangCachM([diem[i - 1].lng, diem[i - 1].lat], [p.lng, p.lat]);
-    p.d = d;
-    diem.push(p);
+    let lng: number;
+    let lat: number;
+    if (i === 0) [lng, lat] = a;
+    else if (i === n - 1) [lng, lat] = b;
+    else if (sinGoc < 1e-12) [lng, lat] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; // A ≡ B
+    else {
+      const ka = Math.sin((1 - t) * goc) / sinGoc;
+      const kb = Math.sin(t * goc) / sinGoc;
+      const [x, y, zz] = [0, 1, 2].map((k) => ka * va[k] + kb * vb[k]);
+      lat = deg(Math.atan2(zz, Math.hypot(x, y)));
+      lng = deg(Math.atan2(y, x));
+    }
+    diem.push({ d: tong * t, lng, lat });
   }
-  return { diem, tong: d, buoc: n > 1 ? d / (n - 1) : 0 };
+  return { diem, tong, buoc: tong / (n - 1) };
+}
+
+/** Kinh độ liền mạch để vẽ đường qua kinh tuyến 180° (ví dụ 179 → 181 thay vì 179 → −179). */
+export function kinhDoLienMach(lng: number[]): number[] {
+  const kq: number[] = [];
+  for (const v of lng) {
+    if (!kq.length) kq.push(v);
+    else {
+      const truoc = kq[kq.length - 1];
+      kq.push(v + 360 * Math.round((truoc - v) / 360));
+    }
+  }
+  return kq;
 }
 
 /**

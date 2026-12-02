@@ -7,6 +7,7 @@ export interface YeuCauToMau {
   kieu: KieuDiaThe;
   z: number;
   y: number;
+  /** Lưới cao độ đã ghép viền 1 điểm ảnh từ ô kề (themVien): (w+2)×(h+2). */
   width: number;
   height: number;
   data: Float32Array<ArrayBuffer>;

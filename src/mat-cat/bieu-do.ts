@@ -1,21 +1,25 @@
 // Biểu đồ mặt cắt (GOAL C2): dựng SVG từ dữ liệu mặt cắt. Phần dựng là hàm thuần (chuỗi SVG) → test bằng Node,
 // dùng chung cho cả màn hình (màu = var(--token), tự đổi sáng/tối) và xuất ảnh PNG (màu đã đọc từ token).
 // Ví dụ đời thường: cùng một bản vẽ, in ra giấy hay chiếu lên tường đều từ một bản gốc.
+import { soNguyenNhomNghin } from '../tim-kiem/dinh-dang.ts';
+import { dinhDangSoCaoDo } from '../tim-kiem/doc-moi-nhat.ts';
 import { doanThieu, thongKe, type MatCat } from './tinh-mat-cat.ts';
 
-const SO = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const SO_1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const SO_2 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** 850 → "850 m"; 3250 → "3,25 km"; 12400 → "12,4 km". */
 export function dinhDangKhoangCach(m: number): string {
-  if (m < 1000) return `${SO.format(Math.round(m))} m`;
+  if (m < 1000) return `${soNguyenNhomNghin(m)} m`;
   return `${(m < 10_000 ? SO_2 : SO_1).format(m / 1000)} km`;
 }
 
-/** 3104.4 → "3.104 m" (cao độ làm tròn mét, nhóm nghìn bằng dấu chấm). */
-export function dinhDangCao(m: number): string {
-  return `${SO.format(Math.round(m))} m`;
+/** 3104.4 → "3 104 m": dùng đúng hàm của ô cao độ (GĐ1) – ngăn nghìn bằng khoảng trắng hẹp, cả app một kiểu. */
+export const dinhDangCao = dinhDangSoCaoDo;
+
+/** Nhãn trục cao độ: mốc trên cùng kèm đơn vị ("3 000 m"), các mốc khác chỉ số. */
+function nhanTrucY(v: number, laTrenCung: boolean): string {
+  return laTrenCung ? dinhDangCao(v) : soNguyenNhomNghin(v);
 }
 
 /** Mốc chia "đẹp" (1, 2, 5 × 10^k) phủ [a, b], khoảng `soMoc` mốc. */
@@ -23,7 +27,11 @@ export function mocDep(a: number, b: number, soMoc: number): number[] {
   if (!(b > a)) return [a];
   const tho = (b - a) / Math.max(1, soMoc);
   const mu = 10 ** Math.floor(Math.log10(tho));
-  const buoc = [1, 2, 5, 10].map((k) => k * mu).find((s) => s >= tho)!;
+  // Bước 1-2-5 cho số mốc gần `soMoc` nhất (làm tròn lên thẳng có thể chỉ còn 1 mốc).
+  const soMocVoi = (s: number) => Math.floor(b / s) - Math.ceil(a / s) + 1;
+  const buoc = [1, 2, 5, 10]
+    .map((k) => k * mu)
+    .reduce((tot, s) => (Math.abs(soMocVoi(s) - soMoc) < Math.abs(soMocVoi(tot) - soMoc) ? s : tot));
   const kq: number[] = [];
   for (let v = Math.ceil(a / buoc) * buoc; v <= b + buoc * 1e-9; v += buoc) kq.push(Math.round(v * 1e6) / 1e6);
   return kq;
@@ -60,10 +68,12 @@ export function taoBoCuc(mc: MatCat, rong: number, cao: number, coChu: number): 
   const dem = (hi - lo) * 0.05;
   const yMin = lo - dem;
   const yMax = hi + dem;
-  const nhanDaiNhat = Math.max(...mocDep(yMin, yMax, 3).map((v) => SO.format(v).length));
+  const moc = mocDep(yMin, yMax, 3);
+  const nhanDaiNhat = Math.max(...moc.map((v, i) => nhanTrucY(v, i === moc.length - 1).length));
   const trai = Math.ceil(coChu * 0.62 * nhanDaiNhat + coChu * 0.6);
   const phai = Math.ceil(coChu * 0.6);
-  const tren = Math.ceil(coChu * 0.6);
+  // Hàng trên cùng để trống cho nhãn con trỏ (không đè nhãn trục, không đè đường cao độ).
+  const tren = Math.ceil(coChu * 2);
   const duoi = Math.ceil(coChu * 1.6);
   const rongVe = Math.max(1, rong - trai - phai);
   const caoVe = Math.max(1, cao - tren - duoi);
@@ -108,6 +118,10 @@ export interface MauBieuDo {
   net: number;
   /** Bán kính chấm cao nhất/thấp nhất. */
   banKinh: number;
+  /** Nét lưới, độ dài vạch chia trục ngang, nét viền chấm (điểm ảnh, từ token). */
+  netLuoi: number;
+  daiVach: number;
+  netVienDiem: number;
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -121,11 +135,12 @@ export function veThanSvg(mc: MatCat, bc: BoCuc, mau: MauBieuDo, coChu: number):
   const day = bc.cao - bc.duoi;
   if (mau.nen) p.push(`<rect width="${bc.rong}" height="${bc.cao}" style="fill:${mau.nen}"/>`);
   // Lưới + nhãn cao độ
-  for (const v of mocDep(bc.yMin, bc.yMax, 3)) {
+  const moc = mocDep(bc.yMin, bc.yMax, 3);
+  moc.forEach((v, i) => {
     const y = bc.y(v);
-    p.push(`<line x1="${bc.trai}" x2="${bc.rong - bc.phai}" y1="${r1(y)}" y2="${r1(y)}" style="stroke:${mau.luoi}" stroke-width="1"/>`);
-    p.push(chu(bc.trai - coChu * 0.3, y + coChu * 0.35, SO.format(v), 'end'));
-  }
+    p.push(`<line x1="${bc.trai}" x2="${bc.rong - bc.phai}" y1="${r1(y)}" y2="${r1(y)}" style="stroke:${mau.luoi}" stroke-width="${mau.netLuoi}"/>`);
+    p.push(chu(bc.trai - coChu * 0.3, y + coChu * 0.35, nhanTrucY(v, i === moc.length - 1), 'end'));
+  });
   // Nhãn khoảng cách: A ở đầu, B ở cuối, mốc giữa nếu không chen nhau.
   const yChu = day + coChu * 1.2;
   p.push(chu(bc.x(0), yChu, 'A', 'start', mau.chu));
@@ -134,7 +149,7 @@ export function veThanSvg(mc: MatCat, bc: BoCuc, mau: MauBieuDo, coChu: number):
   for (const v of mocDep(0, bc.tong, 4)) {
     const x = bc.x(v);
     if (x - bc.x(0) < coChu * 3 || bc.x(bc.tong) - x < chuB + coChu * 2) continue;
-    p.push(`<line x1="${r1(x)}" x2="${r1(x)}" y1="${day}" y2="${day + 3}" style="stroke:${mau.chuPhu}" stroke-width="1"/>`);
+    p.push(`<line x1="${r1(x)}" x2="${r1(x)}" y1="${day}" y2="${day + mau.daiVach}" style="stroke:${mau.chuPhu}" stroke-width="${mau.netLuoi}"/>`);
     p.push(chu(x, yChu, dinhDangKhoangCach(v), 'middle'));
   }
   // Đoạn không có dữ liệu: dải xám suốt chiều cao, có chữ nếu đủ rộng.
@@ -166,7 +181,7 @@ export function veThanSvg(mc: MatCat, bc: BoCuc, mau: MauBieuDo, coChu: number):
   if (tk)
     for (const [d, ten] of [[tk.caoNhat, 'Cao nhất'], [tk.thapNhat, 'Thấp nhất']] as const)
       p.push(
-        `<circle cx="${r1(bc.x(d.d))}" cy="${r1(bc.y(d.caoDo!))}" r="${mau.banKinh}" style="fill:${mau.duong};stroke:${mau.nen ?? 'var(--mau-be-mat)'}" stroke-width="2"><title>${ten}: ${dinhDangCao(d.caoDo!)}</title></circle>`,
+        `<circle cx="${r1(bc.x(d.d))}" cy="${r1(bc.y(d.caoDo!))}" r="${mau.banKinh}" style="fill:${mau.duong};stroke:${mau.nen ?? 'var(--mau-be-mat)'}" stroke-width="${mau.netVienDiem}"><title>${ten}: ${dinhDangCao(d.caoDo!)}</title></circle>`,
       );
   return p.join('');
 }
