@@ -32,16 +32,45 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Codex/Gemini thì báo GM.
 
 ## Trạng thái
-**Đang làm** (02/12/2026): giao diện la bàn.
+**Đang làm** (02/12/2026): chạy kiểm bố cục chung, hoàn thiện ảnh chụp.
 
 ### Đã xong
 - Hàm thuần 24 sơn `src/la-ban/son.ts` + test `son.test.ts` (24 ranh × 3 vòng × 2 phía, 0°/360°, góc âm, làm tròn sau phân loại, sơn tọa).
 - WMM2025 `src/la-ban/wmm.ts` tự cài (hệ số chính thức NOAA chép nguyên trong `he-so-wmm2025.ts`, ghi nguồn + sha256).
   Test `wmm.test.ts`: khớp **100 ca kiểm chính thức NOAA** (≤ 0,005°) + máy tính NOAA tại Hà Nội, Đà Lạt, Fansipan (≤ 0,005°).
 
+- Kiểu dữ liệu `KetQuaDoHuong` + kho `trang-thai-la-ban.ts` (`layKetQuaDoHuong`, `theoDoiLaBan`) cho Q3; ghi ở `docs/hop-dong-tich-hop.md` mục 11.
+- Giao diện: mặt la bàn SVG là Marker căn theo mặt bản đồ (nằm trên mặt đất 2D/3D); nút "La bàn" + chạm giữ 0,6 s; kéo tâm; kéo tay nắm/dải dọc tia;
+  thẻ `#khe-la-ban`: góc 1 số lẻ + loại bắc, bảng hướng/tọa 3 vòng, Bắc từ|Bắc thật, Địa|Nhân|Thiên, độ lệch + WMM2025 + ngày, cảnh báo nhiễu từ;
+  màn nhỏ thẻ dạng gọn (một dòng sơn 3 vòng), nút ▾ mở chi tiết. Sơn hướng tô đỏ, sơn tọa tô xám xanh trên mặt la bàn.
+- `scripts/kiem-la-ban.mjs` (28 kiểm, đạt hết): nút + chạm giữ (chuột, cảm ứng), kéo tia (chuột, cảm ứng), xoay 70°/−130° + nghiêng 60°/30° số đọc
+  giữ nguyên, tia vẽ chỉ đúng điểm đã kéo (lệch 0,15°), kéo lại tới cùng điểm khi bản đồ xoay/nghiêng cho cùng số, bắc từ/thật, bật/tắt vòng,
+  kéo tâm ở 3D, nút ≥ 44 px, 375 px không tràn. Ảnh: `docs/anh/la-ban-2d.png`, `la-ban-3d.png`, `la-ban-375.png`.
+
+### File chung đã đụng (chỉ thêm)
+- `index.html`: thêm khe `#khe-la-ban` dưới `#khe-cao-do`.
+- `src/main.ts`: import + gọi `khoiTaoLaBan(map)`, thêm `laBan` vào `window.__tianliyan`.
+- `src/giao-dien/token.css`: thêm nhóm `--ban-do-la-ban-*`, `--la-ban-*`.
+- `src/giao-dien/thanh-cong-cu.ts`: thêm `export` cho `MUI_TEN` (dùng lại biểu tượng ▾).
+- `scripts/kiem-bo-cuc.mjs`: bật la bàn + mở chi tiết trước khi đo, thêm `#khe-la-ban` vào danh sách khối.
+- `docs/hop-dong-tich-hop.md`: thêm mục 11 La bàn.
+
 ### Quyết định đã chốt
 - **Tự cài WMM2025, không dùng thư viện npm:** gói `geomagnetism` chỉ có tới WMM2020; tự cài ~100 dòng, kiểm bằng 100 ca chính thức của NOAA.
   Ví dụ đời thường: thay vì mua máy tính bỏ túi lạ, tự bấm theo đúng công thức sách giáo khoa rồi dò đáp án cuối sách.
 - **Ngày tính độ lệch = ngày theo lịch của máy** (không theo UTC), để 6 giờ sáng ở Việt Nam không bị ghi thành hôm trước.
 - Quá 31/12/2029 (hết hạn WMM2025) vẫn tính nhưng đánh dấu `ngoaiHan` để giao diện cảnh báo.
+- **Mặc định đọc theo bắc từ** (giống la bàn thật cầm tay, tiện đối chiếu D3); nút chuyển bắc thật luôn hiện ở thẻ chi tiết, dòng tiêu đề luôn ghi "(bắc từ)/(bắc thật)". GM có thể đổi.
+- **Tia lưu theo bắc thật**: đổi loại bắc thì tia đứng yên trên mặt đất, chỉ số đọc đổi (đúng vật lý); mặt la bàn xoay theo độ lệch khi đọc bắc từ.
+- **Phương vị Mercator** (không phải vòng lớn): trùng đúng với tia vẽ thẳng trên bản đồ, và tại tâm chính là phương vị thật (Mercator giữ góc).
+- **Thứ tự vòng:** Địa trong cùng, Nhân giữa, Thiên ngoài (như la bàn Tam Hợp). Chữ xếp dọc bán kính (vòng trong hẹp, chữ ngang không đủ chỗ).
+- **Kéo tia ở 3D:** hướng tới điểm mặt đất dưới ngón tay (ý "chỉ về ngọn núi kia"); chạm bầu trời bị bỏ qua.
+
+### Bài học
+- Màn 375 px: thẻ đọc số đầy đủ che nửa la bàn → làm dạng gọn mặc định ở màn nhỏ (cùng điểm ngắt với thanh công cụ).
+- Marker MapLibre: chặn `mousedown`/`touchstart` (không chỉ `pointerdown`) trên phần kéo được, nếu không bản đồ bị kéo theo.
+
+### Còn lại / ghi chú cho GM
+- Chữ trên mặt la bàn nhỏ (~10–12 px) và co thêm khi nghiêng 3D: giới hạn của 24 tên × 3 vòng trong khung ~360–420 px.
+- Chưa làm D1 (vạch 8 quẻ vòng trong; hiện chỉ có chữ thập 4 hướng chính trong lòng la bàn).
 

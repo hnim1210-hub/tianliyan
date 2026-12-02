@@ -292,3 +292,57 @@ MapLibre). Thứ tự từ trên xuống:
 - Sáng/tối: token tự đổi theo `html[data-giao-dien="toi"]`; P4 dùng `var(--…)` là tự đúng cả hai chế độ.
 - Kiểm bố cục `scripts/kiem-bo-cuc.mjs` đã gom `#khe-tim-kiem`, `#khe-cao-do` vào danh sách phần tử phải không chồng
   lấn, không ra ngoài màn.
+
+## 11. La bàn 24 sơn (Q1, 02/12/2026)
+
+Ví dụ đời thường: la bàn là "máy đo"; Q3 chỉ cần đọc **phiếu kết quả** máy đo in ra, không cần biết máy chạy thế nào.
+
+**Thư mục `src/la-ban/`** (Q1):
+
+| File | Việc |
+|---|---|
+| `son.ts` | Hàm thuần 24 sơn 3 vòng: `DANH_SACH_SON`, `sonTaiGoc(goc, vong)`, `soSon`, `khoangSon`, `chuanHoaGoc`, `gocToa`, `sonHuongToa`, `dinhDangGoc` |
+| `wmm.ts` + `he-so-wmm2025.ts` | Độ lệch từ WMM2025 tự cài (hệ số chính thức NOAA, ghi nguồn + sha256): `tinhDoLech(lat, lng, ngay)`, `doLechTuNam`, `namThapPhan`, `ngayIso`, `PHIEN_BAN_WMM`, `HET_HAN_WMM` |
+| `do-huong.ts` | Kiểu **`KetQuaDoHuong`** (dữ liệu cho Q3), `phuongVi(a, b)`, `taoKetQuaDoHuong`, `dinhDangDoLech` |
+| `trang-thai-la-ban.ts` | Kho trạng thái la bàn (không DOM): `layLaBan`, `datLaBan`, `theoDoiLaBan`, **`layKetQuaDoHuong()`** |
+| `mat-la-ban.ts`, `la-ban.ts`, `la-ban.css` | Mặt la bàn SVG (Marker MapLibre nằm trên mặt đất), kéo tâm/kéo tia, chạm giữ, nút "La bàn", thẻ đọc số |
+
+**Quy ước góc:** độ, theo chiều kim đồng hồ từ Bắc, [0, 360). Địa bàn chính châm: Tý ở giữa 0° (Tý = [352,5°; 7,5°));
+Nhân bàn trung châm lệch −7,5°; Thiên bàn phùng châm lệch +7,5°. Mỗi sơn là nửa khoảng [a, b). Tên sơn phân loại theo **góc gốc**
+(chưa làm tròn); `gocHienThi` làm tròn 1 số lẻ. Độ lệch từ **đông dương**: **bắc thật = bắc từ + độ lệch**.
+Tia lưu theo bắc thật (`gocBacThat`) nên đổi loại bắc không làm tia xoay trên mặt đất, chỉ đổi số đọc.
+
+**Dữ liệu cho Q3** (`import { layKetQuaDoHuong, theoDoiLaBan } from './la-ban/trang-thai-la-ban.ts'`):
+
+```ts
+interface KetQuaDoHuong {
+  tam: { lng: number; lat: number }; // tâm la bàn (WGS84)
+  goc: number;            // góc hướng GỐC theo loại bắc đang chọn, [0, 360)
+  gocHienThi: string;     // "123,4°"
+  loaiBac: 'tu' | 'that'; // bắc từ / bắc thật
+  gocBacThat: number;     // cùng hướng đọc theo bắc thật
+  gocBacTu: number;       // cùng hướng đọc theo bắc từ
+  doLech: number;         // độ lệch từ tại tâm (độ, đông dương)
+  ngay: string;           // ngày tính độ lệch, YYYY-MM-DD (lịch của máy)
+  phienBanWmm: string;    // 'WMM2025'
+  ngoaiHanWmm: boolean;   // sau 31/12/2029: độ lệch chỉ để tham khảo
+  son: { dia: TenSon; nhan: TenSon; thien: TenSon };    // sơn hướng 3 vòng
+  sonToa: { dia: TenSon; nhan: TenSon; thien: TenSon }; // sơn tọa (đối 180°) 3 vòng
+}
+layKetQuaDoHuong(): KetQuaDoHuong | null   // null khi la bàn tắt/chưa đặt
+theoDoiLaBan((t) => void): () => void      // nghe mọi thay đổi (đặt, kéo, đổi bắc, bật/tắt vòng)
+```
+Lưu điểm khảo sát: lưu nguyên đối tượng (đã là JSON thuần). Xuất PDF: in `gocHienThi`, `TEN_BAC[loaiBac]` (`do-huong.ts`),
+`dinhDangDoLech(doLech)`, `phienBanWmm`, `ngay`, 3 vòng `son`/`sonToa` (tên vòng đầy đủ: `TEN_VONG` trong `son.ts`).
+
+**Gắn vào giao diện (chỉ thêm):** `main.ts` gọi `khoiTaoLaBan(map)` sau `khoiTaoTimKiem`; nút "La bàn" (`data-id="la-ban"`) được
+thêm vào cuối `#nhom-cong-cu` của thanh công cụ (màn nhỏ nằm sau nút "Công cụ"); thẻ đọc số nằm trong khe mới
+**`#khe-la-ban`** (`index.html`, ngay dưới `#khe-cao-do`; rỗng/ẩn thì không chiếm chỗ). Màn nhỏ thẻ mở dạng gọn (một dòng sơn 3 vòng),
+nút ▾ mở chi tiết. `MUI_TEN` trong `thanh-cong-cu.ts` được `export` để dùng lại. Token mới: nhóm `--ban-do-la-ban-*` (màu, không
+đổi theo sáng/tối như các màu bản đồ khác) và `--la-ban-*` (kích thước).
+- Chạm giữ ~0,6 s lên bản đồ: đặt/dời la bàn tới chỗ đó (cú nhấp sau khi giữ chuột bị chặn để ô cao độ không chọn điểm).
+- Kéo tia ở 3D: hướng = phương vị Mercator từ tâm tới **điểm mặt đất** dưới ngón tay (chạm bầu trời/sát chân trời thì bỏ qua,
+  dùng `phanLoaiDiem` của P4).
+- Cửa kiểm thử: `window.__tianliyan.laBan` (`bat`, `tat`, `datTai`, `layLaBan`, `datLaBan`, `layKetQuaDoHuong`, `doLechHienTai`).
+- Kiểm: `npm test` (`src/la-ban/*.test.ts`), `node scripts/kiem-la-ban.mjs` (cần build; chụp `docs/anh/la-ban-*.png`),
+  `scripts/kiem-bo-cuc.mjs` (đã gồm `#khe-la-ban`, la bàn bật, thẻ mở chi tiết).

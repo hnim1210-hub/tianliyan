@@ -1,0 +1,181 @@
+/* La bàn 24 sơn (Q1). Chỉ dùng token (token.css), không viết mã màu/cỡ ở đây (B13). */
+
+/* Khung Marker: phần lớn mặt la bàn để chạm xuyên xuống bản đồ (kéo/zoom bản đồ bình thường);
+   chỉ tâm, tay nắm và dải dọc tia hướng nhận chạm. */
+.lb-dau {
+  width: min(var(--la-ban-co), var(--la-ban-ti-le-man));
+  height: min(var(--la-ban-co), var(--la-ban-ti-le-man));
+  pointer-events: none;
+}
+.lb-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  font-family: var(--phong-chu);
+}
+.lb-svg .lb-quat {
+  stroke: var(--ban-do-la-ban-vach);
+  stroke-width: var(--la-ban-net-vach);
+}
+.lb-vong-dia .lb-quat {
+  fill: var(--ban-do-la-ban-dia);
+}
+.lb-vong-nhan .lb-quat {
+  fill: var(--ban-do-la-ban-nhan);
+}
+.lb-vong-thien .lb-quat {
+  fill: var(--ban-do-la-ban-thien);
+}
+.lb-svg .lb-quat.huong {
+  fill: var(--ban-do-la-ban-huong);
+}
+.lb-svg .lb-quat.toa {
+  fill: var(--ban-do-la-ban-toa);
+}
+.lb-chu {
+  fill: var(--ban-do-la-ban-chu);
+  font-size: var(--la-ban-co-chu);
+  font-weight: var(--dam-chu-nut);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.lb-quat.huong + .lb-chu {
+  fill: var(--ban-do-la-ban-huong-chu);
+}
+.lb-quat.toa + .lb-chu {
+  fill: var(--ban-do-la-ban-toa-chu);
+}
+.lb-vien {
+  fill: none;
+  stroke: var(--ban-do-la-ban-vach);
+  stroke-width: var(--la-ban-net-tia);
+}
+.lb-vien:last-child {
+  fill: var(--ban-do-la-ban-long);
+}
+.lb-chu-thap {
+  stroke: var(--ban-do-la-ban-vach);
+  stroke-width: var(--la-ban-net-vach);
+}
+.lb-bac {
+  fill: var(--ban-do-la-ban-bac);
+  stroke: var(--ban-do-la-ban-tam);
+  stroke-width: var(--la-ban-net-vach);
+}
+.lb-tia-huong {
+  stroke: var(--ban-do-la-ban-huong);
+  stroke-width: var(--la-ban-net-tia);
+  stroke-linecap: round;
+}
+.lb-tia-toa {
+  stroke: var(--ban-do-la-ban-toa);
+  stroke-width: var(--la-ban-net-tia);
+  stroke-dasharray: 6 5;
+}
+.lb-tay-nam-hinh {
+  fill: var(--ban-do-la-ban-huong);
+  stroke: var(--ban-do-la-ban-tam);
+  stroke-width: var(--la-ban-net-tam);
+}
+.lb-tam {
+  fill: var(--ban-do-la-ban-tam);
+  stroke: var(--ban-do-la-ban-vach);
+  stroke-width: var(--la-ban-net-tam);
+}
+.lb-tam-cham {
+  fill: var(--ban-do-la-ban-huong);
+  pointer-events: none;
+}
+/* Vùng nhận chạm (vô hình nhưng vẫn bắt chạm). */
+.lb-tam,
+.lb-tay-nam,
+.lb-tia-cham {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.lb-tay-nam {
+  fill: transparent;
+}
+.lb-tia-cham {
+  stroke: transparent;
+  stroke-width: var(--la-ban-net-cham);
+}
+.lb-dau.dang-keo .lb-tam,
+.lb-dau.dang-keo .lb-tay-nam,
+.lb-dau.dang-keo .lb-tia-cham {
+  cursor: grabbing;
+}
+
+/* Thẻ đọc số trong khu trên (#khe-la-ban). */
+#khe-la-ban {
+  display: flex;
+  flex-direction: column;
+}
+#khe-la-ban:empty,
+#khe-la-ban:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.lb-the {
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-1);
+  max-width: var(--rong-o-tim-kiem);
+}
+.lb-the p {
+  margin: 0;
+}
+.lb-hang-dau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--khoang-2);
+}
+.lb-goc {
+  font-size: var(--co-chu);
+}
+.lb-bang {
+  border-collapse: collapse;
+}
+.lb-bang th,
+.lb-bang td {
+  text-align: left;
+  padding: 0 var(--khoang-3) 0 0;
+  font-weight: normal;
+}
+.lb-bang thead th {
+  color: var(--mau-chu-phu);
+}
+.lb-bang tbody th {
+  color: var(--mau-chu-phu);
+}
+.lb-bang td {
+  font-weight: var(--dam-chu-dam);
+}
+.lb-nut-dau {
+  display: flex;
+  gap: var(--khoang-1);
+}
+.lb-nut-dau > .nut {
+  border: var(--vien-mong) solid var(--mau-vien);
+  border-radius: var(--bo-goc);
+}
+.lb-tom-tat {
+  font-weight: var(--dam-chu-dam);
+}
+.lb-chi-tiet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-1);
+}
+/* Dạng gọn: chỉ dòng hướng + tóm tắt sơn 3 vòng + cảnh báo; dạng mở: bảng thay cho dòng tóm tắt. */
+.lb-the[data-gon] > .lb-chi-tiet,
+.lb-the:not([data-gon]) > .lb-tom-tat {
+  display: none;
+}
+.lb-dieu-khien {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--khoang-2);
+}

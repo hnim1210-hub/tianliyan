@@ -97,6 +97,28 @@
   --ban-do-do-mo-nha: 0.85;
   /* Khi bật ảnh vệ tinh: khối nhà trong hơn để thấy ảnh mái nhà bên dưới. */
   --ban-do-do-mo-nha-anh: 0.45;
+  /* La bàn 24 sơn (Q1). Vẽ trên bản đồ như các lớp --ban-do-*: không đổi theo sáng/tối. Nền hơi trong để thấy địa hình bên dưới. */
+  --ban-do-la-ban-dia: rgba(255, 253, 247, 0.86);
+  --ban-do-la-ban-nhan: rgba(246, 236, 214, 0.86);
+  --ban-do-la-ban-thien: rgba(232, 238, 244, 0.86);
+  --ban-do-la-ban-long: rgba(255, 253, 247, 0.35); /* lòng la bàn (trong vòng Địa) */
+  --ban-do-la-ban-vach: #5a4632;
+  --ban-do-la-ban-chu: #2b2118;
+  --ban-do-la-ban-huong: #c62828; /* tia hướng + sơn hướng */
+  --ban-do-la-ban-huong-chu: #ffffff;
+  --ban-do-la-ban-toa: #3d4a5c; /* tia tọa + sơn tọa */
+  --ban-do-la-ban-toa-chu: #ffffff;
+  --ban-do-la-ban-bac: #c62828;
+  --ban-do-la-ban-tam: #ffffff;
+  /* Kích thước (đơn vị khung SVG 520 × 520 của mặt la bàn, không phải px màn hình). */
+  --la-ban-co-chu: 15px;
+  --la-ban-net-vach: 1px;
+  --la-ban-net-tia: 3px;
+  --la-ban-net-tam: 3px;
+  --la-ban-net-cham: 44px; /* dải chạm vô hình dọc tia hướng */
+  /* Cạnh khung la bàn trên màn hình; màn hẹp co theo --la-ban-ti-le-man của cạnh ngắn màn hình. */
+  --la-ban-co: 420px;
+  --la-ban-ti-le-man: 96vmin;
 
   /* Chữ */
   --phong-chu: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

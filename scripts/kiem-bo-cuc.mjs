@@ -34,6 +34,10 @@ for (const [w, h] of KHUNG) {
         '<div class="the"><button class="nut" style="width:100%">Đà Lạt, Lâm Đồng, Việt Nam</button></div>';
     const kc = document.getElementById('khe-cao-do');
     if (!kc.children.length) kc.innerHTML = '<div class="the">3.109,5 m · 22.30310° B, 103.77530° Đ</div>';
+    // Q1: bật la bàn, thẻ đọc số mở chi tiết (trường hợp cao nhất).
+    window.__tianliyan.laBan?.bat();
+    const ct = document.querySelector('[data-id=la-ban-chi-tiet]');
+    if (ct?.getAttribute('aria-expanded') === 'false') ct.click();
   });
 
   for (const congCu of coNutGon ? ['gon', 'mo'] : ['du']) {
@@ -60,7 +64,7 @@ for (const [w, h] of KHUNG) {
         const kq = await p.evaluate(() => {
           const chon = {
             'tim-kiem': '#khe-tim-kiem', 'thanh-cong-cu': '#thanh-cong-cu', 'cao-do': '#khe-cao-do',
-            'thong-bao': '#thong-bao', 'cot-phai': '.maplibregl-ctrl-top-right', 'ghi-nguon': '.maplibregl-ctrl-attrib',
+            'thong-bao': '#thong-bao', 'la-ban': '#khe-la-ban', 'cot-phai': '.maplibregl-ctrl-top-right', 'ghi-nguon': '.maplibregl-ctrl-attrib',
             'thuoc': '.maplibregl-ctrl-scale', 'ma-commit': '#phien-ban', 'ghi-chu': '.ghi-chu-du-lieu',
           };
           // Khối trong #khu-tren: chỉ tính phần nhìn thấy (màn nhỏ khu trên có thể cuộn, phần khuất bị cắt).
