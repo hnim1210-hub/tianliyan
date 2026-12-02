@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  CAC_VONG,
+  DANH_SACH_SON,
+  chuanHoaGoc,
+  dinhDangGoc,
+  gocToa,
+  khoangSon,
+  sonHuongToa,
+  sonTaiGoc,
+  type Vong,
+} from './son.ts';
+
+const EPS = 1e-9;
+
+test('24 sơn đúng thứ tự, mỗi sơn 15°', () => {
+  assert.deepEqual(
+    [...DANH_SACH_SON],
+    ['Nhâm', 'Tý', 'Quý', 'Sửu', 'Cấn', 'Dần', 'Giáp', 'Mão', 'Ất', 'Thìn', 'Tốn', 'Tỵ',
+      'Bính', 'Ngọ', 'Đinh', 'Mùi', 'Khôn', 'Thân', 'Canh', 'Dậu', 'Tân', 'Tuất', 'Càn', 'Hợi'],
+  );
+  for (const v of CAC_VONG)
+    for (let i = 0; i < 24; i++) {
+      const [a, b] = khoangSon(i, v);
+      assert.equal(chuanHoaGoc(b - a), 15);
+    }
+});
+
+// Bảng ranh giới viết tay (không suy ra từ code): góc bắt đầu của Tý ở từng vòng.
+const DAU_TY: Record<Vong, number> = { dia: 352.5, nhan: 345, thien: 0 };
+
+for (const v of CAC_VONG)
+  test(`vòng ${v}: hai phía của cả 24 ranh giới (nửa khoảng [a, b))`, () => {
+    let soCa = 0;
+    for (let i = 0; i < 24; i++) {
+      // Ranh giới thứ i = đầu của sơn đứng sau Tý i bước; phía trước nó là sơn liền trước.
+      const ranh = chuanHoaGoc(DAU_TY[v] + i * 15);
+      const sau = DANH_SACH_SON[(1 + i) % 24];
+      const truoc = DANH_SACH_SON[i % 24];
+      assert.equal(sonTaiGoc(ranh, v), sau, `${v} ${ranh}° phải là ${sau}`);
+      assert.equal(sonTaiGoc(ranh + EPS, v), sau);
+      assert.equal(sonTaiGoc(ranh - EPS, v), truoc, `${v} ${ranh}°− phải là ${truoc}`);
+      assert.equal(sonTaiGoc(ranh - 0.05, v), truoc);
+      soCa += 2;
+    }
+    assert.equal(soCa, 48);
+  });
+
+test('Địa bàn: Tý ở giữa 0°, Ngọ ở giữa 180°; Nhân lệch −7,5°, Thiên lệch +7,5°', () => {
+  assert.equal(sonTaiGoc(0, 'dia'), 'Tý');
+  assert.equal(sonTaiGoc(180, 'dia'), 'Ngọ');
+  assert.equal(sonTaiGoc(352.5, 'dia'), 'Tý');
+  assert.equal(sonTaiGoc(352.4999, 'dia'), 'Nhâm');
+  assert.equal(sonTaiGoc(7.5, 'dia'), 'Quý');
+  assert.equal(sonTaiGoc(7.4999, 'dia'), 'Tý');
+  // Nhân bàn: Tý = [345, 360)
+  assert.equal(sonTaiGoc(345, 'nhan'), 'Tý');
+  assert.equal(sonTaiGoc(344.9999, 'nhan'), 'Nhâm');
+  assert.equal(sonTaiGoc(359.9999, 'nhan'), 'Tý');
+  assert.equal(sonTaiGoc(0, 'nhan'), 'Quý');
+  // Thiên bàn: Tý = [0, 15)
+  assert.equal(sonTaiGoc(0, 'thien'), 'Tý');
+  assert.equal(sonTaiGoc(359.9999, 'thien'), 'Nhâm');
+  assert.equal(sonTaiGoc(15, 'thien'), 'Quý');
+  // Mão giữa 90° (Địa), Dậu giữa 270°
+  assert.equal(sonTaiGoc(90, 'dia'), 'Mão');
+  assert.equal(sonTaiGoc(270, 'dia'), 'Dậu');
+});
+
+test('0° và 360°, góc âm, góc nhiều vòng', () => {
+  for (const v of CAC_VONG) {
+    assert.equal(sonTaiGoc(360, v), sonTaiGoc(0, v));
+    assert.equal(sonTaiGoc(720, v), sonTaiGoc(0, v));
+    assert.equal(sonTaiGoc(-0, v), sonTaiGoc(0, v));
+    assert.equal(sonTaiGoc(-1e-12, v), sonTaiGoc(359.999999, v));
+    assert.equal(sonTaiGoc(-7.5, v), sonTaiGoc(352.5, v));
+    assert.equal(sonTaiGoc(-367.5, v), sonTaiGoc(352.5, v));
+    assert.equal(sonTaiGoc(-15, v), sonTaiGoc(345, v));
+  }
+  assert.equal(chuanHoaGoc(-1e-20), 0);
+  assert.equal(chuanHoaGoc(-90), 270);
+  assert.equal(chuanHoaGoc(725), 5);
+  assert.ok(Number.isNaN(chuanHoaGoc(NaN)));
+  assert.equal(sonTaiGoc(Infinity, 'dia'), undefined);
+});
+
+test('phân loại theo góc gốc trước khi làm tròn hiển thị', () => {
+  // 352,46° hiện "352,5°" nhưng vẫn là Nhâm (chưa tới ranh 352,5°).
+  assert.equal(dinhDangGoc(352.46), '352,5°');
+  assert.equal(sonTaiGoc(352.46, 'dia'), 'Nhâm');
+  assert.equal(dinhDangGoc(359.96), '0,0°');
+  assert.equal(sonTaiGoc(359.96, 'thien'), 'Nhâm');
+  assert.equal(dinhDangGoc(-0.04), '0,0°');
+  assert.equal(dinhDangGoc(123.44), '123,4°');
+});
+
+test('sơn tọa = hướng + 180°, cả 3 vòng', () => {
+  assert.equal(gocToa(10), 190);
+  assert.equal(gocToa(200), 20);
+  const kq = sonHuongToa(0)!;
+  assert.deepEqual(kq.huong, { dia: 'Tý', nhan: 'Quý', thien: 'Tý' });
+  assert.deepEqual(kq.toa, { dia: 'Ngọ', nhan: 'Đinh', thien: 'Ngọ' });
+  // Mọi sơn đối nhau cách 12 bậc
+  for (const v of CAC_VONG)
+    for (let g = 0.25; g < 360; g += 7.5) {
+      const i = DANH_SACH_SON.indexOf(sonTaiGoc(g, v)!);
+      assert.equal(sonHuongToa(g)!.toa[v], DANH_SACH_SON[(i + 12) % 24]);
+    }
+  assert.equal(sonHuongToa(NaN), null);
+});

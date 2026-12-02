@@ -32,4 +32,16 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Codex/Gemini thì báo GM.
 
 ## Trạng thái
-Chưa bắt đầu.
+**Đang làm** (02/12/2026): giao diện la bàn.
+
+### Đã xong
+- Hàm thuần 24 sơn `src/la-ban/son.ts` + test `son.test.ts` (24 ranh × 3 vòng × 2 phía, 0°/360°, góc âm, làm tròn sau phân loại, sơn tọa).
+- WMM2025 `src/la-ban/wmm.ts` tự cài (hệ số chính thức NOAA chép nguyên trong `he-so-wmm2025.ts`, ghi nguồn + sha256).
+  Test `wmm.test.ts`: khớp **100 ca kiểm chính thức NOAA** (≤ 0,005°) + máy tính NOAA tại Hà Nội, Đà Lạt, Fansipan (≤ 0,005°).
+
+### Quyết định đã chốt
+- **Tự cài WMM2025, không dùng thư viện npm:** gói `geomagnetism` chỉ có tới WMM2020; tự cài ~100 dòng, kiểm bằng 100 ca chính thức của NOAA.
+  Ví dụ đời thường: thay vì mua máy tính bỏ túi lạ, tự bấm theo đúng công thức sách giáo khoa rồi dò đáp án cuối sách.
+- **Ngày tính độ lệch = ngày theo lịch của máy** (không theo UTC), để 6 giờ sáng ở Việt Nam không bị ghi thành hôm trước.
+- Quá 31/12/2029 (hết hạn WMM2025) vẫn tính nhưng đánh dấu `ngoaiHan` để giao diện cảnh báo.
+
