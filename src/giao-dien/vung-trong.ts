@@ -250,6 +250,10 @@ export function layBoGiu(map: BanDo): BoGiu {
       const daDich = { x: 0, y: 0 };
       const zoomGoc = map.getZoom();
       let buoc = 1, truoc = { dx: 0, dy: 0 };
+      // Giữ trạng thái TỐT NHẤT đã gặp (mức ưu tiên cao hơn, rồi quãng còn phải dịch ngắn hơn): điểm vượt qua đường chân trời ở 3D
+      // làm phép chiếu trả số vô nghĩa và bộ giải có thể đi xa dần – khi đó quay về trạng thái tốt nhất thay vì dừng ở chỗ tệ.
+      const diem = (k: KetQuaGiu) => k.muc * 1e6 + Math.hypot(k.dx, k.dy);
+      let tot = { diem: diem(kq), tam: map.getCenter(), kq };
       for (let i = 0; i < SO_BUOC_GIAI && kq && (kq.dx || kq.dy); i++) {
         // Vọt lố (đổi chiều) → giảm nửa bước; đi đúng chiều → tăng dần lại (tới cả bước).
         buoc = kq.dx * truoc.dx + kq.dy * truoc.dy < 0 ? buoc / 2 : Math.min(1, buoc * 1.5);
@@ -264,6 +268,12 @@ export function layBoGiu(map: BanDo): BoGiu {
         nhatKy?.push({ buoc: i, moi });
         if (!moi) break;
         kq = moi;
+        datCo(kq);
+        if (diem(kq) < tot.diem) tot = { diem: diem(kq), tam: map.getCenter(), kq };
+      }
+      if (!kq || diem(kq) > tot.diem) {
+        map.jumpTo({ center: tot.tam, zoom: zoomGoc });
+        kq = tot.kq;
         datCo(kq);
       }
       // Đo lại sau một khung hình (địa hình 3D vừa nạp có thể làm dấu nhích đi).
