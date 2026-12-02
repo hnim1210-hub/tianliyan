@@ -32,4 +32,25 @@
 Cập nhật sổ này thường xuyên, commit + push nhánh `claude/tich-hop-gd2`. Xong ghi "ĐÃ XONG – chờ GM chấm" ở mục Trạng thái và nhắn GM.
 
 ## Trạng thái
-Chưa bắt đầu.
+**Đang làm** (02/12/2026, phiên Q1): đã gộp + sửa phần lớn; đang viết script tránh che chung.
+
+### Đã xong
+- Gộp `claude/q1-la-ban` + `claude/q2-mat-cat-do-doc@0a6fdf2` vào `claude/tich-hop-gd2` (xung đột chỉ là phần thêm của hai bên; hợp đồng: mục 11 La bàn, 12 Mặt cắt).
+- **Một bộ điều phối vùng trống** `src/giao-dien/vung-trong.ts` (`layBoGiu(map)`): mỗi công cụ đăng ký `DoiTuongGiu` (hình cần lộ theo mức ưu tiên,
+  co được không, tự thu gọn thẻ của mình); bộ điều phối tính MỘT lần dịch cho tất cả, **không tự thu nhỏ bản đồ**, giải bằng phản hồi dưới 3D
+  (nhảy thử – đo lại thật – chọn lời giải gần vị trí ban đầu nhất, chống dao động giữa hai vùng trống), huỷ lượt cũ theo "thế hệ" (không dùng toạ độ cũ).
+  Tự nghe: đổi cỡ lớp phủ (ResizeObserver), cuộn khu trên, xoay/nghiêng/đổi cỡ màn. Hàm thuần `timDichChuyen` xét từng hình riêng (khe giữa hai đối tượng được có lớp phủ).
+- **Chạm chung** `src/giao-dien/cham-ban-do.ts`: chạm thường theo `congCuCham` (cao độ / mặt cắt), chạm giữ (`ganChamGiu`, la bàn) ở mọi chế độ.
+- Tồn đọng Q1: chặn click đối chiếu pointerId; `mousedown` chỉ chặn nút trái (giữ chuột phải trên la bàn vẫn xoay bản đồ); `lostpointercapture`.
+- Tồn đọng Q2: 812×375 biểu đồ thấp lại (token theo màn thấp) + tự cuộn bảng vào tầm nhìn; dấu con trỏ thành vòng rỗng lớn hơn A/B (không che chữ B).
+- Nên có: thước tỉ lệ tối đa `--rong-thuoc-toi-da` 80 px (không đè ghi nguồn mở ở 375).
+- Dấu A, B, con trỏ nằm trên mặt la bàn khi cả hai bật.
+- `kiem-la-ban.mjs` 54/54, `kiem-la-ban-tranh-che.mjs` đạt (8 ca giới hạn chỗ như cũ), `kiem-mat-cat.mjs` 59/59 (2 ca giới hạn chỗ ở 375×812).
+
+### File cần GM hỏi người dùng (trùng chức năng sau khi gộp – chưa xoá)
+- `src/la-ban/vung-trong.ts`, `src/la-ban/vung-trong.test.ts`: bản cũ của Q1, nay thay bằng `src/giao-dien/vung-trong.ts` (không còn ai import).
+
+### Quyết định
+- Không tự thu nhỏ bản đồ (theo lệnh). Vì vậy khi người dùng tự **mở** bảng trên màn rất chật và đoạn A–B dài hơn chỗ trống, không thể lộ cả A, B, con trỏ:
+  bộ điều phối giữ theo thứ tự con trỏ + A → con trỏ + B → con trỏ; script ghi "GIỚI HẠN CHỖ" kèm số đo (bộ điều phối tự báo không vừa, zoom không giảm).
+
