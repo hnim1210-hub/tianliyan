@@ -32,7 +32,10 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Codex/Gemini thì báo GM.
 
 ## Trạng thái
-**Đang sửa lỗi vòng 1** (GM chấm 02/12/2026: logic, WMM, hợp đồng dữ liệu ĐẠT; GM duyệt mặc định bắc từ, D1 để sau, đĩa phẳng nằm ngang là đúng).
+**ĐÃ XONG – chờ GM chấm (vòng 2)** (02/12/2026). Tự kiểm: build sạch · `npm test` 96/96 · `kiem-la-ban.mjs` 42/42 ·
+`kiem-bo-cuc.mjs` 88 ô 0 lỗi · grep B13 rỗng · ảnh mới `docs/anh/la-ban-2d.png`, `la-ban-3d.png`, `la-ban-375.png`.
+
+Vòng 1 (GM chấm 02/12/2026: logic, WMM, hợp đồng dữ liệu ĐẠT; GM duyệt mặc định bắc từ, D1 để sau, đĩa phẳng nằm ngang là đúng).
 
 ### Lỗi vòng 1 cần sửa
 Phải sửa: (1) vùng chạm kéo tâm/tay nắm ≥ 44 px mọi cỡ màn, kể cả 3D nghiêng ≤ 60°, có kiểm trong script;
