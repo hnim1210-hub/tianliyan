@@ -41,7 +41,13 @@ export function giuKhuTrenTrenKhuDuoi(khuTren: HTMLElement): void {
   const hoan = () => {
     if (!hen) hen = requestAnimationFrame(tinh);
   };
-  const ro = new ResizeObserver(hoan);
+  // Đổi cỡ (mở ghi nguồn, bảng giãn ra…): tính NGAY trong callback ResizeObserver (chạy sau bố cục, trước khi vẽ) – không
+  // chờ khung hình kế: ở 3D trên máy yếu khung hình có thể trễ hàng trăm ms, trong lúc đó bảng chồng lên ghi nguồn.
+  // Không lặp vô hạn: đổi max-height của khu trên không đổi cỡ các phần tử đang theo dõi (con khu trên, khối góc dưới).
+  const ro = new ResizeObserver(() => {
+    if (hen) cancelAnimationFrame(hen);
+    tinh();
+  });
   for (const e of khuTren.children) ro.observe(e);
   // Khối góc dưới do MapLibre tạo sau khi bản đồ dựng: tìm khi cây DOM đổi, rồi theo dõi cỡ của chúng
   // (mở/đóng ghi nguồn, hiện/ẩn ghi chú đều làm khối đổi cỡ). Chỉ nghe thêm/bớt phần tử, không nghe đổi thuộc tính (rẻ khi kéo bản đồ).
