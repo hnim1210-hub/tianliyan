@@ -10,6 +10,7 @@ import {
   doanThieu,
   khoangCachM,
   kinhDoLienMach,
+  chiSoSauPhim,
   layMauMatCat,
   metMotDiemAnh,
   taoDiemMau,
@@ -92,8 +93,8 @@ test('layMauMatCat: số khớp bộ đọc cao độ chung tại từng điểm
   const tk = thongKe(mc)!;
   assert.equal(tk.thapNhat, mc.diem[0]);
   assert.equal(tk.caoNhat, mc.diem.at(-1));
-  gan(tk.chenhCao, tk.caoNhat.caoDo! - tk.thapNhat.caoDo!, 0.05);
-  gan(tk.chenhAB!, tk.chenhCao, 0.05);
+  assert.equal(tk.chenhCao, Math.round(tk.caoNhat.caoDo!) - Math.round(tk.thapNhat.caoDo!));
+  assert.equal(tk.chenhAB, tk.chenhCao);
 });
 
 test('layMauMatCat: ô không tải được → điểm null, loiTai, đoạn thiếu đúng chỗ', async () => {
@@ -130,6 +131,32 @@ test('doanThieu: thiếu ở đầu, cuối và giữa; không thiếu → rỗn
   assert.equal(thongKe(mk([null, null])), null);
   const tk = thongKe(mk([null, 5, 9, 2, null]))!;
   assert.deepEqual([tk.caoNhat.caoDo, tk.thapNhat.caoDo, tk.chenhCao, tk.chenhAB], [9, 2, 7, null]);
+  // Chênh tính từ số đã làm tròn đang hiện: 3106,4 → "3 106", 2008,6 → "2 009" ⇒ 1 097 (không phải round(1097,8) = 1 098).
+  const lam = thongKe(mk([3106.4, 2008.6]))!;
+  assert.equal(lam.chenhCao, 1097);
+  assert.equal(lam.chenhAB, 2009 - 3106);
+});
+
+test('chiSoSauPhim: mặt cắt ít mẫu (< 100) – mũi tên đi đúng từng mẫu, không đứng yên; kẹp hai đầu', () => {
+  const mk = (n: number, buoc: number) =>
+    ({ diem: Array.from({ length: n }, (_, i) => ({ d: i * buoc, lng: 0, lat: 0, caoDo: 1 })) }) as unknown as MatCat;
+  // Ca GM báo: 265 m ở Hà Nội ≈ 15 mẫu; bước cũ = tổng/100 = 2,65 m < nửa khoảng mẫu → bật về chỗ cũ.
+  const it = mk(15, 18.9);
+  let d: number | null = null;
+  const daQua: number[] = [];
+  for (let k = 0; k < 16; k++) {
+    const i = chiSoSauPhim(it, d, 'sau');
+    daQua.push(i);
+    d = it.diem[i].d;
+  }
+  assert.deepEqual(daQua, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 14]);
+  assert.equal(chiSoSauPhim(it, it.diem[5].d, 'truoc'), 4);
+  assert.equal(chiSoSauPhim(it, 0, 'truoc'), 0);
+  assert.equal(chiSoSauPhim(it, 37, 'cuoi'), 14);
+  assert.equal(chiSoSauPhim(it, 120, 'dau'), 0);
+  // Nhiều mẫu: mỗi phím ~1 % (1000 mẫu → 10 mẫu).
+  const nhieu = mk(1000, 5);
+  assert.equal(chiSoSauPhim(nhieu, nhieu.diem[100].d, 'sau'), 110);
 });
 
 test('diemGanNhat: chọn điểm mẫu gần nhất, kẹp hai đầu', () => {

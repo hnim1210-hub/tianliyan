@@ -8,8 +8,13 @@ const KHOI_DUOI = ['.maplibregl-ctrl-bottom-left', '.maplibregl-ctrl-bottom-righ
 
 export function giuKhuTrenTrenKhuDuoi(khuTren: HTMLElement): void {
   let hen = 0;
+  /** Còn nội dung khuất bên dưới (khu trên đang cuộn được, chưa cuộn hết) → mép dưới mờ dần báo "còn nữa". */
+  const danhDauCon = () =>
+    khuTren.toggleAttribute('data-con-duoi', khuTren.scrollTop + khuTren.clientHeight < khuTren.scrollHeight - 1);
+  khuTren.addEventListener('scroll', danhDauCon, { passive: true });
   const tinh = () => {
     hen = 0;
+    requestAnimationFrame(danhDauCon);
     khuTren.style.maxHeight = '';
     khuTren.style.overflowY = '';
     const tren = khuTren.getBoundingClientRect().top;

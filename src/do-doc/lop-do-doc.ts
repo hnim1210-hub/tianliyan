@@ -11,7 +11,7 @@ import { docToken, docTokenSo } from '../giao-dien/token.ts';
 import { datTrangThai, layTrangThai, theoDoi, type DiaThe } from '../trang-thai/trang-thai.ts';
 import type { OCaoDo } from '../cao-do/doc-cao-do.ts';
 import { BAC_DO_DOC, TEN_HUONG, TEN_HUONG_NGAN, hexSangRgb, themVien, type KieuDiaThe, type MauRgb } from './tinh-do-doc.ts';
-import type { YeuCauToMau } from './worker-dia-the.ts';
+import type { TinDenWorker, TinTuWorker, YeuCauToMau } from './worker-dia-the.ts';
 import './do-doc.css';
 
 const GIAO_THUC = 'tly-dia-the';
@@ -52,13 +52,14 @@ const dangCho = new Map<number, Viec>();
 function layWorker(): Worker {
   if (worker) return worker;
   worker = new Worker(new URL('./worker-dia-the.ts', import.meta.url), { type: 'module' });
-  worker.onmessage = (e: MessageEvent<{ id: number; px?: Uint8ClampedArray<ArrayBuffer>; loi?: string }>) => {
+  worker.onmessage = (e: MessageEvent<TinTuWorker>) => {
     const v = dangCho.get(e.data.id);
     dangCho.delete(e.data.id);
     dangTinh--;
     if (v) {
-      if (e.data.px) v.xong(e.data.px);
-      else v.hong(new Error(e.data.loi ?? 'Worker địa thế lỗi'));
+      if ('px' in e.data) v.xong(e.data.px);
+      else if ('daHuy' in e.data) v.hong(loiHuy());
+      else v.hong(new Error(e.data.loi));
     }
     chay();
   };
@@ -69,13 +70,15 @@ function chay() {
   while (dangTinh < SO_O_DANG_TINH && hangDoi.length) {
     const v = hangDoi.pop()!;
     if (v.huy.aborted) {
-      v.hong(loiHuy()); // ô đã bị MapLibre bỏ (kéo đi, đổi lớp): không tính nữa
+      v.hong(loiHuy()); // ô đã bị MapLibre bỏ (kéo đi, đổi lớp) trước khi gửi: không gửi nữa
       continue;
     }
     const id = ++soYeuCau;
     dangTinh++;
     dangCho.set(id, v);
-    layWorker().postMessage({ ...v.yc, id }, [v.yc.data.buffer]);
+    // Đã gửi mà ô bị bỏ: báo worker huỷ theo id (worker bỏ qua nếu chưa bắt đầu tính).
+    v.huy.addEventListener('abort', () => worker?.postMessage({ huy: id } satisfies TinDenWorker), { once: true });
+    layWorker().postMessage({ ...v.yc, id } satisfies TinDenWorker, [v.yc.data.buffer]);
   }
 }
 
@@ -211,9 +214,8 @@ export function khoiTaoDiaThe(map: BanDo, bangLop: HTMLElement, khe: HTMLElement
   chuGiai.hidden = true;
   const tieuDe = tao('strong', 'dt-tieu-de');
   const than = tao('div');
-  const ghiChu = tao('div', 'chu-phu dt-ghi-chu');
   const nhacPhongTo = tao('div', 'chu-phu dt-ghi-chu', 'Đang nhìn xa: dốc tính trên lưới thô nên hiện thoải hơn thực tế. Phóng to để chính xác hơn.');
-  chuGiai.append(tieuDe, than, ghiChu, nhacPhongTo);
+  chuGiai.append(tieuDe, than, nhacPhongTo);
   khe.append(chuGiai);
   const cacChuGiai = { 'do-doc': taoChuGiaiDoDoc(), 'huong-suon': taoChuGiaiHuong() };
   const capNhatNhac = () => (nhacPhongTo.hidden = map.getZoom() >= ZOOM_CHINH_XAC);
@@ -224,11 +226,10 @@ export function khoiTaoDiaThe(map: BanDo, bangLop: HTMLElement, khe: HTMLElement
     if (doiLop) datLop(map, diaThe);
     chuGiai.hidden = diaThe === 'tat';
     if (diaThe === 'tat') return;
-    tieuDe.textContent = diaThe === 'do-doc' ? 'Độ dốc' : 'Hướng sườn (hướng mặt dốc nhìn ra)';
+    // Ghi chú "dưới 5° không tô" gộp vào dòng tiêu đề: chú giải ngắn hơn một dòng (khu trên đỡ phải cuộn).
+    tieuDe.textContent = diaThe === 'do-doc' ? 'Độ dốc · dưới 5° không tô' : 'Hướng sườn (mặt dốc nhìn ra) · dốc dưới 5° không tô';
     chuGiai.setAttribute('aria-label', `Chú giải ${tieuDe.textContent}`);
     than.replaceChildren(cacChuGiai[diaThe]);
-    ghiChu.textContent =
-      diaThe === 'do-doc' ? 'Dưới 5°: gần phẳng, không tô.' : 'Chỉ tô chỗ dốc từ 5° (chỗ phẳng không rõ hướng).';
     capNhatNhac();
   };
   apDung(layTrangThai().diaThe, false);

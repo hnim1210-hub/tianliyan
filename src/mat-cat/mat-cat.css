@@ -135,3 +135,10 @@
   box-shadow: var(--bong-noi);
   pointer-events: none;
 }
+
+/* Khu trên cuộn được và còn nội dung khuất bên dưới: mép dưới mờ dần (thay vì một dòng bị cắt ngang trông như lỗi).
+   Đánh dấu bởi src/mat-cat/giu-khu-tren.ts. "black" ở đây là mặt nạ độ trong, không phải màu hiển thị. */
+#khu-tren[data-con-duoi] {
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--cao-mo-cuon)), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - var(--cao-mo-cuon)), transparent);
+}

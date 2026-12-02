@@ -22,12 +22,14 @@ import {
 import { giuDiemTrongVungTrong } from '../giao-dien/vung-trong.ts';
 import {
   diemGanNhat,
+  chiSoSauPhim,
   kinhDoLienMach,
   layMauMatCat,
   taoDiemMau,
   thongKe,
   type DiemLngLat,
   type MatCat,
+  type PhimBieuDo,
 } from './tinh-mat-cat.ts';
 import './mat-cat.css';
 
@@ -39,6 +41,9 @@ const CHU_CHON_LAI = 'Mặt cắt: chạm bản đồ để cắt mới, kéo d�
 
 let matCatHienTai: MatCat | null = null;
 
+/** Cỡ mặc định của ảnh mặt cắt xuất ra (điểm ảnh CSS × mật độ): vừa một nửa trang A4 dọc ở 150 dpi. */
+export const ANH_MAT_CAT_MAC_DINH = { rong: 800, cao: 300, tiLe: 2 } as const;
+
 /** Mặt cắt đang hiện (dữ liệu, để xuất ảnh/báo cáo – Q3); null nếu chưa có. */
 export function layMatCatHienTai(): MatCat | null {
   return matCatHienTai;
@@ -48,7 +53,12 @@ export function layMatCatHienTai(): MatCat | null {
  * Vẽ lại mặt cắt thành ảnh PNG (cho bản xuất – Q3). Màu, chữ đọc từ token tại thời điểm gọi (theo giao diện sáng/tối đang dùng).
  * @param tiLe mật độ điểm ảnh (2 = nét trên màn Retina/bản in)
  */
-export async function veAnhMatCat(mc: MatCat, rong = 800, cao = 300, tiLe = 2): Promise<Blob> {
+export async function veAnhMatCat(
+  mc: MatCat,
+  rong = ANH_MAT_CAT_MAC_DINH.rong,
+  cao = ANH_MAT_CAT_MAC_DINH.cao,
+  tiLe = ANH_MAT_CAT_MAC_DINH.tiLe,
+): Promise<Blob> {
   const coChu = docTokenSo('--co-chu');
   const svg = taoSvgMatCat(mc, rong, cao, mauDaDoc(), coChu, docToken('--phong-chu'));
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -105,6 +115,9 @@ function mauDaDoc(): MauBieuDo {
   };
 }
 
+/** Ở 3D, dấu nằm sau sườn núi: MapLibre mặc định làm mờ còn 0,2 (gần như mất) → dấu mặt cắt giữ rõ theo token. */
+const moKhiKhuat = () => docToken('--ban-do-do-mo-dau-khuat');
+
 const tao = <K extends keyof HTMLElementTagNameMap>(tag: K, lop?: string, chu?: string) => {
   const e = document.createElement(tag);
   if (lop) e.className = lop;
@@ -147,7 +160,10 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
   nutGon.type = 'button';
   nutGon.hidden = true;
   nutGon.setAttribute('aria-controls', 'mc-chi-tiet');
-  nutGon.addEventListener('click', () => datGon(!gon));
+  nutGon.addEventListener('click', () => {
+    nguoiDungChonGon = true;
+    datGon(!gon);
+  });
   const nutDong = tao('button', 'nut mc-dong', '×');
   nutDong.type = 'button';
   nutDong.setAttribute('aria-label', 'Đóng mặt cắt');
@@ -185,11 +201,14 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
   let bc: BoCuc | null = null;
   let dConTro: number | null = null;
   let gon = false;
+  /** Người dùng đã tự bấm Gọn/Mở cho mặt cắt này (thì không tự thu gọn nữa); bảng đã tự thu gọn vì màn chật. */
+  let nguoiDungChonGon = false;
+  let tuThuGon = false;
 
   const taoDau = (chu: string) => {
     const e = tao('div', 'mc-dau-diem', chu);
     e.setAttribute('aria-label', `Điểm ${chu} của mặt cắt (kéo để chỉnh)`);
-    const m = new maplibregl.Marker({ element: e, anchor: 'center', draggable: true });
+    const m = new maplibregl.Marker({ element: e, anchor: 'center', draggable: true, opacityWhenCovered: moKhiKhuat() });
     m.on('dragend', () => {
       const p = m.getLngLat().wrap();
       if (m === dauA) a = [p.lng, p.lat];
@@ -201,7 +220,7 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
   };
   const dauA = taoDau('A');
   const dauB = taoDau('B');
-  const dauConTro = new maplibregl.Marker({ element: tao('div', 'mc-dau-con-tro'), anchor: 'center' });
+  const dauConTro = new maplibregl.Marker({ element: tao('div', 'mc-dau-con-tro'), anchor: 'center', opacityWhenCovered: moKhiKhuat() });
 
   const themLop = () => {
     if (map.getSource(ID_NGUON.matCat)) return;
@@ -242,14 +261,47 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     else dauB.remove();
   }
 
-  /** Giữ A, B (và dấu con trỏ nếu có) trong vùng trống của bản đồ – không bị bảng, chú giải, nút che. */
+  /**
+   * Giữ A, B VÀ dấu con trỏ (nếu đang hiện) CÙNG LÚC trong vùng trống của bản đồ – không bị bảng, chú giải, nút che;
+   * dời con trỏ không được đẩy A/B vào dưới lớp phủ (cả ba cùng là một nhóm điểm phải lộ).
+   */
   const banKinhDau = () => docTokenSo('--nut-toi-thieu') / 2;
-  function giuTrong(thuNho: boolean) {
-    if (!a) return;
-    const diem: [number, number][] = [[...a]];
-    if (duongVe.length) diem.push(duongVe[duongVe.length - 1]);
-    giuDiemTrongVungTrong(map, diem, { banKinh: banKinhDau(), thuNho });
+  function diemCanThay(): [number, number][] {
+    if (!a) return [];
+    const ds: [number, number][] = [[...a]];
+    if (duongVe.length) ds.push(duongVe[duongVe.length - 1]);
+    if (dConTro !== null && matCatHienTai) {
+      const i = matCatHienTai.diem.indexOf(diemGanNhat(matCatHienTai, dConTro));
+      if (duongVe[i]) ds.push(duongVe[i]);
+    }
+    return ds;
   }
+  function giuTrong(thuNho: boolean, thoiGian?: number) {
+    const ds = diemCanThay();
+    if (!ds.length) return;
+    giuDiemTrongVungTrong(map, ds, {
+      banKinh: banKinhDau(),
+      thuNho,
+      thoiGian,
+      // Màn quá chật (điện thoại, nghiêng 3D, bảng + chú giải cùng mở): thu gọn bảng mặt cắt về một dòng tóm tắt
+      // (bấm "Mở" để xem lại) rồi đo lại – thấy được A, B trên bản đồ quan trọng hơn giữ biểu đồ mở.
+      khiKhongVua: () => {
+        if (gon || !matCatHienTai || nguoiDungChonGon) return; // người dùng đã tự bấm Gọn/Mở: tôn trọng, không tự đổi
+        tuThuGon = true;
+        datGon(true);
+        requestAnimationFrame(() => giuTrong(thuNho, thoiGian));
+      },
+    });
+  }
+  // Xoay, nghiêng, đổi cỡ màn (xoay máy): đo lại bắt buộc (kể cả khi điểm đã ra ngoài màn do chính phép xoay/nghiêng).
+  const sauXoayNghieng = () => {
+    if (bang.hidden || !a) return;
+    if (map.isMoving()) map.once('moveend', sauXoayNghieng);
+    else giuTrong(true);
+  };
+  map.on('rotateend', sauXoayNghieng);
+  map.on('pitchend', sauXoayNghieng);
+  map.on('resize', sauXoayNghieng);
   // Lớp phủ đổi cỡ (mở bảng, hiện chú giải, xoay máy…): kiểm lại – chỉ khi A, B đang trên màn (người dùng tự kéo đi thì để yên).
   let henGiu = 0;
   const khiLopPhuDoi = () => {
@@ -290,6 +342,9 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
 
   function boKetQua() {
     phien++;
+    nguoiDungChonGon = false;
+    if (tuThuGon) gon = false; // mặt cắt mới: mở lại bảng nếu lần trước chỉ tự thu gọn vì màn chật
+    tuThuGon = false;
     matCatHienTai = null;
     chiTiet.hidden = true;
     nutGon.hidden = true;
@@ -361,8 +416,8 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     const phong = heSoPhongDung(bc);
     const thieu = mc.soDiemThieu > 0 ? ` ${Math.round((100 * mc.soDiemThieu) / mc.diem.length)} % đường cắt không có dữ liệu (dải xám).` : '';
     ghiChu.textContent =
-      `Chạm hoặc rê trên biểu đồ để thấy vị trí trên bản đồ. Trục đứng phóng ×${phong >= 10 ? Math.round(phong) : phong.toFixed(1).replace('.', ',')} ` +
-      `so với trục ngang; số cao độ là thật (không nhân phóng đại 3D). Lấy mẫu mỗi ~${Math.round(mc.buoc)} m.${thieu}`;
+      `Chạm/rê biểu đồ để thấy vị trí trên bản đồ. Trục đứng phóng ×${phong >= 10 ? Math.round(phong) : phong.toFixed(1).replace('.', ',')}; ` +
+      `cao độ thật (không nhân phóng đại 3D), mẫu ~${Math.round(mc.buoc)} m.${thieu}`;
     if (dConTro !== null) datConTro(dConTro, false);
   }
   new ResizeObserver(() => ve()).observe(khungBieuDo);
@@ -402,8 +457,8 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     const i = mc.diem.indexOf(p);
     const viTri: [number, number] = duongVe[i] ?? [p.lng, p.lat];
     dauConTro.setLngLat(viTri).addTo(map);
-    // Dấu con trỏ bị bảng/nút che (người dùng đã kéo bản đồ đi) → dịch bản đồ cho lộ ra.
-    if (giuThay) giuDiemTrongVungTrong(map, [viTri], { banKinh: docTokenSo('--co-dau-con-tro'), thoiGian: 200 });
+    // Dấu con trỏ bị che (người dùng đã kéo bản đồ đi) → dịch cho lộ ra, giữ cả A, B cùng lộ.
+    if (giuThay) giuTrong(true, 200);
   }
 
   // Rê chuột / chạm-kéo ngón tay trên biểu đồ. Ngón tay nhấc lên vẫn giữ dấu (tablet không có rê).
@@ -425,20 +480,20 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
   svg.addEventListener('pointerleave', (e) => {
     if (e.pointerType === 'mouse') anConTro();
   });
+  const PHIM: Record<string, PhimBieuDo> = {
+    ArrowRight: 'sau',
+    ArrowUp: 'sau',
+    ArrowLeft: 'truoc',
+    ArrowDown: 'truoc',
+    Home: 'dau',
+    End: 'cuoi',
+  };
   svg.addEventListener('keydown', (e) => {
     const mc = matCatHienTai;
-    if (!mc) return;
-    const buoc = mc.tongKhoangCach / 100;
-    const hien = dConTro ?? 0;
-    const moi =
-      e.key === 'ArrowRight' || e.key === 'ArrowUp' ? hien + buoc
-      : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? hien - buoc
-      : e.key === 'Home' ? 0
-      : e.key === 'End' ? mc.tongKhoangCach
-      : null;
-    if (moi === null) return;
+    const phim = PHIM[e.key];
+    if (!mc || !phim) return;
     e.preventDefault();
-    datConTro(Math.min(mc.tongKhoangCach, Math.max(0, moi)));
+    datConTro(mc.diem[chiSoSauPhim(mc, dConTro, phim)].d);
   });
 
   // --- Chạm bản đồ khi đang ở chế độ mặt cắt: chọn A rồi B; đã đủ thì chạm tiếp là bắt đầu mặt cắt mới.

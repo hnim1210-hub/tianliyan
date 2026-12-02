@@ -159,9 +159,12 @@ export async function layMauMatCat(
 export interface ThongKeMatCat {
   caoNhat: DiemMatCat;
   thapNhat: DiemMatCat;
-  /** Cao nhất − thấp nhất (m). */
+  /**
+   * Cao nhất − thấp nhất (m), tính từ hai số ĐÃ LÀM TRÒN mét như đang hiện ("3 106 m" − "2 008 m" = "1 098 m"),
+   * để người đọc tự trừ ra đúng số hiện (làm tròn riêng hiệu số có thể lệch 1 m).
+   */
   chenhCao: number;
-  /** Cao độ B − cao độ A (m); null nếu một đầu không có dữ liệu. */
+  /** Cao độ B − cao độ A (m, cùng quy tắc làm tròn); null nếu một đầu không có dữ liệu. */
   chenhAB: number | null;
 }
 
@@ -180,8 +183,8 @@ export function thongKe(mc: MatCat): ThongKeMatCat | null {
   return {
     caoNhat,
     thapNhat,
-    chenhCao: Math.round((caoNhat.caoDo! - thapNhat.caoDo!) * 10) / 10,
-    chenhAB: dau === null || cuoi === null ? null : Math.round((cuoi - dau) * 10) / 10,
+    chenhCao: Math.round(caoNhat.caoDo!) - Math.round(thapNhat.caoDo!),
+    chenhAB: dau === null || cuoi === null ? null : Math.round(cuoi) - Math.round(dau),
   };
 }
 
@@ -213,4 +216,21 @@ export function diemGanNhat(mc: MatCat, d: number): DiemMatCat {
     else hi = giua;
   }
   return Math.abs(ds[lo].d - d) <= Math.abs(ds[hi].d - d) ? ds[lo] : ds[hi];
+}
+
+/** Phím trên biểu đồ (thanh trượt): mũi tên nhảy theo CHỈ SỐ mẫu (ít nhất 1 mẫu, ~1 % số mẫu), Home/End về hai đầu. */
+export type PhimBieuDo = 'truoc' | 'sau' | 'dau' | 'cuoi';
+
+/**
+ * Chỉ số mẫu mới khi bấm phím, từ vị trí con trỏ hiện tại `d` (m; null = chưa có con trỏ → bắt đầu từ A).
+ * Nhảy theo chỉ số (không theo mét) nên mặt cắt ít mẫu vẫn đi được từng mẫu – không bị "bật về chỗ cũ".
+ */
+export function chiSoSauPhim(mc: MatCat, d: number | null, phim: PhimBieuDo): number {
+  const cuoi = mc.diem.length - 1;
+  if (phim === 'dau') return 0;
+  if (phim === 'cuoi') return cuoi;
+  const hien = d === null ? 0 : mc.diem.indexOf(diemGanNhat(mc, d));
+  if (d === null) return phim === 'sau' ? 0 : cuoi;
+  const buoc = Math.max(1, Math.round(mc.diem.length / 100));
+  return Math.min(cuoi, Math.max(0, hien + (phim === 'sau' ? buoc : -buoc)));
 }

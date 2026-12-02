@@ -104,6 +104,9 @@ export function layVatCan(): HinhChuNhat[] {
   return kq;
 }
 
+/** Số lần đo lại sau mỗi lần dịch/thu nhỏ (3D nghiêng: dịch theo điểm ảnh không chính xác ngay lần đầu). */
+const SO_LAN_THU = 4;
+
 export interface TuyChonGiuTrong {
   /** Bán kính (điểm ảnh) quanh mỗi điểm cũng phải lộ ra (ví dụ nửa cỡ dấu). */
   banKinh: number;
@@ -111,6 +114,8 @@ export interface TuyChonGiuTrong {
   thuNho?: boolean;
   /** Thời gian chuyển cảnh (ms). */
   thoiGian?: number;
+  /** Gọi khi đã thử hết (dịch, thu nhỏ) mà vẫn không vừa vùng trống – nơi gọi có thể thu gọn lớp phủ của mình rồi thử lại. */
+  khiKhongVua?: () => void;
 }
 
 /**
@@ -137,10 +142,18 @@ export function giuDiemTrongVungTrong(map: BanDo, diem: LngLatLike[], tc: TuyCho
   const thoiGian = tc.thoiGian ?? 300;
   const kq = timDichChuyen([[T]], vatCan, khung, le);
   if (kq) {
-    if (kq.dx || kq.dy) map.panBy([-kq.dx, -kq.dy], { duration: thoiGian });
+    if (kq.dx || kq.dy) {
+      // Dịch theo điểm ảnh màn hình chỉ đúng ở 2D; khi nghiêng 3D, phối cảnh làm điểm đi lệch → dịch xong đo lại,
+      // lặp tới khi lộ hết hoặc hết số lần (Q1 cũng gặp).
+      if (lanThu < SO_LAN_THU) map.once('moveend', () => giuDiemTrongVungTrong(map, diem, tc, lanThu + 1));
+      map.panBy([-kq.dx, -kq.dy], { duration: thoiGian });
+    }
     return true;
   }
-  if (!tc.thuNho || lanThu >= 3) return false;
+  if (!tc.thuNho || lanThu >= SO_LAN_THU) {
+    tc.khiKhongVua?.();
+    return false;
+  }
   // Thu nhỏ quanh tâm nhóm điểm theo từng nấc ×0,8 cho tới khi vừa; thu xong đo lại (ở 3D phối cảnh làm co không đều).
   const tam = { x: (T.left + T.right) / 2, y: (T.top + T.bottom) / 2 };
   const loi = { left: T.left + tc.banKinh, right: T.right - tc.banKinh, top: T.top + tc.banKinh, bottom: T.bottom - tc.banKinh };
@@ -152,5 +165,6 @@ export function giuDiemTrongVungTrong(map: BanDo, diem: LngLatLike[], tc: TuyCho
     map.once('moveend', () => giuDiemTrongVungTrong(map, diem, tc, lanThu + 1));
     return true;
   }
+  tc.khiKhongVua?.();
   return false;
 }

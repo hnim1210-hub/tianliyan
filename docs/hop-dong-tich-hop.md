@@ -332,7 +332,7 @@ doanThieu(mc) // [từ, đến][] (m) các đoạn không có dữ liệu
 - **Cho bản xuất (Q3, C5 – giấy phép):** app dùng `nguonDem.getDemTile` (có FABDEM ở Việt Nam). Bản xuất cần Copernicus thì gọi lại
   `layMauMatCat` với `layO` chỉ đọc Mapterhorn (tự tải + giải mã terrarium); hàm không phụ thuộc nguồn.
 - Mặt cắt đang hiện: `layMatCatHienTai()` (`src/mat-cat/mat-cat.ts`) → `MatCat | null`.
-- Vẽ lại thành ảnh: `await veAnhMatCat(mc, rong = 800, cao = 300, tiLe = 2)` → `Blob` PNG (màu/chữ đọc từ token lúc gọi, nền
+- Vẽ lại thành ảnh: `await veAnhMatCat(mc, rong, cao, tiLe)` (mặc định `ANH_MAT_CAT_MAC_DINH` = 800 × 300, ×2) → `Blob` PNG (màu/chữ đọc từ token lúc gọi, nền
   `--mau-be-mat`). Chuỗi SVG thuần: `taoSvgMatCat(mc, rong, cao, mau, coChu, phongChu)` (`src/mat-cat/bieu-do.ts`).
 
 **Mặt cắt – giao diện:** nút "Mặt cắt" trong `#nhom-cong-cu` (màn nhỏ nằm trong "Công cụ ▾") bật `congCuCham = 'mat-cat'` → chạm A,
@@ -342,7 +342,7 @@ Dấu A/B kéo được để chỉnh. Chạm tiếp sau khi có B = mặt cắt
 
 **Độ dốc / hướng sườn (`src/do-doc/`):** công tắc "Độ dốc", "Hướng sườn" (loại trừ nhau) trong bảng "Lớp ▾"; chú giải trong
 `#khe-chu-giai`. Ô màu tạo qua giao thức `tly-dia-the://<do-doc|huong-suon>/{z}/{x}/{y}`: lấy ô từ `nguonDem.getDemTile` (cùng bộ đệm,
-không tải thêm), tính trong web worker (`worker-dia-the.ts`, ~20 ms/ô trên máy chủ), trả `ImageBitmap`. Horn 3×3, mét/điểm ảnh theo
+không tải thêm), tính trong web worker (`worker-dia-the.ts`, ~20 ms/ô trên máy chủ; huỷ theo id: `{ huy: id }`, hàng đợi `hang-doi.ts`), trả `ImageBitmap`. Horn 3×3, mét/điểm ảnh theo
 vĩ độ **từng hàng**, viền ô lấy từ 8 ô kề (`themVien`, vòng 2); hàng đợi LIFO, ô bị huỷ không tính. Độ dốc 6 bậc nửa khoảng [5,10) [10,15) [15,20) [20,30)
 [30,40) ≥ 40°, dưới 5° không tô; hướng sườn 8 hướng (hướng xuống dốc, Bắc = [337,5°; 22,5°)), chỉ tô chỗ dốc ≥ 5°. Nhìn xa
 (zoom < 11) chú giải nhắc "dốc hiện thoải hơn thực tế".
@@ -350,7 +350,7 @@ vĩ độ **từng hàng**, viền ô lấy từ 8 ô kề (`themVien`, vòng 2)
 **Vùng trống của bản đồ (`src/giao-dien/vung-trong.ts`, vòng 2):** `layVatCan()` → hình chữ nhật mọi lớp phủ đang hiện (thẻ khu trên
 đo từng thẻ con, bỏ phần đã cuộn khuất; nút MapLibre bốn góc; mã commit). `timDichChuyen(mucUuTien, vatCan, khung, le)` (thuần, chép
 nguyên của Q1) → dịch ngắn nhất ra vùng trống. `giuDiemTrongVungTrong(map, diem, { banKinh, thuNho?, thoiGian? })` dịch (và nếu cho phép
-thì thu nhỏ) bản đồ để mọi điểm lộ ra. Mặt cắt gọi khi có kết quả, khi lớp phủ đổi cỡ, khi dấu con trỏ bị che. La bàn (Q1) nên dùng chung.
+thì thu nhỏ) bản đồ để mọi điểm lộ ra; dịch xong đo lại (3D nghiêng: dịch theo điểm ảnh lệch); hết cách thì gọi `khiKhongVua` (mặt cắt: tự thu gọn bảng). Mặt cắt giữ A, B, con trỏ CÙNG LÚC; gọi khi có kết quả, khi lớp phủ đổi cỡ, sau xoay/nghiêng/đổi cỡ màn, khi dời con trỏ. La bàn (Q1) nên dùng chung.
 
 **Khu trên không lấn khu dưới (`src/mat-cat/giu-khu-tren.ts`):** ở mọi cỡ màn, chiều cao tối đa của `#khu-tren` = đỉnh khối góc dưới
 (ghi nguồn, ghi chú, thước, mã commit) nằm cùng cột − `--khoang-2`; dài hơn thì khu trên tự cuộn. Màn nhỏ vẫn giữ trần cũ của P2 nếu thấp hơn.

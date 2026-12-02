@@ -10,11 +10,18 @@ const KHUNG = [[375, 700], [667, 375], [641, 800], [800, 1280], [920, 1280], [10
 const THONG_BAO = 'Ảnh Esri lỗi hoặc hết hạn mức – đã tự chuyển sang ảnh EOX.';
 
 const tat = await batMayChu();
-const b = await moTrinhDuyet();
-let loiTong = 0;
-let soO = 0;
+let loiTongCa = 0;
+let soOCa = 0;
 
-for (const [w, h] of KHUNG) {
+/**
+ * Kiểm một khung nhìn trong một trình duyệt RIÊNG (Chromium phần mềm trên máy chủ không GPU đôi khi sập trang khi chạy lâu:
+ * "Target page closed"). Sập thì chạy lại khung đó từ đầu (tối đa 3 lần); chỉ cộng kết quả của lần chạy trọn vẹn.
+ */
+async function kiemKhung(w, h) {
+  let loiTong = 0;
+  let soO = 0;
+  const b = await moTrinhDuyet();
+  try {
   const p = await b.newPage({ viewport: { width: w, height: h } });
   await p.goto(GOC + '#12.5/22.3031/103.7753/0/45');
   await p.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 60000 });
@@ -190,8 +197,26 @@ for (const [w, h] of KHUNG) {
     console.log(`${w}x${h} bảng Lớp mở: ${loi ? 'LỖI' : 'ok'} mở=${kq.mo} chồng=[${kq.cham}] nút<44=${kq.nho} ngoài=${kq.ngoai} rộng=${kq.rong}`);
   }
   await p.close();
+  } finally {
+    await b.close().catch(() => {});
+  }
+  return { loiTong, soO };
 }
-console.log(`SỐ Ô KIỂM ${soO} · TỔNG LỖI ${loiTong}`);
-await b.close();
+
+for (const [w, h] of KHUNG) {
+  for (let lan = 1; ; lan++) {
+    try {
+      const kq = await kiemKhung(w, h);
+      loiTongCa += kq.loiTong;
+      soOCa += kq.soO;
+      break;
+    } catch (e) {
+      const sap = /closed|crash|Target/i.test(String(e));
+      if (!sap || lan >= 3) throw e;
+      console.log(`${w}x${h}: trình duyệt sập (${String(e).split('\n')[0]}) → chạy lại khung này (lần ${lan + 1}); kết quả lần sập bỏ`);
+    }
+  }
+}
+console.log(`SỐ Ô KIỂM ${soOCa} · TỔNG LỖI ${loiTongCa}`);
 tat();
-process.exit(loiTong ? 1 : 0);
+process.exit(loiTongCa ? 1 : 0);

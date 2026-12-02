@@ -28,12 +28,19 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 và nhắn GM (send_message tới phiên cha). Cần ý tưởng/ảnh từ Codex/Gemini thì báo GM.
 
 ## Trạng thái
-**ĐÃ XONG vòng 2 – chờ GM chấm** (02/12/2026).
+**Vòng 3 (cuối) – đang chạy kiểm** (02/12/2026).
 
-Tự kiểm vòng 2: `npm run build` sạch; `npm test` 103/103; B13 grep rỗng; `kiem-mat-cat` tất cả đạt (Fansipan qua đỉnh 3 106 m;
-375/768/1280: A, B, dấu con trỏ không bị che – đo `elementFromPoint`; con trỏ hiện trong biểu đồ; bảng gọn 46 px khi chưa chọn điểm;
-nút × 44×44); `kiem-bo-cuc` 88/88; `kiem-ban-phim-ghi-nguon`, `kiem-pwa`, `kiem-cham-3d`, `kiem-tim-kiem`, `kiem-nho-trang-thai` đạt.
-Ảnh mới: `docs/anh/q2-mat-cat-{375,768,1280}.png`, `q2-do-doc-375.png`.
+### Vòng 2 – lỗi GM chấm (fresher F + Codex + Gemini) và cách sửa
+| # | Lỗi | Nguyên nhân gốc | Sửa |
+|---|---|---|---|
+| 1 | Mũi tên đứng yên trên mặt cắt ngắn (265 m Hà Nội) | Bước = tổng/100 m < nửa khoảng mẫu → `diemGanNhat` bật về chỗ cũ | `chiSoSauPhim()` (thuần, test): nhảy theo CHỈ SỐ mẫu, ≥ 1 mẫu (~1 % số mẫu); Home/End về hai đầu. Script: 265 m, 5 lần phải đi tiếp, trái lùi đúng 1 mẫu. |
+| 2 | A/B bị che/ra ngoài màn sau xoay/nghiêng, không hiện lại | Chỉ kiểm khi có kết quả/lớp phủ đổi cỡ; con trỏ được giữ riêng (có thể đẩy A/B vào dưới lớp phủ); panBy theo điểm ảnh lệch khi nghiêng 3D | A, B, con trỏ là MỘT nhóm điểm (`diemCanThay`); kiểm bắt buộc sau `rotateend`/`pitchend`/`resize`; `giuDiemTrongVungTrong` dịch xong đo lại (tối đa 4 lần); vẫn không vừa (màn chật + nghiêng) → tự thu gọn bảng về một dòng rồi đo lại (người dùng bấm "Mở" thì không tự thu nữa). Dấu bị sườn núi che ở 3D giữ độ đục `--ban-do-do-mo-dau-khuat` (MapLibre mặc định 0,2). Script: 5 cỡ màn × 3D nghiêng 60° xoay 70° + dời con trỏ, đo `elementsFromPoint`. |
+| 3 | Việc thứ hai đã vào worker vẫn tính dù đã huỷ | Worker nhận và tính tuần tự, không có cách báo huỷ | `HangDoiHuyDuoc` (thuần, test); luồng chính gửi `{ huy: id }` khi ô bị bỏ; worker nhường lượt (`setTimeout 0`) giữa các ô để nhận tin huỷ, ô bị huỷ trả `daHuy`. |
+| 4 | Chênh cao lệch 1 m so với số hiện | Làm tròn hiệu số thay vì hiệu của số đã làm tròn | `chenhCao`, `chenhAB` = hiệu hai số mét đã làm tròn (đúng số đang hiện); test 3106,4/2008,6 → 1 097; script so khớp tuyệt đối. |
+| 5 | Số cứng | – | `ANH_MAT_CAT_MAC_DINH` (800×300, ×2); hằng có tên trong script (`VUNG_CHAM`, `CAO_FANSIPAN`, `SAI_SO_DINH_NHON`, `CO_MAN_XOAY`…). |
+| 6 | Dòng cuối chú giải bị cắt nửa khi khu trên cuộn | Khu trên chạm trần → cuộn; mép cắt ngang chữ trông như lỗi | Gộp "dưới 5° không tô" vào tiêu đề chú giải (bớt một dòng), rút ghi chú biểu đồ; khu trên còn nội dung khuất thì mép dưới mờ dần (`data-con-duoi`, token `--cao-mo-cuon`). |
+| 7 | Nhãn đồng mức "2900 m" | Không phải Q2: `src/lop/nhan-met.ts` (P3, GĐ1) đã chèn U+202F và font OpenFreeMap có glyph này (đã kiểm tệp glyph 8192–8447) → chỉ là khoảng rất hẹp ở cỡ 12 px | Không sửa, báo GM. |
+| 8 | `kiem-bo-cuc` thỉnh thoảng sập | Chromium phần mềm chạy lâu một trình duyệt cho cả 8 khung → sập trang | Mỗi khung một trình duyệt riêng; sập thì chạy lại khung đó (tối đa 3 lần), chỉ cộng kết quả lần trọn vẹn. |
 
 ### Vòng 1 – lỗi GM chấm (fresher D + Codex + Gemini) và cách sửa
 | # | Lỗi | Sửa |
@@ -93,3 +100,6 @@ nút × 44×44); `kiem-bo-cuc` 88/88; `kiem-ban-phim-ghi-nguon`, `kiem-pwa`, `ki
   âm thầm (kiem-pwa treo ở `serviceWorker.ready`). → Worker mới phải đuôi `.mjs` (đã đặt trong `vite.config.ts`); thêm worker thì chạy `kiem-pwa`.
 - Đo vùng chạm bằng `elementFromPoint` sát góc nút bo tròn luôn trượt (góc nằm ngoài hình nút) → đo ở mép giữa 4 cạnh.
 - Hàm chọn bước mốc trục "làm tròn lên" có thể chỉ còn 1 mốc → chọn bước cho số mốc gần mong muốn nhất; test nhiều khoảng.
+- Kiểm "không bị che" chỉ sau khi chọn điểm là chưa đủ: thao tác sau đó (xoay, nghiêng, đổi cỡ, dời con trỏ) cũng phải kiểm; và các điểm cần thấy phải giữ CÙNG LÚC, giữ riêng từng cái sẽ đẩy cái kia vào dưới lớp phủ.
+- Kịch bản tự động nghiêng/xoay ngay trong lúc hiệu ứng chuyển 3D đang chạy thì bị chính hiệu ứng cắt ngang → chờ chuyển xong rồi mới thao tác.
+- Worker nhận tin theo thứ tự: muốn huỷ được việc đã gửi thì worker phải nhường lượt giữa các việc.

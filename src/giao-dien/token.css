@@ -104,6 +104,8 @@
   --ban-do-mat-cat-vien: #ffffff;
   --ban-do-net-mat-cat: 3px;
   --ban-do-net-mat-cat-vien: 6px;
+  /* Dấu A, B, con trỏ mặt cắt khi bị sườn núi che ở 3D (MapLibre mặc định 0,2 – gần như mất). */
+  --ban-do-do-mo-dau-khuat: 0.85;
   /* Lớp tô màu địa thế: độ trong của cả lớp (vẫn thấy bóng núi, đường, nước bên dưới). */
   --ban-do-do-mo-dia-the: 0.75;
   /* Độ dốc: 6 bậc một tông cam đậm dần, bước độ sáng ~0,1 OKLab giữa hai bậc kề (vòng 2: tăng từ ~0,07; đã kiểm mù màu: ordinal PASS). Bậc: 5–10, 10–15, 15–20, 20–30, 30–40, ≥ 40°. */
@@ -189,6 +191,7 @@
   --co-dau-mat-cat: 24px; /* dấu A, B trên bản đồ */
   --co-dau-con-tro: 14px; /* dấu điểm đang rê trên biểu đồ */
   --co-o-mau: 14px; /* ô màu trong chú giải */
+  --cao-mo-cuon: 28px; /* khu trên còn nội dung khuất: dải mờ dần ở mép dưới */
 }
 
 :root[data-giao-dien='toi'] {

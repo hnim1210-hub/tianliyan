@@ -5,6 +5,14 @@ import { mkdirSync } from 'node:fs';
 import { batMayChu, choBanDoXong, GOC, moTrinhDuyet } from './chung.mjs';
 
 const ANH = new URL('../docs/anh/', import.meta.url).pathname;
+/** Vùng chạm tối thiểu (B9) và độ cao chính thức Fansipan / sai số cho phép ở đỉnh nhọn (GOAL B8). */
+const VUNG_CHAM = 44;
+const CAO_FANSIPAN = 3143;
+const SAI_SO_DINH_NHON = 50;
+/** Cỡ màn kiểm che khuất: điện thoại dọc (2 cỡ), điện thoại ngang, tablet dọc, máy tính. */
+const CO_MAN_XOAY = [[375, 700, true], [375, 812, true], [812, 375, true], [768, 1024, true], [1280, 800, false]];
+const NGHIENG_KIEM = 60;
+const XOAY_KIEM = 70;
 mkdirSync(ANH, { recursive: true });
 const loi = [];
 const dat = (dk, ghi) => {
@@ -55,7 +63,7 @@ function kiemCheKhuat(page) {
       const cu = e.style.pointerEvents;
       e.style.pointerEvents = 'auto'; // dấu con trỏ đặt pointer-events:none – bật tạm để đo
       const r = e.getBoundingClientRect();
-      const tren = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const tren = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2)[0]; // phần tử trên cùng tại tâm dấu
       e.style.pointerEvents = cu;
       return !!tren && (tren === e || e.contains(tren));
     };
@@ -78,7 +86,7 @@ async function kiemNutDong(page, ten = '1280') {
     });
     return { w: Math.round(r.width), h: Math.round(r.height), goc };
   });
-  dat(kq.w >= 44 && kq.h >= 44 && kq.goc.every(Boolean), `${ten}: nút × vùng chạm ${kq.w}×${kq.h}, mép 4 cạnh + tâm trúng nút`);
+  dat(kq.w >= VUNG_CHAM && kq.h >= VUNG_CHAM && kq.goc.every(Boolean), `${ten}: nút × vùng chạm ${kq.w}×${kq.h}, mép 4 cạnh + tâm trúng nút`);
 }
 
 // ---------- 1. Mặt cắt qua Fansipan (máy tính, 2D) ----------
@@ -105,14 +113,14 @@ const kq = await page.evaluate(async () => {
 });
 console.log('   số liệu:', JSON.stringify(kq.so));
 const cao = Number(kq.so['Cao nhất'].replace(/\D/g, ''));
-dat(cao >= 3143 - 50 && cao <= 3143 + 50, `cao nhất qua đỉnh Fansipan ${cao} m (chính thức 3 143 m, lệch ≤ 50 m)`);
+dat(Math.abs(cao - CAO_FANSIPAN) <= SAI_SO_DINH_NHON, `cao nhất qua đỉnh Fansipan ${cao} m (chính thức ${CAO_FANSIPAN} m, lệch ≤ ${SAI_SO_DINH_NHON} m)`);
 dat(['Dài', 'Cao nhất', 'Thấp nhất', 'Chênh cao'].every((k) => kq.so[k]), 'có đủ dài, cao nhất, thấp nhất, chênh cao');
 const dai = Number(kq.so['Dài'].replace(' km', '').replace(',', '.'));
 const haversine = (p, q) => { const r = (d) => (d * Math.PI) / 180; const h = Math.sin(r(q[1] - p[1]) / 2) ** 2 + Math.cos(r(p[1])) * Math.cos(r(q[1])) * Math.sin(r(q[0] - p[0]) / 2) ** 2; return 2 * 6371.0088 * Math.asin(Math.sqrt(h)); };
 dat(Math.abs(dai - haversine(A, B)) <= 0.01, `tổng dài ${dai} km (haversine A–B ${haversine(A, B).toFixed(2)} km)`);
 // Chênh cao = cao nhất − thấp nhất
 const thap = Number(kq.so['Thấp nhất'].replace(/\D/g, ''));
-dat(Math.abs(Number(kq.so['Chênh cao'].replace(/\D/g, '')) - (cao - thap)) <= 1, 'chênh cao = cao nhất − thấp nhất');
+dat(Number(kq.so['Chênh cao'].replace(/\D/g, '')) === cao - thap, `chênh cao ${kq.so['Chênh cao']} = cao nhất − thấp nhất đang hiện (khớp tuyệt đối)`);
 
 // Rê chuột trên biểu đồ → dấu chạy theo trên bản đồ, đúng tọa độ điểm mẫu, cao độ khớp bộ đọc chung.
 const hop = await page.locator('.mc-svg').boundingBox();
@@ -223,7 +231,7 @@ for (const [rong, cao, cham, ten] of [[375, 740, true, '375'], [768, 1024, true,
   await moCongCuNeuGon(page);
   await bam('[data-id="mat-cat"]');
   const caoBang = await page.locator('.mc-bang').evaluate((e) => e.getBoundingClientRect().height);
-  dat(caoBang <= 2 * 44 + 8, `${ten}: chưa chọn điểm → bảng mặt cắt gọn (${Math.round(caoBang)} px)`);
+  dat(caoBang <= 2 * VUNG_CHAM + 8, `${ten}: chưa chọn điểm → bảng mặt cắt gọn (${Math.round(caoBang)} px)`);
   dat(!(await page.isVisible('[data-id="cong-cu"][aria-expanded="true"]')), `${ten}: bật mặt cắt → "Công cụ" tự thu gọn (màn nhỏ)`);
   // Chạm A, B ở nửa dưới bản đồ (chỗ dễ bị bảng/chú giải che khi bảng giãn ra).
   const khung = await page.evaluate(() => { const r = window.__tianliyan.map.getCanvas().getBoundingClientRect(); return { w: r.width, h: r.height }; });
@@ -249,7 +257,7 @@ for (const [rong, cao, cham, ten] of [[375, 740, true, '375'], [768, 1024, true,
   // Thu gọn → bảng còn một dòng tóm tắt
   await bam('.mc-nut-gon');
   const caoGon = await page.locator('.mc-bang').evaluate((e) => e.getBoundingClientRect().height);
-  dat(caoGon <= 3 * 44 && (await page.locator('.mc-tin').textContent()).includes('cao nhất'), `${ten}: thu gọn → tóm tắt một dòng (${Math.round(caoGon)} px)`);
+  dat(caoGon <= 3 * VUNG_CHAM && (await page.locator('.mc-tin').textContent()).includes('cao nhất'), `${ten}: thu gọn → tóm tắt một dòng (${Math.round(caoGon)} px)`);
   await bam('.mc-nut-gon');
   await page.waitForTimeout(800);
   if (cham) await page.touchscreen.tap(h.x + h.width * 0.45, h.y + h.height / 2);
@@ -267,6 +275,89 @@ for (const [rong, cao, cham, ten] of [[375, 740, true, '375'], [768, 1024, true,
   await choBanDoXong(page);
   await page.screenshot({ path: `${ANH}q2-do-doc-375.png` });
   await ctx.close();
+}
+
+// ---------- 4. Sau XOAY + NGHIÊNG 3D (60°) và ở 5 cỡ màn: A, B, dấu con trỏ vẫn lộ (GM vòng 2, lỗi 2) ----------
+for (const [rong, cao, cham] of CO_MAN_XOAY) {
+  const ten = `${rong}×${cao}`;
+  const ctx = await tb.newContext({ viewport: { width: rong, height: cao }, hasTouch: cham, isMobile: cham && rong < 600 });
+  page = await ctx.newPage();
+  page.on('pageerror', (e) => loi.push(`pageerror: ${e.message}`));
+  await page.addInitScript(() => localStorage.clear());
+  await page.goto(`${GOC}#13.2/22.3025/103.7765/0/0`);
+  await page.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 120_000 });
+  await choBanDoXong(page);
+  await page.evaluate(() => window.__tianliyan.datTrangThai({ diaThe: 'do-doc' }));
+  await moCongCuNeuGon(page);
+  await (cham ? page.tap('[data-id="mat-cat"]') : page.click('[data-id="mat-cat"]'));
+  const khung = await page.evaluate(() => { const r = window.__tianliyan.map.getCanvas().getBoundingClientRect(); return { w: r.width, h: r.height }; });
+  const chamMan = (x, y) => (cham ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  await chamMan(khung.w * 0.2, khung.h * 0.75);
+  await chamMan(khung.w * 0.75, khung.h * 0.65);
+  await choKetQua(page);
+  await page.waitForTimeout(1200);
+  await choBanDoXong(page);
+  // Chọn một điểm con trỏ (chạm biểu đồ), rồi chuyển 3D, nghiêng 60° và xoay 70° (như hai ngón tay).
+  const svg = page.locator('.mc-svg');
+  await svg.scrollIntoViewIfNeeded();
+  const h = await svg.boundingBox();
+  if (cham) await page.touchscreen.tap(h.x + h.width * 0.6, h.y + h.height / 2);
+  else await page.mouse.click(h.x + h.width * 0.6, h.y + h.height / 2);
+  await page.evaluate(() => window.__tianliyan.datTrangThai({ cheDo: '3d' }));
+  await page.waitForTimeout(2500); // hiệu ứng chuyển 3D + bản đồ tự dịch cho A, B lộ
+  await choBanDoXong(page);
+  // Nghiêng + xoay như hai ngón tay vừa thả (phát pitchend/rotateend như cử chỉ thật).
+  await page.evaluate(([n, x]) => window.__tianliyan.map.jumpTo({ pitch: n, bearing: x }), [NGHIENG_KIEM, XOAY_KIEM]);
+  await page.waitForTimeout(3000); // bản đồ tự dịch/thu nhỏ (đo lại sau mỗi lần dịch)
+  await choBanDoXong(page);
+  await page.waitForTimeout(800);
+  const goc = await page.evaluate(() => ({ p: Math.round(window.__tianliyan.map.getPitch()), b: Math.round(window.__tianliyan.map.getBearing()) }));
+  const che = await kiemCheKhuat(page);
+  dat(goc.p >= NGHIENG_KIEM - 1 && Math.abs(goc.b - XOAY_KIEM) <= 1 && che.A && che.B && che.conTro, `${ten} sau nghiêng ${goc.p}° xoay ${goc.b}°: A, B, dấu con trỏ đều lộ ${JSON.stringify(che)}`);
+  const tuGon = await page.evaluate(() => document.querySelector('.mc-chi-tiet').hidden);
+  if (tuGon) {
+    console.log(`   ${ten}: màn quá chật sau nghiêng → bảng mặt cắt tự thu gọn về một dòng (bấm "Mở" để xem lại)`);
+    if (rong === 375) await page.screenshot({ path: `${ANH}q2-mat-cat-375-nghieng.png` });
+    // Người dùng mở lại bảng: không bị tự thu gọn ngay (tôn trọng lựa chọn).
+    await (cham ? page.tap('.mc-nut-gon') : page.click('.mc-nut-gon'));
+    await page.waitForTimeout(1500);
+    dat(!(await page.evaluate(() => document.querySelector('.mc-chi-tiet').hidden)), `${ten}: bấm "Mở" → bảng mở và giữ nguyên (không tự thu lại)`);
+  } else {
+    // Dời con trỏ sang đầu kia (phím End) → vẫn không đẩy A/B vào dưới lớp phủ.
+    await svg.focus();
+    await page.keyboard.press('End');
+    await page.waitForTimeout(1500);
+    await choBanDoXong(page);
+    const che2 = await kiemCheKhuat(page);
+    dat(che2.A && che2.B && che2.conTro, `${ten}: dời con trỏ về B → A, B, con trỏ vẫn lộ ${JSON.stringify(che2)}`);
+  }
+  if (rong === 1280) await page.screenshot({ path: `${ANH}q2-mat-cat-1280-nghieng.png` });
+  if (rong === 812) await page.screenshot({ path: `${ANH}q2-mat-cat-812-ngang.png` });
+  await ctx.close();
+}
+
+// ---------- 5. Phím mũi tên trên mặt cắt ngắn (265 m ở Hà Nội, ít mẫu): mỗi lần bấm đi một mẫu (GM vòng 2, lỗi 1) ----------
+{
+  page = await moTrang(1280, 800, '16/21.0285/105.8542/0/0');
+  await page.click('[data-id="mat-cat"]');
+  await nhap(page, 105.852, 21.028);
+  await nhap(page, 105.8545, 21.0285);
+  await choKetQua(page);
+  const svg = page.locator('.mc-svg');
+  await svg.focus();
+  await page.keyboard.press('Home');
+  const viTri = [];
+  for (let k = 0; k < 5; k++) {
+    viTri.push(Number(await svg.getAttribute('aria-valuenow')));
+    await page.keyboard.press('ArrowRight');
+  }
+  const soMau = await page.evaluate(() => document.querySelector('.mc-svg').getAttribute('aria-valuemax'));
+  const tangDan = viTri.every((v, i) => i === 0 || v > viTri[i - 1]);
+  dat(tangDan, `mặt cắt ${soMau} m: mũi tên phải đi tiếp từng mẫu ${JSON.stringify(viTri)}`);
+  await page.keyboard.press('ArrowLeft');
+  const lui = Number(await svg.getAttribute('aria-valuenow'));
+  dat(lui === viTri[4], `mũi tên trái lùi đúng một mẫu (${lui} m)`);
+  await page.close();
 }
 
 await tb.close();
