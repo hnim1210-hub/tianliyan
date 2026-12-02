@@ -7,6 +7,7 @@ _Cập nhật: 02/12/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- **02/12 ~08:30 UTC – Q2 chấm vòng 2:** đạt phần lớn; còn 3 Medium (phím mũi tên mặt cắt ít mẫu, A/B không giữ sau xoay/nghiêng, worker không huỷ việc đang trong worker) + Low. GM bác 'thiếu nút xuất' (việc Q3). Đã gửi Q2 – vòng 3 cuối.
 - **02/12 ~07:50 UTC – Người dùng quyết: NGHIỆM THU Q1 (fb875c3)**, 4 lỗi còn lại sửa khi tích hợp Q1+Q2 (H1 tránh che dưới phối cảnh 3D, click không theo pointer id, chuột phải kéo xoay, lostpointercapture; + thước đè ghi nguồn @375). Kế hoạch: Q2 đạt → bước tích hợp (gộp vung-trong.ts chung, gộp mục 11 hop-dong, cơ chế chạm bản đồ chung congCuCham) → chấm tích hợp → gộp main → tạo Q3 (điểm khảo sát + xuất) từ main.
 - **02/12 ~07:45 UTC – Q1 hết 3 vòng chấm, chưa đạt hết C6** → GM dừng, hỏi người dùng. Còn: H1 3D ngang 812×375 nghiêng 60 sau kéo + xoay thì tâm bị thẻ che (panBy theo pixel màn hình không đúng dưới phối cảnh, không kiểm lại sau khi pan); Codex: chặn click 300 ms không theo pointer id, chuột phải kéo xoay bị chặn khi trên la bàn, mất pointer capture để kẹt 'dang-keo'; kiem-bo-cuc thước tỉ lệ đè ghi nguồn @375 (có thể có sẵn từ main). Logic/WMM/ranh/đọc chữ/vùng chạm đạt. Q2 vòng 2: Codex+Gemini xong, chờ fresher Claude.
 - **02/12 ~07:10 UTC – Q2 chấm vòng 1 xong:** C2, C3 đạt; C6 trượt (bảng/chú giải che A/B + con trỏ). Đã gửi Q2 1 High + 4 Medium + 6 Low. Yêu cầu Q2 dùng chung cơ chế 'vùng trống' với Q1 để GM gộp thành module chung khi tích hợp.
