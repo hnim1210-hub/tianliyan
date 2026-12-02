@@ -49,7 +49,7 @@ test('bắc thật = bắc từ + độ lệch; sơn theo loại bắc đang ch�
 });
 
 test('định dạng độ lệch', () => {
-  assert.equal(dinhDangDoLech(-1.73865), '−1,7° (lệch Tây)');
-  assert.equal(dinhDangDoLech(0.3), '+0,3° (lệch Đông)');
+  assert.equal(dinhDangDoLech(-1.73865), '−1,7° (Tây)');
+  assert.equal(dinhDangDoLech(0.3), '+0,3° (Đông)');
   assert.equal(dinhDangDoLech(0.01), '0,0°');
 });

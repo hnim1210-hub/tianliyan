@@ -28,7 +28,7 @@ import { HET_HAN_WMM } from './wmm.ts';
 const GIU_MS = 600;
 const XE_DICH_PX = 10;
 
-export const CHU_CANH_BAO_NHIEU = 'Ngoài thực địa, la bàn thật có thể lệch do nhiễu từ (sắt thép, đường điện, xe cộ).';
+export const CHU_CANH_BAO_NHIEU = 'Thực địa có thể nhiễu từ (sắt thép, đường điện, xe cộ).';
 /** Màn nhỏ (cùng điểm ngắt với thanh công cụ): thẻ đọc số mở ở dạng gọn để khỏi che la bàn. */
 const MAN_NHO = '(max-width: 40em), (max-height: 31.25em)';
 
@@ -130,6 +130,9 @@ export function khoiTaoLaBan(map: BanDo) {
 
   function datTai(lng: number, lat: number) {
     const t = layLaBan();
+    // Màn nhỏ chỉ mở một bảng một lúc: ghi nguồn đang mở thì đóng lại để thẻ la bàn hiện (CSS ẩn thẻ khi ghi nguồn mở).
+    if (matchMedia(MAN_NHO).matches)
+      (document.querySelector('.maplibregl-compact-show > .maplibregl-ctrl-attrib-button') as HTMLElement | null)?.click();
     // Lần đầu: tia chỉ lên phía trên màn hình (dễ thấy tay nắm). Các lần sau giữ hướng cũ.
     datLaBan({ bat: true, tam: { lng, lat }, ...(t.tam ? {} : { gocBacThat: map.getBearing() }) });
   }
@@ -265,8 +268,8 @@ export function khoiTaoLaBan(map: BanDo) {
       : 'Đang ẩn cả 3 vòng';
     for (const [l, b] of nutBac) b.setAttribute('aria-pressed', String(t.loaiBac === l));
     for (const [v, b] of nutVong) b.setAttribute('aria-pressed', String(t.vong[v]));
-    chuLech.textContent = `Độ lệch từ tại tâm: ${dinhDangDoLech(kq.doLech)} · ${kq.phienBanWmm} · ${ngayViet(kq.ngay)}`;
-    chuLech.title = 'Bắc thật = bắc từ + độ lệch (lệch Đông là số dương). Tính theo mô hình WMM2025 của NOAA.';
+    chuLech.textContent = `Độ lệch từ ${dinhDangDoLech(kq.doLech)} · ${kq.phienBanWmm} · ${ngayViet(kq.ngay)}`;
+    chuLech.title = 'Độ lệch từ tại tâm la bàn. Bắc thật = bắc từ + độ lệch (lệch Đông là số dương). Tính theo mô hình WMM2025 của NOAA.';
     chuHetHan.hidden = !kq.ngoaiHanWmm;
     chuHetHan.textContent = `Mô hình ${kq.phienBanWmm} chỉ dùng tới ${ngayViet(HET_HAN_WMM)}: độ lệch từ chỉ để tham khảo.`;
   }

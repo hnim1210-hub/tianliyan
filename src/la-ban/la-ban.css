@@ -179,3 +179,10 @@
   flex-wrap: wrap;
   gap: var(--khoang-2);
 }
+
+/* Màn nhỏ: một bảng một lúc (như thanh công cụ) – ghi nguồn mở thì tạm ẩn thẻ la bàn, khỏi đè lên nhau. */
+@media (max-width: 40em), (max-height: 31.25em) {
+  body:has(.maplibregl-ctrl-attrib.maplibregl-compact-show) #khe-la-ban {
+    display: none;
+  }
+}

@@ -74,9 +74,9 @@ export function taoKetQuaDoHuong(
   };
 }
 
-/** "−1,7° (lệch Tây)" / "+0,3° (lệch Đông)". */
+/** "−1,7° (Tây)" / "+0,3° (Đông)". */
 export function dinhDangDoLech(d: number): string {
   const s = Math.abs(d).toFixed(1).replace('.', ',');
   if (s === '0,0') return '0,0°';
-  return d > 0 ? `+${s}° (lệch Đông)` : `−${s}° (lệch Tây)`;
+  return d > 0 ? `+${s}° (Đông)` : `−${s}° (Tây)`;
 }
