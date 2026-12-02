@@ -134,6 +134,8 @@ export function layVatCan(): HinhChuNhat[] {
 const SO_LAN_THU = 2;
 /** Số bước nhảy thử khi giải vị trí bằng phản hồi (3D nghiêng). */
 const SO_BUOC_GIAI = 12;
+/** Trong khoảng này sau một sự kiện bắt buộc, lần đo lại khi bản đồ yên cũng là bắt buộc. */
+const BAT_BUOC_SAU_MS = 5000;
 /** Bước giảm hệ số cỡ khi thử co đối tượng. */
 const BUOC_CO = 0.05;
 
@@ -169,7 +171,11 @@ export function layBoGiu(map: BanDo): BoGiu {
   /** Công cụ người dùng vừa thao tác: không giữ được tất cả cùng lúc thì ưu tiên nó. */
   let ganNhat: DoiTuongGiu | null = null;
 
+  /** Lúc có sự kiện bắt buộc gần nhất: địa hình 3D nạp xong ngay sau đó (idle) vẫn tính là bắt buộc. */
+  let lucBatBuoc = -Infinity;
+
   function yeuCau(batBuoc = false, nguon?: DoiTuongGiu) {
+    if (batBuoc) lucBatBuoc = performance.now();
     batBuocCho ||= batBuoc;
     if (nguon) ganNhat = nguon;
     if (hen) return;
@@ -271,6 +277,8 @@ export function layBoGiu(map: BanDo): BoGiu {
   // Khu trên cuộn (màn thấp): phần thẻ che bản đồ đổi mà không đổi cỡ → đo lại.
   document.getElementById('khu-tren')?.addEventListener('scroll', () => yeuCau(), { passive: true });
   for (const su of ['rotateend', 'pitchend', 'resize'] as const) map.on(su, () => yeuCau(true));
+  // Ô địa hình 3D nạp xong làm dấu nhích theo độ cao thật: đo lại khi bản đồ yên.
+  map.on('idle', () => yeuCau(performance.now() - lucBatBuoc < BAT_BUOC_SAU_MS));
 
   const bo: BoGiu = {
     dangKy: (dt) => (ds.push(dt), dt),
