@@ -7,6 +7,7 @@ _Cập nhật: 02/12/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- **02/12 ~07:10 UTC – Q2 chấm vòng 1 xong:** C2, C3 đạt; C6 trượt (bảng/chú giải che A/B + con trỏ). Đã gửi Q2 1 High + 4 Medium + 6 Low. Yêu cầu Q2 dùng chung cơ chế 'vùng trống' với Q1 để GM gộp thành module chung khi tích hợp.
 - **02/12 06:40 UTC** – hết hạn mức 5 giờ 03:33→06:40. Q1 dừng giữa lúc sửa vòng 2 → đã nhắc làm tiếp. Q2 xong (49f5587) – đang chấm vòng 1: Codex + Gemini xong (lỗi: khoảng cách theo Mercator không phải đường tròn lớn / qua kinh tuyến 180°, viền ô Horn, hàng đợi worker, con trỏ biểu đồ ẩn, trục Y thiếu đơn vị, A bị cắt @375, bảng che điểm A, dấu ngăn nghìn không thống nhất); fresher D đang chạy tiếp. Lưu ý tích hợp: Q1 và Q2 cùng thêm mục 11 vào hop-dong-tich-hop + cùng xử lý chạm bản đồ (Q2 có congCuCham).
 - **02/12 ~04:00 UTC – Q1 chấm vòng 2** (fresher C, Codex, Gemini): logic đạt; còn 1 High (la bàn bị lớp phủ che @375 sau các sự kiện khác) + 3 Medium (vùng chạm màn thấp, sơn tọa không nhất quán ở 1 ulp, chặn click) + Low. Đã gửi Q1 sửa – vòng 3 là vòng cuối.
 - **02/12 ~03:20 UTC – Q1 chấm vòng 1** (fresher A logic, B tablet, Codex, Gemini soi ảnh): logic/WMM đạt; gửi Q1 sửa 4 Medium (vùng chạm kéo < 44 px, chạm giữ nuốt click, thẻ che la bàn @375, tương phản vòng) + 6 Low. Bác: 'đĩa không ôm địa hình'. Chờ Q1 sửa → chấm vòng 2 bằng fresher mới.
