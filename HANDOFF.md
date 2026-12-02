@@ -7,6 +7,7 @@ _Cập nhật: 02/12/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- **02/12 ~03:20 UTC – Q1 chấm vòng 1** (fresher A logic, B tablet, Codex, Gemini soi ảnh): logic/WMM đạt; gửi Q1 sửa 4 Medium (vùng chạm kéo < 44 px, chạm giữ nuốt click, thẻ che la bàn @375, tương phản vòng) + 6 Low. Bác: 'đĩa không ôm địa hình'. Chờ Q1 sửa → chấm vòng 2 bằng fresher mới.
 - **02/12 ~01:48 UTC – Người dùng duyệt tiêu chuẩn GĐ2 (GOAL v1).** Đã tạo Q1 La bàn (Opus, `session_017MdMegz1Jh7nbGyCFuKDiA`, nhánh `claude/q1-la-ban`) và Q2 Mặt cắt + độ dốc (Opus, `session_017MdMefTK4okoRHVsZx8Cpv`, nhánh `claude/q2-mat-cat-do-doc`). Lệnh giao: `tien-do/q1-la-ban.md`, `tien-do/q2-mat-cat-do-doc.md`. Q3 (điểm khảo sát + xuất) tạo sau Q1. Lịch kiểm 03:18 UTC.
 - 02/12: người dùng muốn **thêm Gemini vào phân việc khi cần**. Đã cài Antigravity CLI (`agy` 1.5.21) + đăng nhập Google OK (thử `agy -p` chạy). Vai trò ghi trong CLAUDE.md mục Gemini. Đã gắn repo GongGong vào phiên (người dùng yêu cầu).
 - **01/12 – GM ca 2 nhận ca.** Người dùng chọn (a): bản xuất chỉ dùng nguồn được phép thương mại. Bước tiếp: kiểm điều khoản Esri xuất ảnh tĩnh → chỉnh C5 → trình duyệt tiêu chuẩn GĐ2 + phiên con.

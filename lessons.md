@@ -27,3 +27,6 @@ Mỗi mục: chuyện gì xảy ra → nguyên nhân → lần sau làm gì.
 - **01/12/2026 – Phiên con P2, P4 lại chạm giới hạn 5 giờ (dừng 02:52→06:50 UTC) mà GM không biết suốt 4 giờ.** Hạn mức dùng chung cho mọi phiên của tài khoản. → Sau khi gửi việc, GM đặt lịch kiểm tra (send_later) để phát hiện phiên dừng vì hạn mức; ưu tiên một phiên làm việc nặng một lúc.
 
 - **02/12/2026 – Gemini CLI không đăng nhập được bằng tài khoản Google cá nhân.** Đăng nhập Google xong thì báo "client no longer supported"; Google ngừng phục vụ Gemini CLI cho tài khoản cá nhân (miễn phí, AI Pro, Ultra) từ 18/06/2026, thay bằng **Antigravity CLI (`agy`)**. → Dùng `agy` (cài từ antigravity.google, đăng nhập: chạy `agy`, mở link, dán mã vào terminal) hoặc khóa API Gemini. Kiểm hiện trạng công cụ trước khi hứa cách làm.
+
+- **02/12/2026 – Script kiểm 44 px chỉ đo `<button>`, bỏ sót tay nắm kéo trong SVG (Q1).** → Tiêu chí vùng chạm áp cho **mọi phần tử tương tác** (nút, tay nắm kéo, vùng SVG), kể cả khi nghiêng 3D; script kiểm phải đo cả các phần tử đó.
+- **02/12/2026 – Gemini (agy -p) soi ảnh chụp tốt:** phát hiện thẻ che la bàn @375 và thứ bậc tương phản vòng mà fresher Claude bỏ sót. → Dùng Gemini soi ảnh trong vòng chấm giao diện.
