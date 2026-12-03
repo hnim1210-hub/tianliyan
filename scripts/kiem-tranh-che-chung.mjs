@@ -99,9 +99,10 @@ for (const [w, h] of CO_MAN.filter(([w, h]) => !chon.length || chon.includes(`${
       const khongVua = !vt || vt.muc > 0;
       const loTam = !kq['tâm la bàn']?.length;
       const loMatCat = !('A' in kq) || (kq['con trỏ'] ? !kq['con trỏ'].length : !kq.A.length || !kq.B?.length);
-      if (khongVua && loTam && loMatCat) {
+      // Hai công cụ không cùng vừa (bộ điều phối báo "riêng"): giữ trọn ít nhất một công cụ.
+      if ((khongVua && loTam && loMatCat) || (vt?.rieng && (loTam || loMatCat))) {
         dem.gioiHan++;
-        return console.log(`GIỚI HẠN  ${moTa}: bị che ${chuoi} · bộ điều phối ${vt ? `mức ${vt.muc}, cỡ ×${vt.heSo}` : 'không vừa'}`);
+        return console.log(`GIỚI HẠN  ${moTa}: bị che ${chuoi} · bộ điều phối ${vt ? `mức ${vt.muc}, cỡ ×${vt.heSo}${vt.rieng ? ', chỉ giữ một công cụ' : ''}` : 'không vừa'}`);
       }
       dem.loi++;
       dongLoi.push(`${moTa}: ${chuoi}`);

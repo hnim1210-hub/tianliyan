@@ -149,6 +149,8 @@ export interface KetQuaGiu {
   heSo: number;
   /** Chỉ số tổ hợp mức trong danh sách đã xếp (dùng nội bộ khi hạ mức). */
   chiSo?: number;
+  /** Không giữ được mọi công cụ cùng lúc: chỉ giữ một công cụ (công cụ vừa thao tác được ưu tiên). */
+  rieng?: boolean;
 }
 
 export interface BoGiu {
@@ -186,7 +188,9 @@ export function layBoGiu(map: BanDo): BoGiu {
     if (hen) return;
     hen = requestAnimationFrame(() => {
       hen = 0;
-      const bb = batBuocCho;
+      // Camera chưa đổi từ lần giữ trước (người dùng không kéo bản đồ đi) mà điểm trôi ra ngoài – do địa hình 3D nạp xong, thẻ giãn ra…
+      // – thì vẫn kéo điểm về như lượt bắt buộc.
+      const bb = batBuocCho || (camGiu !== '' && camGiu === camera());
       batBuocCho = false;
       const theNay = ++the;
       if (map.isMoving()) map.once('moveend', () => theNay === the && yeuCau(bb));
@@ -196,6 +200,12 @@ export function layBoGiu(map: BanDo): BoGiu {
 
   /** "Dấu vân tay" khung nhìn + lớp phủ của lần giải không cải thiện được gì: gặp lại y hệt thì thôi (tránh vòng lặp idle → giải → idle). */
   let vanTayHong = '';
+  /** Camera sau lần giữ gần nhất. */
+  let camGiu = '';
+  const camera = () => {
+    const c = map.getCenter();
+    return [c.lng.toFixed(7), c.lat.toFixed(7), map.getZoom().toFixed(3), map.getBearing().toFixed(2), map.getPitch().toFixed(2)].join('|');
+  };
   function vanTay(): string {
     const c = map.getCenter();
     const k = map.getContainer().getBoundingClientRect();
@@ -301,7 +311,7 @@ export function layBoGiu(map: BanDo): BoGiu {
         datCo(nhomDt, kq0);
         nhatKy?.push({ lanThu, batBuoc, kq: kq0 });
         const kq = kq0.dx || kq0.dy ? giai(nhomDt, kq0) : kq0;
-        ketQua = kq;
+        ketQua = nhomDt.length < hoatDong.length ? { ...kq, rieng: true } : kq;
         if (!kq.dx && !kq.dy) break tim; // giải xong (hết che)
         tu = kq.chiSo ?? tu; // tổ hợp này không giải được dưới phối cảnh: hạ tiếp (bỏ bớt điểm) rồi thử lại
       }
@@ -314,6 +324,7 @@ export function layBoGiu(map: BanDo): BoGiu {
       return;
     }
     lanCuoi = ketQua;
+    camGiu = camera();
     if (ketQua && (ketQua.dx || ketQua.dy)) {
       vanTayHong = vanTay(); // không giải hết được: nhớ trạng thái để lần idle sau không giải lại y hệt
       return;
