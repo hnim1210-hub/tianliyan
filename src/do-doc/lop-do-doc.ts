@@ -219,6 +219,8 @@ export function khoiTaoDiaThe(map: BanDo, bangLop: HTMLElement, khe: HTMLElement
   khe.append(chuGiai);
   const cacChuGiai = { 'do-doc': taoChuGiaiDoDoc(), 'huong-suon': taoChuGiaiHuong() };
   const capNhatNhac = () => (nhacPhongTo.hidden = map.getZoom() >= ZOOM_CHINH_XAC);
+  // Gắn MỘT lần lúc khởi tạo (main.ts gọi khởi tạo một lần cho cả vòng đời trang); bật/tắt công cụ chỉ đổi trạng thái, không gắn lại
+  // → không nhân bản khi mở lại. Rẻ (một phép so sánh) nên giữ cả khi chú giải ẩn.
   map.on('zoomend', capNhatNhac);
 
   const apDung = (diaThe: DiaThe, doiLop: boolean) => {

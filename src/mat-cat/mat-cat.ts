@@ -506,6 +506,8 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
   });
 
   // --- Chạm bản đồ khi đang ở chế độ mặt cắt: chọn A rồi B; đã đủ thì chạm tiếp là bắt đầu mặt cắt mới.
+  // Gắn MỘT lần lúc khởi tạo (main.ts gọi khởi tạo một lần cho cả vòng đời trang); bật/tắt công cụ chỉ đổi trạng thái, không gắn lại
+  // → không nhân bản khi mở lại. Tắt mặt cắt thì handler tự bỏ qua (congCuCham khác 'mat-cat').
   map.on('click', (e: MapMouseEvent) => {
     if (layTrangThai().congCuCham !== 'mat-cat') return;
     const loai = phanLoaiDiem(map, e);

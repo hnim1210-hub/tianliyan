@@ -323,6 +323,8 @@ export function khoiTaoLaBan(map: BanDo) {
   const ghiNguon = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
   const anKhiGhiNguonMo = () =>
     the.toggleAttribute('data-an-tam', manNho() && !!ghiNguon?.classList.contains('maplibregl-compact-show'));
+  // Gắn MỘT lần lúc khởi tạo (main.ts gọi khởi tạo một lần cho cả vòng đời trang); bật/tắt công cụ chỉ đổi trạng thái, không gắn lại
+  // → không nhân bản khi mở lại. Khi la bàn tắt, thẻ đã ẩn nên đổi thuộc tính này vô hại.
   if (ghiNguon) new MutationObserver(anKhiGhiNguonMo).observe(ghiNguon, { attributes: true, attributeFilter: ['class'] });
   addEventListener('resize', anKhiGhiNguonMo);
   anKhiGhiNguonMo();
@@ -331,6 +333,9 @@ export function khoiTaoLaBan(map: BanDo) {
   function capNhat(t: Readonly<TrangThaiLaBan>) {
     nutLaBan.setAttribute('aria-pressed', String(t.bat));
     nutLaBan.setAttribute('aria-label', t.bat ? 'Tắt la bàn' : 'Đặt la bàn ở giữa bản đồ');
+    nutLaBan.title = t.bat
+      ? 'Tắt la bàn (chạm giữ lên bản đồ để dời la bàn tới chỗ đó)'
+      : 'Đặt la bàn 24 sơn ở giữa bản đồ (hoặc chạm giữ lên bản đồ để đặt tại chỗ đó)';
     the.hidden = !t.bat;
     if (!t.bat || !t.tam) {
       if (dangHien) marker.remove();

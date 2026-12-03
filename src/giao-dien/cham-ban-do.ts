@@ -21,7 +21,7 @@ export function ganChamGiu(map: BanDo, khiGiu: (e: PointerEvent) => boolean): vo
   let diemDau: { x: number; y: number; id: number; camUng: boolean } | null = null;
   /** Lần giữ vừa được dùng: id con trỏ. Chỉ click của CHÍNH con trỏ này, ngay sau khi nhả, bị chặn. */
   let giuVuaDung: number | null = null;
-  let chan: { id: number; den: number } | null = null;
+  let chan: { id: number; den: number; x: number; y: number } | null = null;
 
   const huyGiu = () => {
     clearTimeout(hen);
@@ -44,7 +44,11 @@ export function ganChamGiu(map: BanDo, khiGiu: (e: PointerEvent) => boolean): vo
     if (diemDau && (e.pointerId !== diemDau.id || Math.hypot(e.clientX - diemDau.x, e.clientY - diemDau.y) > XE_DICH_PX))
       huyGiu();
   });
-  for (const loai of ['pointerup', 'pointercancel', 'pointerleave'] as const) vung.addEventListener(loai, huyGiu);
+  for (const loai of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'] as const) vung.addEventListener(loai, huyGiu);
+  // Con trỏ bị huỷ / mất bắt giữ sau khi lần giữ đã dùng (trình duyệt chuyển sang cuộn, hệ điều hành chen ngang…): sẽ không có
+  // pointerup → không có click để chặn – xoá cờ của đúng con trỏ đó.
+  for (const loai of ['pointercancel', 'lostpointercapture'] as const)
+    document.addEventListener(loai, (e) => giuVuaDung === e.pointerId && (giuVuaDung = null), true);
   map.on('movestart', huyGiu);
 
   // Mọi lần nhấn mới (con trỏ, phím) xoá cờ chặn: không bao giờ nuốt chạm hay phím thật.
@@ -59,7 +63,7 @@ export function ganChamGiu(map: BanDo, khiGiu: (e: PointerEvent) => boolean): vo
     (e) => {
       if (giuVuaDung !== e.pointerId) return;
       giuVuaDung = null;
-      chan = { id: e.pointerId, den: performance.now() + CHAN_CLICK_MS };
+      chan = { id: e.pointerId, den: performance.now() + CHAN_CLICK_MS, x: e.clientX, y: e.clientY };
     },
     true,
   );
@@ -67,9 +71,10 @@ export function ganChamGiu(map: BanDo, khiGiu: (e: PointerEvent) => boolean): vo
     'click',
     (e) => {
       if (!chan || performance.now() > chan.den || e.detail === 0) return; // detail 0 = click do phím
-      // Click là PointerEvent (Chrome, Firefox, Safari mới): phải cùng con trỏ với lần giữ.
+      // Click là PointerEvent (Chrome, Firefox, Safari mới): phải ĐÚNG con trỏ của lần giữ. Trình duyệt cũ (click là MouseEvent,
+      // không có pointerId): chỉ chặn khi click rơi đúng chỗ vừa nhả – click ở chỗ khác là chạm thật, không nuốt.
       const id = (e as PointerEvent).pointerId;
-      if (typeof id === 'number' && id !== chan.id) return;
+      if (typeof id === 'number' ? id !== chan.id : Math.hypot(e.clientX - chan.x, e.clientY - chan.y) > XE_DICH_PX) return;
       chan = null;
       e.stopPropagation();
     },
