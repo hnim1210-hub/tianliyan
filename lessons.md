@@ -36,3 +36,5 @@ Mỗi mục: chuyện gì xảy ra → nguyên nhân → lần sau làm gì.
 - **02/12/2026 – Lại chạm giới hạn 5 giờ (03:33→06:40 UTC)** khi 2 phiên con Opus + nhiều người chấm chạy cùng lúc; hạn mức 7 ngày cũng đang cảnh báo. → Khi một phiên con đang sửa thì chấm phiên kia bằng 1 fresher Claude + Codex + Gemini (Codex/Gemini không tốn hạn mức Claude); hạn chế chạy 2 phiên con Opus cùng lúc khi hạn mức tuần đã cảnh báo.
 
 - **02/12/2026 – Hết hạn mức TUẦN lúc 13:40 UTC (mất ~17 giờ vì không ai biết).** Ngày 02/12 chạy 2 phiên Opus + nhiều vòng chấm Opus. → Khi hạn mức tuần cảnh báo: 1 phiên con Opus một lúc, người chấm Claude dùng Sonnet cho việc kiểm cơ học, ưu tiên Codex/Gemini; đặt lịch kiểm (send_later) sau mỗi lần giao việc để phát hiện dừng sớm.
+
+- **03/12/2026 – Script kiểm che khuất bỏ qua phần tử SVG** (dùng offsetParent, SVG không có) → báo 0 lỗi giả. → Script kiểm hiển thị phải dùng getBoundingClientRect + computed style; người chấm nên tự đo độc lập thay vì tin script của người làm.
