@@ -402,7 +402,22 @@ export function layBoGiu(map: BanDo): BoGiu {
         if (!kq0) continue;
         datCo(pa, kq0);
         nhatKy?.push({ lanThu, batBuoc, kq: kq0 });
-        const kq = giai(pa, kq0);
+        let kq = giai(pa, kq0);
+        if ((kq.dx || kq.dy) && map.getPitch() > 1) {
+          // 3D: giải dở (phối cảnh kéo lệch) → đặt tâm vào chính các công cụ của phương án rồi giải lại một lần.
+          const neo = pa.nhom.map((j) => hoatDong[j].neo?.()).filter((n): n is [number, number] => !!n);
+          if (neo.length) {
+            const tamDo = map.getCenter();
+            map.jumpTo({ center: [neo.reduce((x, n) => x + n[0], 0) / neo.length, neo.reduce((y, n) => y + n[1], 0) / neo.length] });
+            const kq1 = timMot(pa, i);
+            const kq2 = kq1 && (datCo(pa, kq1), giai(pa, kq1));
+            if (kq2 && Math.hypot(kq2.dx, kq2.dy) < Math.hypot(kq.dx, kq.dy)) kq = kq2;
+            else {
+              map.jumpTo({ center: tamDo });
+              datCo(pa, kq);
+            }
+          }
+        }
         if (!kq.dx && !kq.dy) return { kq, xong: true };
         dau ??= { kq, tam: map.getCenter(), pa };
       }
