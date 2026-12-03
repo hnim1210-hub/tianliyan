@@ -279,16 +279,21 @@ export function layBoGiu(map: BanDo): BoGiu {
   const dangNhan = new Set<number>();
   let choNha: (() => void) | null = null;
   const vungBanDo = map.getCanvasContainer?.();
-  vungBanDo?.addEventListener('pointerdown', (e) => dangNhan.add(e.pointerId));
-  for (const loai of ['pointerup', 'pointercancel'] as const)
-    document.addEventListener(loai, (e) => {
-      dangNhan.delete(e.pointerId);
-      if (!dangNhan.size && choNha) {
-        const f = choNha;
-        choNha = null;
-        f();
-      }
-    }, true);
+  // Pha BẮT (capture): tay nắm/tâm la bàn chặn lan truyền pointerdown để MapLibre không kéo bản đồ – bộ điều phối vẫn phải biết
+  // đang nhấn (không dịch bản đồ vì mặt cắt giữa lúc kéo la bàn).
+  vungBanDo?.addEventListener('pointerdown', (e) => dangNhan.add(e.pointerId), true);
+  const nha = (id?: number) => {
+    if (id === undefined) dangNhan.clear();
+    else dangNhan.delete(id);
+    if (!dangNhan.size && choNha) {
+      const f = choNha;
+      choNha = null;
+      f();
+    }
+  };
+  for (const loai of ['pointerup', 'pointercancel'] as const) document.addEventListener(loai, (e) => nha(e.pointerId), true);
+  // Thả ngoài cửa sổ / chuyển ứng dụng: có thể không bao giờ nhận pointerup → không để kẹt "đang nhấn".
+  addEventListener('blur', () => nha());
 
   /**
    * Chạy một lượt giữ – nhưng không bao giờ giữa lúc người dùng thao tác: bản đồ đang chuyển động (kéo/xoay, hoạt ảnh) thì đợi

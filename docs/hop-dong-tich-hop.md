@@ -429,8 +429,10 @@ bo.dangKy({
   hinh(f) { return [[...mức 0], [...mức 1], ...] | null },  // hình màn hình (đo MỚI mỗi lần), ở hệ số cỡ f; null = không giữ
   trenMan() { ... },                  // đang trên màn? (người dùng tự kéo đi thì chỉ kéo lại sau sự kiện bắt buộc)
   coToiThieu?() { ... }, datCo?(f) { ... },   // đối tượng co được (la bàn)
-  thuGon?() { ... return true },      // hết cách: thu gọn thẻ của mình (không thu cái người dùng đã tự mở)
+  thuGon?(epBuoc) { ... return true },// thu gọn thẻ của mình; thường không thu cái người dùng đã tự mở, epBuoc thì thu cả cái đó
   giaMuc?(m) { ... },                 // "giá" hạ xuống mức m (mặc định m): la bàn [0, 0,25, 1,5], mặt cắt [0, 1, 1, 2] (= số điểm bị bỏ)
+  soMucTron?: 2,                      // số mức đầu vẫn là giữ TRỌN công cụ (la bàn 2: còn tâm + tay nắm; mặc định 1)
+  neo?() { return [lng, lat] },       // điểm đại diện (tâm la bàn, giữa A–B) – 3D: đặt tâm bản đồ vào đây khi công cụ văng khỏi màn
 });
 bo.yeuCau(batBuoc?)                  // gộp trong một khung hình; batBuoc = sự kiện của app (đặt, thả, chọn điểm, dời con trỏ)
 bo.lanCuoi()                         // { dx, dy, muc, heSo, rieng? } | null (null = không vừa; muc = tổng mức đã hạ; rieng = chỉ giữ được một công cụ) – cho script kiểm (`window.__tianliyan.vungTrong()`)
@@ -438,10 +440,14 @@ bo.lanCuoi()                         // { dx, dy, muc, heSo, rieng? } | null (nu
 - Lớp phủ đo bằng hình học (`layVatCan()`: thẻ con khu trên – phần đang thấy –, nút 4 góc, ghi nguồn, ghi chú, thước, mã bản), kể cả lớp `pointer-events:none`.
 - Tự tính lại khi: lớp phủ đổi cỡ (ResizeObserver trên khu trên, từng khe và thẻ con, nút góc), khu trên cuộn, `rotateend`/`pitchend`/`resize` (bắt buộc),
   bản đồ yên (`idle`: địa hình 3D nạp xong; camera chưa đổi thì công cụ đã giữ lần trước vẫn được kéo về).
-- Thứ tự khi không vừa: tổ hợp mức (mỗi công cụ một mức) xếp theo tổng giá → trong tổ hợp, co đối tượng (la bàn) → (3D không giải hết) tổ hợp kế tiếp →
-  không tổ hợp chung nào vừa: giữ riêng từng công cụ (công cụ vừa thao tác trước) → không công cụ nào vừa: thu gọn thẻ của công cụ
-  (theo thứ tự đăng ký, trừ thẻ người dùng đã tự mở) rồi đo lại.
+- Thứ tự khi không vừa (`xepPhuongAn`, có test) – cam kết **luôn giữ TRỌN ít nhất một công cụ**: (a) mọi công cụ cùng trọn → (b) tự thu gọn thẻ
+  của công cụ (trừ thẻ người dùng đã tự mở), đo lại → (c) công cụ vừa thao tác trọn (cùng công cụ kia ở mức giảm, rồi đứng riêng) → công cụ kia
+  trọn → (d) các mức giảm. Trong mỗi phương án: co đối tượng (la bàn) trước khi bỏ phương án. 3D: phương án không vừa/giải dở thì đặt tâm vào chính
+  công cụ của nó rồi thử lại. Vẫn không có công cụ nào trọn: ép thu gọn thẻ của công cụ kia, rồi của công cụ đang dùng (về một dòng, bấm Mở lại được).
+  Màn thấp (≤ 31,25em): một thẻ mở một lúc – thao tác công cụ này thì thẻ công cụ kia thu gọn (thẻ la bàn gọn còn 1 dòng).
   **Không bao giờ tự thu nhỏ (zoom out) bản đồ.**
+- Không dịch bản đồ khi: bản đồ đang chuyển động (đợi moveend), có con trỏ nhấn trên bản đồ (bắt ở pha capture, đợi nhả; mất focus cửa sổ = nhả).
+  Chỉ jumpTo khi tâm thật sự đổi; lượt do idle giữ nguyên phương án đang vừa, idle thất bại không thử lại → app rảnh không vẽ lại (kiem-ve-ranh.mjs).
 - Dịch: giải bằng phản hồi trong một khung hình (nhảy thử, đo lại thật, chọn lời giải có tổng quãng dịch ngắn nhất, vọt lố thì giảm nửa bước),
   giữ trạng thái đã giải; đo lại sau một khung hình (tối đa 2 lượt). Mỗi yêu cầu mới đổi "thế hệ" → lượt cũ đang chờ bị bỏ (không dùng toạ độ cũ).
 - Hàm thuần `timDichChuyen(mucUuTien, vatCan, khung, le, daDich?)` (có test): các hình xét riêng (khe giữa hai đối tượng được có lớp phủ).

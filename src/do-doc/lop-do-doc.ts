@@ -63,6 +63,21 @@ function layWorker(): Worker {
     }
     chay();
   };
+  // Worker hỏng (không khởi động được, lỗi khi chạy, tin không giải mã được): mọi ô đang chờ báo lỗi, nhả chỗ trong hàng đợi và
+  // bỏ worker – lần xin sau tạo worker mới. Không nhả thì dangTinh kẹt ở mức tối đa → lớp độ dốc treo vĩnh viễn.
+  const hongWorker = () => {
+    worker?.terminate();
+    worker = null;
+    for (const v of dangCho.values()) v.hong(new Error('Worker tô màu địa thế bị lỗi'));
+    dangCho.clear();
+    dangTinh = 0;
+    chay();
+  };
+  worker.onerror = (e) => {
+    e.preventDefault();
+    hongWorker();
+  };
+  worker.onmessageerror = hongWorker;
   return worker;
 }
 
