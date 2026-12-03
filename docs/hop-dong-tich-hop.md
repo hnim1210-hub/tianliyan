@@ -430,14 +430,17 @@ bo.dangKy({
   trenMan() { ... },                  // đang trên màn? (người dùng tự kéo đi thì chỉ kéo lại sau sự kiện bắt buộc)
   coToiThieu?() { ... }, datCo?(f) { ... },   // đối tượng co được (la bàn)
   thuGon?() { ... return true },      // hết cách: thu gọn thẻ của mình (không thu cái người dùng đã tự mở)
+  giaMuc?(m) { ... },                 // "giá" hạ xuống mức m (mặc định m): la bàn [0, 0,25, 1,5], mặt cắt [0, 1, 1, 2] (= số điểm bị bỏ)
 });
 bo.yeuCau(batBuoc?)                  // gộp trong một khung hình; batBuoc = sự kiện của app (đặt, thả, chọn điểm, dời con trỏ)
-bo.lanCuoi()                         // { dx, dy, muc, heSo } | null (null = không vừa) – cho script kiểm (`window.__tianliyan.vungTrong()`)
+bo.lanCuoi()                         // { dx, dy, muc, heSo, rieng? } | null (null = không vừa; muc = tổng mức đã hạ; rieng = chỉ giữ được một công cụ) – cho script kiểm (`window.__tianliyan.vungTrong()`)
 ```
 - Lớp phủ đo bằng hình học (`layVatCan()`: thẻ con khu trên – phần đang thấy –, nút 4 góc, ghi nguồn, ghi chú, thước, mã bản), kể cả lớp `pointer-events:none`.
-- Tự tính lại khi: lớp phủ đổi cỡ (ResizeObserver), khu trên cuộn, `rotateend`/`pitchend`/`resize` (bắt buộc).
-- Thứ tự khi không vừa: giữ mức ưu tiên cao nhất → trong mức, co đối tượng (la bàn) → hạ mức → thu gọn thẻ của công cụ (theo thứ tự đăng ký,
-  trừ thẻ người dùng đã tự mở). **Không bao giờ tự thu nhỏ (zoom out) bản đồ.**
+- Tự tính lại khi: lớp phủ đổi cỡ (ResizeObserver trên khu trên, từng khe và thẻ con, nút góc), khu trên cuộn, `rotateend`/`pitchend`/`resize` (bắt buộc),
+  bản đồ yên (`idle`: địa hình 3D nạp xong; camera chưa đổi thì công cụ đã giữ lần trước vẫn được kéo về).
+- Thứ tự khi không vừa: tổ hợp mức (mỗi công cụ một mức) xếp theo tổng giá → trong tổ hợp, co đối tượng (la bàn) → (3D không giải hết) tổ hợp kế tiếp →
+  không tổ hợp nào vừa: thu gọn thẻ của công cụ (theo thứ tự đăng ký, trừ thẻ người dùng đã tự mở) → vẫn không: giữ riêng công cụ vừa thao tác.
+  **Không bao giờ tự thu nhỏ (zoom out) bản đồ.**
 - Dịch: giải bằng phản hồi trong một khung hình (nhảy thử, đo lại thật, chọn lời giải có tổng quãng dịch ngắn nhất, vọt lố thì giảm nửa bước),
   giữ trạng thái đã giải; đo lại sau một khung hình (tối đa 2 lượt). Mỗi yêu cầu mới đổi "thế hệ" → lượt cũ đang chờ bị bỏ (không dùng toạ độ cũ).
 - Hàm thuần `timDichChuyen(mucUuTien, vatCan, khung, le, daDich?)` (có test): các hình xét riêng (khe giữa hai đối tượng được có lớp phủ).
