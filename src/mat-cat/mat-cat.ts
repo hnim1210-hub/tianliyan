@@ -281,11 +281,20 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
   // Giữ A, B, con trỏ trong vùng trống qua bộ điều phối chung (cùng la bàn): một lần dịch cho mọi công cụ, không tự thu nhỏ
   // bản đồ. Không vừa thì thu gọn bảng mặt cắt về một dòng tóm tắt (trừ khi người dùng đã tự bấm Gọn/Mở) – thấy A, B quan trọng hơn.
   const boGiu = layBoGiu(map);
-  const hinhDiem = (d: [number, number]) => {
-    const c = map.getContainer().getBoundingClientRect();
-    const p = map.project(d);
+  /** Ô vuông chạm quanh một điểm. Dấu đang trên bản đồ thì đo chính dấu đó (đúng chỗ người dùng thấy, kể cả khi 3D có địa hình). */
+  const hinhDiem = (d: [number, number], dau?: maplibregl.Marker) => {
     const r = banKinhDau();
-    return { left: c.left + p.x - r, right: c.left + p.x + r, top: c.top + p.y - r, bottom: c.top + p.y + r };
+    const e = dau?.getElement();
+    let x: number, y: number;
+    if (e?.isConnected) {
+      const h = e.getBoundingClientRect();
+      [x, y] = [h.left + h.width / 2, h.top + h.height / 2];
+    } else {
+      const c = map.getContainer().getBoundingClientRect();
+      const p = map.project(d);
+      [x, y] = [c.left + p.x, c.top + p.y];
+    }
+    return { left: x - r, right: x + r, top: y - r, bottom: y + r };
   };
   const dtMatCat = boGiu.dangKy({
     // Mức ưu tiên: cả A, B, con trỏ → (không vừa) con trỏ + A → con trỏ + B → con trỏ (điểm người dùng đang xem quan trọng nhất);
@@ -293,13 +302,15 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     hinh: () => {
       const ds = bang.hidden ? [] : diemCanThay();
       if (!ds.length) return null;
-      const h = ds.map(hinhDiem);
+      const h = ds.map((d, i) => hinhDiem(d, [dauA, dauB, dauConTro][i]));
       if (h.length === 1) return [h];
       const [hA, hB, hCon] = h;
       // Không có con trỏ: A + B → A → B (ít nhất một đầu đoạn cắt lộ ra).
       if (!hCon) return [h, [hA], [hB]];
       return [h, [hCon, hA], [hCon, hB], [hCon]];
     },
+    // Giá = số điểm bị bỏ (có con trỏ: [A,B,con] → [con,A] → [con,B] → [con]; không có: [A,B] → [A] → [B]).
+    giaMuc: (m) => [0, 1, 1, 2][m],
     trenMan: () => {
       const c = map.getCanvas();
       return [a, duongVe.at(-1)].filter(Boolean).every((d) => {

@@ -89,6 +89,8 @@ export interface DoiTuongGiu {
   trenMan(): boolean;
   /** Đối tượng co được: hệ số nhỏ nhất cho phép (≤ 1) và hàm đặt cỡ. */
   coToiThieu?(): number;
+  /** "Giá" của việc hạ xuống mức `muc` (mặc định = số mức): bộ điều phối chọn tổ hợp có tổng giá nhỏ nhất. */
+  giaMuc?(muc: number): number;
   datCo?(f: number): void;
   /** Hết cách: thu gọn lớp phủ của chính mình (KHÔNG thu cái người dùng đã tự mở). Trả true nếu đã thu được gì. */
   thuGon?(): boolean;
@@ -142,8 +144,11 @@ const BUOC_CO = 0.05;
 export interface KetQuaGiu {
   dx: number;
   dy: number;
+  /** Tổng số mức đã hạ của các công cụ (0 = giữ đủ mọi điểm). */
   muc: number;
   heSo: number;
+  /** Chỉ số tổ hợp mức trong danh sách đã xếp (dùng nội bộ khi hạ mức). */
+  chiSo?: number;
 }
 
 export interface BoGiu {
@@ -209,18 +214,34 @@ export function layBoGiu(map: BanDo): BoGiu {
     const vatCan = layVatCan();
     const nhatKy = (globalThis as { __nhatKyVungTrong?: unknown[] }).__nhatKyVungTrong;
 
-    /** Lời giải cho một nhóm công cụ, từ mức `mucTu` trở xuống: giữ mức cao nhất có thể; trong một mức, giữ cỡ lớn nhất có thể. */
-    const timTrong = (nhomDt: DoiTuongGiu[], mucTu = 0, daDich = { x: 0, y: 0 }): KetQuaGiu | null => {
+    /**
+     * Tổ hợp mức của một nhóm công cụ (mỗi công cụ một mức), xếp theo tổng GIÁ tăng dần (bỏ vòng ngoài la bàn rẻ hơn bỏ một điểm
+     * mặt cắt); cùng giá thì công cụ vừa thao tác được giữ đủ hơn. Nhờ vậy la bàn có thể chỉ giữ tâm mà mặt cắt vẫn giữ đủ A, B (không bắt mọi công cụ hạ cùng mức).
+     */
+    const toHopMuc = (nhomDt: DoiTuongGiu[]): number[][] => {
+      let ds: number[][] = [[]];
+      for (const d of nhomDt) {
+        const n = d.hinh(1)?.length ?? 1;
+        ds = ds.flatMap((t) => Array.from({ length: n }, (_, m) => [...t, m]));
+      }
+      const tong = (t: number[]) => t.reduce((x, m, j) => x + (nhomDt[j].giaMuc?.(m) ?? m), 0);
+      const iGan = nhomDt.indexOf(ganNhat as DoiTuongGiu);
+      return ds.sort((p, q) => tong(p) - tong(q) || (iGan >= 0 ? p[iGan] - q[iGan] : 0));
+    };
+    /** Lời giải cho một nhóm công cụ, từ tổ hợp thứ `tu` trở đi: giữ nhiều điểm nhất có thể; cùng tổ hợp, giữ cỡ lớn nhất có thể. */
+    /** Dịch dưới nửa điểm ảnh coi như 0 (sai số dấu phẩy động không được làm bộ giải chạy mãi). */
+    const lam = (v: number) => (Math.abs(v) < 0.5 ? 0 : v);
+    const timTrong = (nhomDt: DoiTuongGiu[], tu = 0, daDich = { x: 0, y: 0 }): KetQuaGiu | null => {
       const fMin = Math.min(1, ...nhomDt.map((d) => d.coToiThieu?.() ?? 1));
-      const soMuc = Math.max(...nhomDt.map((d) => d.hinh(1)?.length ?? 0));
-      for (let muc = mucTu; muc < soMuc; muc++)
+      const ds = toHopMuc(nhomDt);
+      for (let i = tu; i < ds.length; i++)
         for (let f = 1; f >= fMin - 1e-9; f -= BUOC_CO) {
-          const hinh = nhomDt.flatMap((d) => {
+          const hinh = nhomDt.flatMap((d, j) => {
             const m = d.hinh(d.datCo ? Math.max(f, d.coToiThieu?.() ?? 1) : 1) ?? [[]];
-            return m[Math.min(muc, m.length - 1)];
+            return m[Math.min(ds[i][j], m.length - 1)];
           });
           const r = timDichChuyen([hinh], vatCan, khung, le, daDich);
-          if (r) return { dx: r.dx, dy: r.dy, muc, heSo: Math.round(f * 1000) / 1000 };
+          if (r) return { dx: lam(r.dx), dy: lam(r.dy), muc: ds[i].reduce((x, y) => x + y, 0), heSo: Math.round(f * 1000) / 1000, chiSo: i };
           if (fMin >= 1) break;
         }
       return null;
@@ -251,7 +272,7 @@ export function layBoGiu(map: BanDo): BoGiu {
         daDich.x += d.dx;
         daDich.y += d.dy;
         truoc = kq;
-        kq = timTrong(nhomDt, kq0.muc, daDich);
+        kq = timTrong(nhomDt, kq0.chiSo, daDich);
         nhatKy?.push({ buoc: i, kq });
         if (!kq) break;
         datCo(nhomDt, kq);
@@ -272,9 +293,9 @@ export function layBoGiu(map: BanDo): BoGiu {
     let ketQua: KetQuaGiu | null = null;
     let coLoiGiai = false;
     tim: for (const nhomDt of nhom) {
-      const soMuc = Math.max(...nhomDt.map((d) => d.hinh(1)?.length ?? 0));
-      for (let mucTu = 0; mucTu < soMuc; mucTu++) {
-        const kq0 = timTrong(nhomDt, mucTu);
+      const soToHop = toHopMuc(nhomDt).length;
+      for (let tu = 0; tu < soToHop; tu++) {
+        const kq0 = timTrong(nhomDt, tu);
         if (!kq0) break;
         coLoiGiai = true;
         datCo(nhomDt, kq0);
@@ -282,7 +303,7 @@ export function layBoGiu(map: BanDo): BoGiu {
         const kq = kq0.dx || kq0.dy ? giai(nhomDt, kq0) : kq0;
         ketQua = kq;
         if (!kq.dx && !kq.dy) break tim; // giải xong (hết che)
-        mucTu = kq.muc; // mức này không giải được dưới phối cảnh: hạ mức (bỏ bớt điểm) rồi thử lại
+        tu = kq.chiSo ?? tu; // tổ hợp này không giải được dưới phối cảnh: hạ tiếp (bỏ bớt điểm) rồi thử lại
       }
     }
     if (!coLoiGiai) {
@@ -305,9 +326,18 @@ export function layBoGiu(map: BanDo): BoGiu {
   const ro = new ResizeObserver(() => yeuCau());
   const theoDoiLopPhu = () => {
     for (const s of VUNG_LOP_PHU) for (const e of document.querySelectorAll(s)) ro.observe(e);
+    // Khu trên có chiều cao trần (cuộn khi chật): thẻ bên trong giãn ra không làm khu trên đổi cỡ → theo dõi từng khe và thẻ con
+    // (đúng hai tầng mà layVatCan đo).
+    for (const khe of document.getElementById('khu-tren')?.children ?? []) {
+      ro.observe(khe);
+      for (const the of khe.children) ro.observe(the);
+    }
   };
   theoDoiLopPhu();
   map.once('load', theoDoiLopPhu);
+  // Thẻ được tạo sau (la bàn, mặt cắt, chú giải...) → theo dõi thêm.
+  const khuTren = document.getElementById('khu-tren');
+  if (khuTren) new MutationObserver(theoDoiLopPhu).observe(khuTren, { childList: true, subtree: true });
   // Khu trên cuộn (màn thấp): phần thẻ che bản đồ đổi mà không đổi cỡ → đo lại.
   document.getElementById('khu-tren')?.addEventListener('scroll', () => yeuCau(), { passive: true });
   for (const su of ['rotateend', 'pitchend', 'resize'] as const) map.on(su, () => yeuCau(true));

@@ -46,7 +46,8 @@ const doChe = (p) => p.evaluate(() => {
     const che = phu.filter((o) => r.left < o.right && o.left < r.right && r.top < o.bottom && o.top < r.bottom).map((o) => o.ten);
     kq[ten] = ngoai ? ['ngoài màn'] : che;
   }
-  return { kq, vt: window.__tianliyan.vungTrong(), zoom: window.__tianliyan.map.getZoom() };
+  const nk = globalThis.__nhatKyVungTrong;
+  return { kq, vt: window.__tianliyan.vungTrong(), zoom: window.__tianliyan.map.getZoom(), go: nk && { dau: [...document.querySelectorAll('.mc-dau-diem')].map((e) => [e.textContent, e.getBoundingClientRect().x | 0, e.style.opacity, e.className]), nk: nk.slice(-14), tam: window.__tianliyan.map.getCenter().lng.toFixed(6) } };
 });
 
 async function choYen(p) {
@@ -55,13 +56,16 @@ async function choYen(p) {
   await p.waitForTimeout(400);
 }
 
-for (const [w, h] of CO_MAN)
+// Chạy một phần: node scripts/kiem-tranh-che-chung.mjs 375x700 812x375
+const chon = process.argv.slice(2);
+for (const [w, h] of CO_MAN.filter(([w, h]) => !chon.length || chon.includes(`${w}x${h}`)))
   for (const cheDo of ['2d', '3d']) {
     const ten = `${w}×${h} ${cheDo.toUpperCase()}`;
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => { dem.loi++; dongLoi.push(`${ten}: lỗi trang ${e.message}`); });
     await p.addInitScript(() => localStorage.clear());
+    if (process.env.GO_LOI) await p.addInitScript(() => { globalThis.__nhatKyVungTrong = []; });
     await p.goto(GOC + '#14/22.3025/103.7765/0/0');
     await p.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 120000 });
     if (cheDo === '3d') {
@@ -70,11 +74,12 @@ for (const [w, h] of CO_MAN)
       await p.evaluate(() => window.__tianliyan.map.jumpTo({ pitch: 60 }));
     }
     await choBanDoXong(p).catch(() => {});
+    if (process.env.GO_LOI) await p.evaluate(() => window.__tianliyan.map.on('moveend', (e) => globalThis.__nhatKyVungTrong.push({ moveend: window.__tianliyan.map.getCenter().lng.toFixed(6), A: document.querySelector('.mc-dau-diem')?.getBoundingClientRect().x | 0 })));
     const zoom0 = await p.evaluate(() => window.__tianliyan.map.getZoom());
 
     const kiem = async (buoc) => {
       await choYen(p);
-      const { kq, vt, zoom } = await doChe(p);
+      const { kq, vt, zoom, go } = await doChe(p);
       const bi = Object.entries(kq).filter(([, c]) => c.length);
       const moTa = `${ten} · ${buoc}`;
       // 2D: zoom không được giảm chút nào. 3D có địa hình: khi tâm bản đồ dời qua vùng cao/thấp, MapLibre tự tính lại zoom để giữ
@@ -101,6 +106,7 @@ for (const [w, h] of CO_MAN)
       dem.loi++;
       dongLoi.push(`${moTa}: ${chuoi}`);
       console.log(`LỖI  ${moTa}: bị che ${chuoi} · bộ điều phối ${JSON.stringify(vt)}`);
+      if (go) console.log(JSON.stringify(go));
     };
 
     /** Điểm trống trên bản đồ để chạm (không trúng thẻ/nút, không sát la bàn). */
