@@ -32,7 +32,24 @@
 Cập nhật sổ này thường xuyên, commit + push nhánh `claude/tich-hop-gd2`. Xong ghi "ĐÃ XONG – chờ GM chấm" ở mục Trạng thái và nhắn GM.
 
 ## Trạng thái
-**Đang làm** (03/12/2026, phiên Q1): script tránh che chung đạt (0 lỗi); đang chạy lại script Q1/Q2 + hồi quy GĐ1.
+**ĐÃ XONG – chờ GM chấm** (03/12/2026, phiên Q1).
+
+### Kết quả kiểm (03/12, bản cuối)
+| Kiểm | Kết quả |
+|---|---|
+| `npm run build`, `npm test` | sạch · 145/145 |
+| `kiem-tranh-che-chung.mjs` (6 cỡ × 2D/3D, la bàn + mặt cắt cùng bật) | ĐẠT 109 · GIỚI HẠN CHỖ 47 · **LỖI 0** (log `tien-do/ket-qua-tranh-che-chung.txt`) |
+| `kiem-la-ban.mjs`, `kiem-la-ban-tranh-che.mjs` (Q1: C1, C1b) | đạt hết |
+| `kiem-mat-cat.mjs` (Q2: C2, C3) | tất cả đạt |
+| `kiem-bo-cuc.mjs` × 2 lần liền | 88 ô · 0 lỗi (cả hai lần, sau sửa thanh công cụ dưới đây) |
+| `kiem-tim-kiem`, `kiem-pwa`, `kiem-cham-3d`, `kiem-ban-phim-ghi-nguon`, `kiem-nho-trang-thai` | đạt hết |
+| Ảnh `docs/anh/tich-hop-375.png` (bảng mặt cắt thu gọn: la bàn + A, B cùng lộ), `tich-hop-812-ngang.png`, `tich-hop-1280-nghieng.png` (3D nghiêng) | đã chụp |
+
+- **Sửa hồi quy GĐ1 do gộp:** 800×1280 thanh công cụ thành 2 dòng (thêm cả nút La bàn + Mặt cắt, cần 832 px / có 728 px).
+  Sửa: ở tablet dọc 640–1023 px nút Giao diện chỉ còn biểu tượng (tên đầy đủ ở `aria-label` + `title`, nút 46 px ≥ 44) → thanh 696 px, một dòng.
+  **GM xem quyết định giao diện nhỏ này.**
+- **GM cần duyệt:** dung sai zoom 3D ≤ 0,5 (MapLibre tự tính lại theo địa hình, không phải bộ điều phối) và cách tính GIỚI HẠN CHỖ khi hai công cụ
+  không cùng vừa (`rieng`: giữ trọn ít nhất một công cụ) – xem mục Script tránh che chung.
 
 ### Đã xong
 - Gộp `claude/q1-la-ban` + `claude/q2-mat-cat-do-doc@0a6fdf2` vào `claude/tich-hop-gd2` (xung đột chỉ là phần thêm của hai bên; hợp đồng: mục 11 La bàn, 12 Mặt cắt).

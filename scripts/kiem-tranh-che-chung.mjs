@@ -158,6 +158,8 @@ for (const [w, h] of CO_MAN.filter(([w, h]) => !chon.length || chon.includes(`${
     // 4. Thu gọn / mở thẻ
     await p.click('.mc-nut-gon');
     await kiem('thu gọn bảng mặt cắt');
+    // Ảnh 375: lúc bảng mặt cắt thu gọn (la bàn, A, B cùng lộ); bảng mở thì đoạn A–B dài hơn chỗ trống (xem GIỚI HẠN CHỖ).
+    if (w === 375 && h === 812 && cheDo === '2d') await p.screenshot({ path: 'docs/anh/tich-hop-375.png' });
     await p.click('.mc-nut-gon');
     await kiem('mở lại bảng mặt cắt');
     await p.click('[data-id=la-ban-chi-tiet]');
@@ -182,7 +184,6 @@ for (const [w, h] of CO_MAN.filter(([w, h]) => !chon.length || chon.includes(`${
     await kiem(`xoay máy → ${h}×${w}`);
     await p.setViewportSize({ width: w, height: h });
     await kiem(`trả về ${w}×${h}`);
-    if (w === 375 && h === 812 && cheDo === '2d') await p.screenshot({ path: 'docs/anh/tich-hop-375.png' });
     if (w === 812 && cheDo === '2d') await p.screenshot({ path: 'docs/anh/tich-hop-812-ngang.png' });
     if (w === 1280 && cheDo === '3d') await p.screenshot({ path: 'docs/anh/tich-hop-1280-nghieng.png' });
     await ctx.close();
