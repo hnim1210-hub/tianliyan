@@ -54,3 +54,34 @@ test('tích hợp: hai đối tượng cùng dịch một lượng, không cái 
     assert.ok(d.top >= 266 || d.left >= 316, JSON.stringify({ kq, d }));
   }
 });
+
+// ---------- Thứ tự phương án: giữ trọn ít nhất một công cụ ----------
+import { xepPhuongAn, type ThongTinXep } from './vung-trong.ts';
+const laBan = (ganNhat = false): ThongTinXep => ({ soMuc: 3, soMucTron: 2, gia: (m) => [0, 0.25, 1.5][m], ganNhat });
+const matCat = (ganNhat = false): ThongTinXep => ({ soMuc: 3, soMucTron: 1, gia: (m) => [0, 1, 1][m], ganNhat });
+
+test('xepPhuongAn: trước thu gọn chỉ có phương án cả hai cùng trọn, rẻ nhất trước', () => {
+  const { truocThuGon } = xepPhuongAn([laBan(), matCat()]);
+  assert.deepEqual(truocThuGon.map((p) => p.muc), [[0, 0], [1, 0]]);
+  assert.ok(truocThuGon.every((p) => p.nhom.length === 2));
+});
+
+test('xepPhuongAn: sau thu gọn – một công cụ trọn (vừa thao tác trước) trước mọi mức giảm', () => {
+  const { sauThuGon } = xepPhuongAn([laBan(), matCat(true)]);
+  const tron = (p: { nhom: number[]; muc: number[] }) => p.nhom.map((i, j) => p.muc[j] < [2, 1][i]);
+  // Phương án đầu: mặt cắt (vừa thao tác) trọn, la bàn giảm.
+  assert.deepEqual(sauThuGon[0], { nhom: [0, 1], muc: [2, 0] });
+  // Mọi phương án có công cụ trọn đứng trước mọi phương án không công cụ nào trọn.
+  const viTriGiamDau = sauThuGon.findIndex((p) => !tron(p).some(Boolean));
+  assert.ok(viTriGiamDau > 0);
+  assert.ok(sauThuGon.slice(viTriGiamDau).every((p) => !tron(p).some(Boolean)));
+  // Riêng một công cụ trọn: mặt cắt trước la bàn.
+  const rieng = sauThuGon.filter((p) => p.nhom.length === 1 && tron(p)[0]);
+  assert.deepEqual(rieng[0], { nhom: [1], muc: [0] });
+});
+
+test('xepPhuongAn: một công cụ – trọn trước, giảm sau', () => {
+  const { truocThuGon, sauThuGon } = xepPhuongAn([matCat()]);
+  assert.deepEqual(truocThuGon, [{ nhom: [0], muc: [0] }]);
+  assert.deepEqual(sauThuGon.map((p) => p.muc[0]), [1, 2]);
+});

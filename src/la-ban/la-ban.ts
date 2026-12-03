@@ -174,6 +174,7 @@ export function khoiTaoLaBan(map: BanDo) {
     },
     // Bỏ vòng ngoài (vẫn thấy tâm + tay nắm để thao tác) rẻ hơn bỏ một điểm mặt cắt; bỏ tay nắm thì đắt hơn.
     giaMuc: (m) => [0, 0.25, 1.5][m],
+    soMucTron: 2, // mức 0, 1 đều còn tâm + tay nắm = giữ trọn la bàn
     trenMan: () => {
       const k = hcn(map.getContainer()), t = hinhChuan().tam;
       return t.x >= k.left && t.x <= k.right && t.y >= k.top && t.y <= k.bottom;

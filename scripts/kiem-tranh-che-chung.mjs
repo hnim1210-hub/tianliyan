@@ -6,7 +6,7 @@
 // con trỏ/1 đầu mặt cắt) | LỖI. Chạy: npm run build && node scripts/kiem-tranh-che-chung.mjs
 import { GOC, batMayChu, choBanDoXong, moTrinhDuyet } from './chung.mjs';
 
-const CO_MAN = [[375, 700], [375, 812], [812, 375], [375, 260], [768, 1024], [1280, 800]];
+const CO_MAN = [[375, 700], [375, 812], [812, 375], [375, 260], [768, 1024], [800, 1280], [1280, 800]];
 const DUNG_SAI_ZOOM_3D = 0.5; // xem chú thích ở kiem()
 const tat = await batMayChu();
 const b = await moTrinhDuyet();
@@ -15,7 +15,14 @@ const dongLoi = [];
 
 /** Đo: hình mục tiêu, lớp phủ, khung; trả danh sách mục tiêu bị che / ra ngoài. */
 const doChe = (p) => p.evaluate(() => {
-  const hien = (e) => e && e.offsetParent && !e.hidden && e.offsetWidth > 0 && getComputedStyle(e).visibility !== 'hidden';
+  // Hiện thật: dùng hình chữ nhật (đúng cả SVG – không có offsetParent – và phần tử position:fixed); display:none ở tổ tiên → không có hình.
+  const hien = (e) => {
+    if (!e?.isConnected || e.hidden) return false;
+    const r = e.getBoundingClientRect();
+    if (!e.getClientRects().length || r.width <= 0 || r.height <= 0) return false;
+    const st = getComputedStyle(e);
+    return st.visibility !== 'hidden' && st.display !== 'none' && Number(st.opacity) > 0;
+  };
   const khung = document.getElementById('ban-do').getBoundingClientRect();
   const khuTren = document.getElementById('khu-tren').getBoundingClientRect();
   const phu = [];
@@ -95,14 +102,15 @@ for (const [w, h] of CO_MAN.filter(([w, h]) => !chon.length || chon.includes(`${
         return console.log(`ĐẠT  ${moTa} (${Object.keys(kq).join(', ')})`);
       }
       const chuoi = bi.map(([t, c]) => `${t}: ${[...new Set(c)].join('/')}`).join('; ');
-      // Giới hạn chỗ: bộ điều phối tự báo không vừa (null hoặc mức > 0), tâm la bàn vẫn lộ, mặt cắt còn con trỏ hoặc một đầu lộ.
-      const khongVua = !vt || vt.muc > 0;
-      const loTam = !kq['tâm la bàn']?.length;
-      const loMatCat = !('A' in kq) || (kq['con trỏ'] ? !kq['con trỏ'].length : !kq.A.length || !kq.B?.length);
-      // Hai công cụ không cùng vừa (bộ điều phối báo "riêng"): giữ trọn ít nhất một công cụ.
-      if ((khongVua && loTam && loMatCat) || (vt?.rieng && (loTam || loMatCat))) {
+      // GIỚI HẠN CHỖ (GM duyệt vòng 1): bộ điều phối tự báo không vừa (null, mức > 0 hoặc chỉ giữ một công cụ) VÀ ít nhất một công cụ
+      // được giữ TRỌN – la bàn: tâm + tay nắm; mặt cắt: A, B và con trỏ (nếu có) – không bị che, trong màn. Còn lại là LỖI.
+      const khongVua = !vt || vt.muc > 0 || vt.rieng;
+      const tron = (ds) => ds.every((t) => t in kq) && ds.every((t) => !kq[t].length);
+      const laBanTron = tron(['tâm la bàn', 'tay nắm']);
+      const matCatTron = 'A' in kq && tron(['A', ...('B' in kq ? ['B'] : []), ...('con trỏ' in kq ? ['con trỏ'] : [])]);
+      if (khongVua && (laBanTron || matCatTron)) {
         dem.gioiHan++;
-        return console.log(`GIỚI HẠN  ${moTa}: bị che ${chuoi} · bộ điều phối ${vt ? `mức ${vt.muc}, cỡ ×${vt.heSo}${vt.rieng ? ', chỉ giữ một công cụ' : ''}` : 'không vừa'}`);
+        return console.log(`GIỚI HẠN  ${moTa}: bị che ${chuoi} · trọn: ${laBanTron ? 'la bàn' : 'mặt cắt'} · bộ điều phối ${vt ? `mức ${vt.muc}, cỡ ×${vt.heSo}${vt.rieng ? ', chỉ giữ một công cụ' : ''}` : 'không vừa'}`);
       }
       dem.loi++;
       dongLoi.push(`${moTa}: ${chuoi}`);
@@ -186,6 +194,7 @@ for (const [w, h] of CO_MAN.filter(([w, h]) => !chon.length || chon.includes(`${
     await kiem(`trả về ${w}×${h}`);
     if (w === 812 && cheDo === '2d') await p.screenshot({ path: 'docs/anh/tich-hop-812-ngang.png' });
     if (w === 1280 && cheDo === '3d') await p.screenshot({ path: 'docs/anh/tich-hop-1280-nghieng.png' });
+    if (w === 800 && cheDo === '2d') await p.screenshot({ path: 'docs/anh/tich-hop-800x1280.png' });
     await ctx.close();
   }
 
