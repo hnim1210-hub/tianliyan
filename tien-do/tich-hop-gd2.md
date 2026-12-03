@@ -49,6 +49,7 @@ Cập nhật sổ này thường xuyên, commit + push nhánh `claude/tich-hop-g
 
 ### File cần GM hỏi người dùng (trùng chức năng sau khi gộp – chưa xoá)
 - `src/la-ban/vung-trong.ts`, `src/la-ban/vung-trong.test.ts`: bản cũ của Q1, nay thay bằng `src/giao-dien/vung-trong.ts` (không còn ai import).
+  - 03/12: GM báo người dùng đồng ý xoá. Phiên Q1 thử `git rm` nhưng bị bộ duyệt quyền tự động của phiên chặn (đồng ý chỉ được chuyển qua GM). **Chưa xoá**: cần người dùng duyệt trực tiếp trong phiên Q1, hoặc GM/người dùng tự xoá. Đã sửa comment tham chiếu trong `src/giao-dien/vung-trong.test.ts`.
 
 ### Quyết định
 - Không tự thu nhỏ bản đồ (theo lệnh). Vì vậy khi người dùng tự **mở** bảng trên màn rất chật và đoạn A–B dài hơn chỗ trống, không thể lộ cả A, B, con trỏ:

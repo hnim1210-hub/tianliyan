@@ -1,4 +1,4 @@
-// Test vùng trống (chép từ src/la-ban/vung-trong.test.ts của Q1, bỏ ca co la bàn): `npm test`.
+// Test vùng trống (module chung cho la bàn và mặt cắt): `npm test`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { phongQuanh, timDichChuyen, type HinhChuNhat } from './vung-trong.ts';
