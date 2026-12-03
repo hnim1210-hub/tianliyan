@@ -247,6 +247,9 @@ export function layBoGiu(map: BanDo): BoGiu {
    */
   let chiIdleCho = true;
   let luotIdle = false;
+  /** Lượt có sự kiện camera/khung (xoay, nghiêng, đổi cỡ màn) – chỉ khi đó mới được thu cả thẻ của công cụ đang dùng (xem cuối giu). */
+  let suKienCho = false;
+  let luotSuKien = false;
   let hongTuIdle = false;
   /** Phương án đang dùng (công cụ + mức): lượt do idle chỉ cần kiểm nó còn vừa không – còn thì không thử gì (không dịch nháp, không vẽ). */
   let paDangDung: { dt: DoiTuongGiu[]; muc: number[] } | null = null;
@@ -271,6 +274,8 @@ export function layBoGiu(map: BanDo): BoGiu {
       batBuocCho = false;
       luotIdle = chiIdleCho;
       chiIdleCho = true;
+      luotSuKien = suKienCho;
+      suKienCho = false;
       chay(bb, 0, the);
     });
   }
@@ -303,6 +308,7 @@ export function layBoGiu(map: BanDo): BoGiu {
     if (theNay !== the) return;
     if (dangNhan.size) {
       batBuocCho ||= batBuoc;
+      suKienCho ||= luotSuKien;
       const idle = luotIdle;
       choNha = () => theNay === the && yeuCau(false, undefined, idle);
       return;
@@ -310,6 +316,7 @@ export function layBoGiu(map: BanDo): BoGiu {
     if (map.isMoving()) {
       // Giữ cờ bắt buộc cho lượt kế tiếp (một yêu cầu thường đến trong lúc chờ không được làm mất nó).
       batBuocCho ||= batBuoc;
+      suKienCho ||= luotSuKien;
       const idle = luotIdle;
       map.once('moveend', () => theNay === the && yeuCau(false, undefined, idle));
       return;
@@ -512,8 +519,12 @@ export function layBoGiu(map: BanDo): BoGiu {
       paDangDung.dt.some((d, j) => paDangDung!.muc[j] < (d.soMucTron ?? 1));
     if (!coTron && lanThu < SO_LAN_THU + 2) {
       const dangDung = ganNhat && hoatDong.includes(ganNhat) ? ganNhat : hoatDong[0];
-      const daThu = hoatDong.filter((d) => d !== dangDung).some((d) => d.thuGon?.(true)) || !!dangDung.thuGon?.(true);
+      // Thẻ của công cụ đang dùng: chỉ ép thu sau sự kiện camera/khung (xoay, nghiêng, đổi cỡ) – không bao giờ ngay sau khi người
+      // dùng vừa tự bấm "Mở" nó (lượt do đổi cỡ thẻ, không phải sự kiện camera).
+      const daThu = hoatDong.filter((d) => d !== dangDung).some((d) => d.thuGon?.(true)) ||
+        !!dangDung.thuGon?.(luotSuKien);
       if (daThu) {
+        suKienCho ||= luotSuKien; // thẻ đổi cỡ → ResizeObserver mở lượt mới: lượt đó vẫn thuộc sự kiện camera/khung này
         henLai(batBuoc, lanThu + 1, theNay);
         return;
       }
@@ -549,7 +560,11 @@ export function layBoGiu(map: BanDo): BoGiu {
   if (khuTren) new MutationObserver(theoDoiLopPhu).observe(khuTren, { childList: true, subtree: true });
   // Khu trên cuộn (màn thấp): phần thẻ che bản đồ đổi mà không đổi cỡ → đo lại.
   document.getElementById('khu-tren')?.addEventListener('scroll', () => yeuCau(), { passive: true });
-  for (const su of ['rotateend', 'pitchend', 'resize'] as const) map.on(su, () => yeuCau(true));
+  for (const su of ['rotateend', 'pitchend', 'resize'] as const)
+    map.on(su, () => {
+      suKienCho = true;
+      yeuCau(true);
+    });
   // Ô địa hình 3D nạp xong làm dấu nhích theo độ cao thật: đo lại khi bản đồ yên.
   map.on('idle', () => yeuCau(performance.now() - lucBatBuoc < BAT_BUOC_SAU_MS, undefined, true));
 
