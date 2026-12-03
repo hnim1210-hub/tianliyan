@@ -249,9 +249,32 @@ export function layBoGiu(map: BanDo): BoGiu {
     });
   }
 
-  /** Chạy một lượt giữ – nhưng không bao giờ giữa lúc bản đồ đang chuyển động (người dùng kéo/xoay, hoạt ảnh): đợi moveend. */
+  /** Con trỏ đang nhấn trên bản đồ (ngón tay, chuột): người dùng đang thao tác – kể cả giữ yên (chạm giữ đặt la bàn). */
+  const dangNhan = new Set<number>();
+  let choNha: (() => void) | null = null;
+  const vungBanDo = map.getCanvasContainer?.();
+  vungBanDo?.addEventListener('pointerdown', (e) => dangNhan.add(e.pointerId));
+  for (const loai of ['pointerup', 'pointercancel'] as const)
+    document.addEventListener(loai, (e) => {
+      dangNhan.delete(e.pointerId);
+      if (!dangNhan.size && choNha) {
+        const f = choNha;
+        choNha = null;
+        f();
+      }
+    }, true);
+
+  /**
+   * Chạy một lượt giữ – nhưng không bao giờ giữa lúc người dùng thao tác: bản đồ đang chuyển động (kéo/xoay, hoạt ảnh) thì đợi
+   * moveend; đang có con trỏ nhấn trên bản đồ (kể cả giữ yên) thì đợi nhả.
+   */
   function chay(batBuoc: boolean, lanThu: number, theNay: number) {
     if (theNay !== the) return;
+    if (dangNhan.size) {
+      batBuocCho ||= batBuoc;
+      choNha = () => theNay === the && yeuCau(false);
+      return;
+    }
     if (map.isMoving()) {
       // Giữ cờ bắt buộc cho lượt kế tiếp (một yêu cầu thường đến trong lúc chờ không được làm mất nó).
       batBuocCho ||= batBuoc;

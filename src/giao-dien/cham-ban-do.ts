@@ -44,11 +44,11 @@ export function ganChamGiu(map: BanDo, khiGiu: (e: PointerEvent) => boolean): vo
     if (diemDau && (e.pointerId !== diemDau.id || Math.hypot(e.clientX - diemDau.x, e.clientY - diemDau.y) > XE_DICH_PX))
       huyGiu();
   });
-  for (const loai of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'] as const) vung.addEventListener(loai, huyGiu);
-  // Con trỏ bị huỷ / mất bắt giữ sau khi lần giữ đã dùng (trình duyệt chuyển sang cuộn, hệ điều hành chen ngang…): sẽ không có
-  // pointerup → không có click để chặn – xoá cờ của đúng con trỏ đó.
-  for (const loai of ['pointercancel', 'lostpointercapture'] as const)
-    document.addEventListener(loai, (e) => giuVuaDung === e.pointerId && (giuVuaDung = null), true);
+  for (const loai of ['pointerup', 'pointercancel', 'pointerleave'] as const) vung.addEventListener(loai, huyGiu);
+  // Con trỏ bị trình duyệt/hệ điều hành huỷ sau khi lần giữ đã dùng: sẽ không có pointerup → không có click để chặn – xoá cờ của
+  // đúng con trỏ đó. KHÔNG dùng lostpointercapture ở đây: MapLibre tự bắt rồi nhả con trỏ ngay trong lúc ngón tay/chuột còn giữ yên
+  // (đã đo: lần giữ chuột bị huỷ nhầm) – nó không có nghĩa là đã rời tay; rời thật luôn đến qua pointerup hoặc pointercancel.
+  document.addEventListener('pointercancel', (e) => giuVuaDung === e.pointerId && (giuVuaDung = null), true);
   map.on('movestart', huyGiu);
 
   // Mọi lần nhấn mới (con trỏ, phím) xoá cờ chặn: không bao giờ nuốt chạm hay phím thật.

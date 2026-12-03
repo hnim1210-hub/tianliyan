@@ -14,18 +14,30 @@ const chayKhung = () => {
     for (const f of h) f();
   }
 };
+/** Bộ nghe sự kiện giả (document, vùng bản đồ). */
+const taoNguonSuKien = () => {
+  const nghe = new Map<string, ((e: { pointerId: number }) => void)[]>();
+  return {
+    addEventListener: (su: string, f: (e: { pointerId: number }) => void) => nghe.set(su, [...(nghe.get(su) ?? []), f]),
+    ban: (su: string, e: { pointerId: number }) => (nghe.get(su) ?? []).forEach((f) => f(e)),
+  };
+};
+const taiLieu = taoNguonSuKien();
 Object.assign(globalThis, {
   requestAnimationFrame: (f: () => void) => (hangKhung.push(f), hangKhung.length),
   ResizeObserver: class { observe() {} },
   MutationObserver: class { observe() {} },
-  document: { getElementById: () => null, querySelectorAll: () => [], documentElement: {} },
+  document: { getElementById: () => null, querySelectorAll: () => [], documentElement: {}, addEventListener: taiLieu.addEventListener },
   getComputedStyle: () => ({ getPropertyValue: () => '8' }),
 });
 
 /** Bản đồ giả 375×700: panBy dời "tâm"; công cụ đọc vị trí theo tâm (trừ khi `dichDuoc` = false: mô phỏng phối cảnh 3D không theo kịp). */
 function taoBanDo() {
   const nghe = new Map<string, (() => void)[]>();
+  const vung = taoNguonSuKien();
   const bd = {
+    vung,
+    getCanvasContainer: () => vung,
     dangChuyen: false,
     tam: { x: 0, y: 0 },
     dichDuoc: true,
@@ -114,4 +126,17 @@ test('nhớ lần giải hỏng theo cả hình công cụ: dời công cụ th�
   bo.yeuCau();
   chayKhung();
   assert.ok(bd.soLanDich > sau1);
+});
+
+test('không dịch khi đang có con trỏ nhấn trên bản đồ (kể cả giữ yên); nhả ra mới dịch', () => {
+  const bd = taoBanDo();
+  const bo = layBoGiu(bd as unknown as BanDo);
+  bo.dangKy(taoCongCu(bd, { x: 400, y: 300 }));
+  bd.vung.ban('pointerdown', { pointerId: 7 });
+  bo.yeuCau(true);
+  chayKhung();
+  assert.equal(bd.soLanDich, 0);
+  taiLieu.ban('pointerup', { pointerId: 7 });
+  chayKhung();
+  assert.ok(bd.soLanDich > 0);
 });
