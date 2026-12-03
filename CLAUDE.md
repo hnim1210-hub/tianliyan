@@ -140,6 +140,13 @@ hiện có. Ưu tiên hiệu quả hơn tiết kiệm chi phí. Bảng tham kh�
 - **Gọi một lần:** trong thư mục tạm, `GEMINI_FORCE_FILE_STORAGE=true AGY_CLI_DISABLE_AUTO_UPDATE=1 agy -p "<prompt tiếng Anh>" --model <slug>`
   (xem `agy models`; chấm việc cần phán đoán dùng bản mạnh, ví dụ `gemini-4-neon-high`). Chế độ `-p` không hỏi quyền: công cụ cần duyệt sẽ bị từ chối.
 
+## Tiết kiệm hạn mức (người dùng duyệt 03/12/2026)
+- Chỉ **1 phiên con chạy một lúc**.
+- Người chấm Claude: việc kiểm cơ học (chạy script, đo bố cục, so ảnh) dùng **Sonnet**; việc cần phán đoán sâu (logic, kiến trúc) mới dùng Opus.
+  Ưu tiên giao **Codex và Gemini** chấm (không trừ hạn mức Claude); mỗi vòng thường 1 người chấm Claude + Codex + Gemini.
+- Việc ít rủi ro (sửa nhỏ, theo mẫu có sẵn): 1 vòng chấm là đủ; lỗi Low còn lại ghi tồn đọng, không mở vòng mới.
+- Sau mỗi lần giao việc, GM đặt lịch kiểm (send_later) để phát hiện phiên dừng vì hạn mức.
+
 ## Báo cáo cho người dùng
 - Tiếng Việt, dễ hiểu, tinh gọn: kết luận trước, chi tiết sau, chỉ phần cần thiết.
 - Giải thích kỹ thuật kèm ví dụ đời thường.
