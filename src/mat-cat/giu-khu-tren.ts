@@ -6,6 +6,21 @@
 /** Các khối góc dưới khu trên phải tránh. */
 const KHOI_DUOI = ['.maplibregl-ctrl-bottom-left', '.maplibregl-ctrl-bottom-right', '#phien-ban'];
 
+/**
+ * Đưa `phanTu` (một thẻ trong khu trên) vào tầm nhìn khi khu trên phải cuộn – nhưng KHÔNG BAO GIỜ cuộn quá thanh công cụ:
+ * thanh công cụ luôn còn trọn trong khu trên (một hàng nút dùng được); phần thẻ còn khuất thì người dùng tự cuộn.
+ */
+export function cuonToiTrongKhuTren(phanTu: HTMLElement): void {
+  const khu = document.getElementById('khu-tren');
+  const thanh = document.getElementById('thanh-cong-cu');
+  if (!khu || khu.scrollHeight <= khu.clientHeight) return;
+  const k = khu.getBoundingClientRect(), r = phanTu.getBoundingClientRect();
+  const dem = Number.parseFloat(getComputedStyle(khu).paddingTop) || 0;
+  const dich = r.bottom > k.bottom ? r.bottom - k.bottom : r.top < k.top + dem ? r.top - k.top - dem : 0;
+  const tran = thanh ? thanh.getBoundingClientRect().top - k.top - dem + khu.scrollTop : Number.POSITIVE_INFINITY;
+  khu.scrollTop = Math.max(0, Math.min(khu.scrollTop + dich, tran));
+}
+
 export function giuKhuTrenTrenKhuDuoi(khuTren: HTMLElement): void {
   let hen = 0;
   /** Còn nội dung khuất bên dưới (khu trên đang cuộn được, chưa cuộn hết) → mép dưới mờ dần báo "còn nữa". */
@@ -33,7 +48,7 @@ export function giuKhuTrenTrenKhuDuoi(khuTren: HTMLElement): void {
     if (!Number.isFinite(day)) return;
     const caoCss = Number.parseFloat(getComputedStyle(khuTren).maxHeight); // NaN khi "none"
     const khoangHo = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--khoang-2'));
-    // Sàn: khu trên KHÔNG BAO GIỜ thấp hơn một hàng nút (thanh công cụ dính ở đỉnh) + một hàng nội dung cuộn bên dưới – kể cả khi
+    // Sàn: khu trên KHÔNG BAO GIỜ thấp hơn một hàng nút (thanh công cụ) + một hàng nội dung cuộn bên dưới – kể cả khi
     // khối góc dưới (ghi nguồn mở, màn thấp) vươn cao; khi đó thà khu trên đè mép khối dưới còn hơn mất hết nút.
     const nut = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nut-toi-thieu')) || 44;
     const san = 2 * nut + 3 * (Number.isFinite(khoangHo) ? khoangHo : 8);

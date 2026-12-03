@@ -139,6 +139,8 @@ export interface DoiTuongGiu {
   giaMuc?(muc: number): number;
   /** Số mức đầu vẫn là giữ TRỌN công cụ (mặc định 1). */
   soMucTron?: number;
+  /** Điểm địa lý đại diện [lng, lat] (tâm la bàn, giữa A–B): dùng để kéo công cụ đã văng khỏi màn (3D) về trước khi giải tinh. */
+  neo?(): [number, number] | null;
   datCo?(f: number): void;
   /** Hết cách: thu gọn lớp phủ của chính mình (KHÔNG thu cái người dùng đã tự mở). Trả true nếu đã thu được gì. */
   thuGon?(): boolean;
@@ -290,6 +292,14 @@ export function layBoGiu(map: BanDo): BoGiu {
     const camCu = camGiu !== '' && camGiu === camera();
     const hoatDong = ds.filter((d) => d.hinh(1) && (batBuoc || d.trenMan() || (camCu && daGiu.has(d))));
     if (!hoatDong.length) return;
+    // 3D nghiêng: sự kiện của app (đổi cỡ màn, xoay, nghiêng) có thể ném công cụ ra sau đường chân trời – ở đó phép chiếu vô nghĩa,
+    // dịch theo điểm ảnh không kéo về được. Khi đó đặt TÂM bản đồ vào giữa các công cụ (giữ nguyên zoom, hướng, độ nghiêng) rồi
+    // mới giải tinh như thường. 2D không cần: dịch điểm ảnh luôn đúng và ngắn nhất.
+    if (batBuoc && lanThu === 0 && map.getPitch() > 1 && hoatDong.some((d) => !d.trenMan())) {
+      const neo = hoatDong.map((d) => d.neo?.()).filter((n): n is [number, number] => !!n);
+      if (neo.length)
+        map.jumpTo({ center: [neo.reduce((x, n) => x + n[0], 0) / neo.length, neo.reduce((y, n) => y + n[1], 0) / neo.length] });
+    }
     const c = map.getContainer().getBoundingClientRect();
     const khung = { left: c.left, top: c.top, right: c.right, bottom: c.bottom };
     const le = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--khoang-2')) || 0;
@@ -356,19 +366,28 @@ export function layBoGiu(map: BanDo): BoGiu {
       return kq;
     };
 
-    /** Thử lần lượt các phương án; trả lời giải hết che đầu tiên, hoặc (không có) lời giải dở đầu tiên. */
+    /**
+     * Thử lần lượt các phương án, MỖI phương án bắt đầu từ cùng vị trí gốc (phương án trước giải dở có thể đã trôi xa);
+     * trả lời giải hết che đầu tiên, hoặc (không có) quay về trạng thái của lời giải dở đầu tiên.
+     */
+    const tamGoc = map.getCenter();
+    let dau: { kq: KetQuaGiu; tam: ReturnType<typeof map.getCenter>; pa: PhuongAn } | null = null;
     const thu = (dsPa: PhuongAn[]): { kq: KetQuaGiu | null; xong: boolean } => {
-      let dau: KetQuaGiu | null = null;
       for (const [i, pa] of dsPa.entries()) {
+        map.jumpTo({ center: tamGoc });
         const kq0 = timMot(pa, i);
         if (!kq0) continue;
         datCo(pa, kq0);
         nhatKy?.push({ lanThu, batBuoc, kq: kq0 });
         const kq = giai(pa, kq0);
         if (!kq.dx && !kq.dy) return { kq, xong: true };
-        dau ??= kq;
+        dau ??= { kq, tam: map.getCenter(), pa };
       }
-      return { kq: dau, xong: false };
+      if (dau) {
+        map.jumpTo({ center: dau.tam });
+        datCo(dau.pa, dau.kq);
+      } else map.jumpTo({ center: tamGoc });
+      return { kq: dau?.kq ?? null, xong: false };
     };
 
     const xep = xepPhuongAn(hoatDong.map((d) => ({

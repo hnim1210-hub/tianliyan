@@ -1,6 +1,7 @@
 // Công cụ mặt cắt địa hình (GOAL C2): nút "Mặt cắt" trên thanh công cụ → chạm điểm A, rồi điểm B trên bản đồ →
 // bảng mặt cắt (thống kê + biểu đồ). Rê/chạm biểu đồ thì có dấu chạy theo trên bản đồ (2D và 3D).
 // Ví dụ đời thường: cắt đôi quả núi bằng một nhát dao thẳng rồi nhìn vào mặt cắt để thấy dáng núi.
+import { cuonToiTrongKhuTren } from './giu-khu-tren.ts';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, Map as BanDo, MapMouseEvent } from 'maplibre-gl';
 import { lopNgayTren } from '../ban-do/tao-ban-do.ts';
@@ -311,6 +312,11 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     },
     // Giá = số điểm bị bỏ (có con trỏ: [A,B,con] → [con,A] → [con,B] → [con]; không có: [A,B] → [A] → [B]).
     giaMuc: (m) => [0, 1, 1, 2][m],
+    neo: () => {
+      if (!a) return null;
+      const b2 = duongVe.at(-1) ?? a; // B theo kinh độ liền mạch với A (qua kinh tuyến 180°)
+      return [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2];
+    },
     trenMan: () => {
       const c = map.getCanvas();
       return [a, duongVe.at(-1)].filter(Boolean).every((d) => {
@@ -402,9 +408,9 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
     hienTrongKhuTren();
   }
 
-  /** Khu trên thấp (điện thoại ngang) phải cuộn: đưa bảng mặt cắt vào tầm nhìn khi có kết quả / mở chi tiết. */
+  /** Khu trên thấp (điện thoại ngang) phải cuộn: đưa bảng mặt cắt vào tầm nhìn khi có kết quả / mở chi tiết (không cuộn quá thanh công cụ). */
   function hienTrongKhuTren() {
-    requestAnimationFrame(() => bang.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+    requestAnimationFrame(() => cuonToiTrongKhuTren(bang));
   }
 
   /** Vẽ (lại) biểu đồ theo bề rộng thật của khung (gọi khi có kết quả, khi đổi cỡ). */

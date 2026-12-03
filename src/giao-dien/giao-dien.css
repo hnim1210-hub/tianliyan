@@ -79,13 +79,6 @@ body {
   #thanh-cong-cu:not([data-mo-cong-cu]) > .cac-nhom {
     display: none;
   }
-  /* Khu trên cuộn được (màn nhỏ/thấp): thanh công cụ DÍNH ở đỉnh khu trên – cuộn tới đâu vẫn còn một hàng nút dùng được
-     (tìm kiếm và các thẻ cuộn bên dưới). top âm bằng đệm của khu trên để thanh sát mép trên vùng cuộn. */
-  #khu-tren > #thanh-cong-cu {
-    position: sticky;
-    top: calc(-1 * var(--khoang-1));
-    z-index: 1;
-  }
 }
 .nut-thu-gon .mui-ten {
   transition: transform var(--thoi-gian-chuyen);
