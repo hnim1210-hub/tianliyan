@@ -439,7 +439,8 @@ bo.lanCuoi()                         // { dx, dy, muc, heSo, rieng? } | null (nu
 - Tự tính lại khi: lớp phủ đổi cỡ (ResizeObserver trên khu trên, từng khe và thẻ con, nút góc), khu trên cuộn, `rotateend`/`pitchend`/`resize` (bắt buộc),
   bản đồ yên (`idle`: địa hình 3D nạp xong; camera chưa đổi thì công cụ đã giữ lần trước vẫn được kéo về).
 - Thứ tự khi không vừa: tổ hợp mức (mỗi công cụ một mức) xếp theo tổng giá → trong tổ hợp, co đối tượng (la bàn) → (3D không giải hết) tổ hợp kế tiếp →
-  không tổ hợp nào vừa: thu gọn thẻ của công cụ (theo thứ tự đăng ký, trừ thẻ người dùng đã tự mở) → vẫn không: giữ riêng công cụ vừa thao tác.
+  không tổ hợp chung nào vừa: giữ riêng từng công cụ (công cụ vừa thao tác trước) → không công cụ nào vừa: thu gọn thẻ của công cụ
+  (theo thứ tự đăng ký, trừ thẻ người dùng đã tự mở) rồi đo lại.
   **Không bao giờ tự thu nhỏ (zoom out) bản đồ.**
 - Dịch: giải bằng phản hồi trong một khung hình (nhảy thử, đo lại thật, chọn lời giải có tổng quãng dịch ngắn nhất, vọt lố thì giảm nửa bước),
   giữ trạng thái đã giải; đo lại sau một khung hình (tối đa 2 lượt). Mỗi yêu cầu mới đổi "thế hệ" → lượt cũ đang chờ bị bỏ (không dùng toạ độ cũ).
