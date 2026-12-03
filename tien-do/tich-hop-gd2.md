@@ -32,7 +32,7 @@
 Cập nhật sổ này thường xuyên, commit + push nhánh `claude/tich-hop-gd2`. Xong ghi "ĐÃ XONG – chờ GM chấm" ở mục Trạng thái và nhắn GM.
 
 ## Trạng thái
-**Đang làm** (02/12/2026, phiên Q1): đã gộp + sửa phần lớn; đang viết script tránh che chung.
+**Đang làm** (03/12/2026, phiên Q1): script tránh che chung đạt (0 lỗi); đang chạy lại script Q1/Q2 + hồi quy GĐ1.
 
 ### Đã xong
 - Gộp `claude/q1-la-ban` + `claude/q2-mat-cat-do-doc@0a6fdf2` vào `claude/tich-hop-gd2` (xung đột chỉ là phần thêm của hai bên; hợp đồng: mục 11 La bàn, 12 Mặt cắt).
@@ -46,6 +46,32 @@ Cập nhật sổ này thường xuyên, commit + push nhánh `claude/tich-hop-g
 - Nên có: thước tỉ lệ tối đa `--rong-thuoc-toi-da` 80 px (không đè ghi nguồn mở ở 375).
 - Dấu A, B, con trỏ nằm trên mặt la bàn khi cả hai bật.
 - `kiem-la-ban.mjs` 54/54, `kiem-la-ban-tranh-che.mjs` đạt (8 ca giới hạn chỗ như cũ), `kiem-mat-cat.mjs` 59/59 (2 ca giới hạn chỗ ở 375×812).
+
+### Script tránh che chung (`scripts/kiem-tranh-che-chung.mjs`)
+- Chạy: `node scripts/kiem-tranh-che-chung.mjs` (cả 6 cỡ) hoặc `... 375x700 812x375` (một phần); `GO_LOI=1` in vết bộ điều phối khi LỖI.
+- **Lần 8 (03/12): ĐẠT 109 · GIỚI HẠN CHỖ 47 · LỖI 0** – log đầy đủ: `tien-do/ket-qua-tranh-che-chung.txt`. Lịch sử: lần 2: 25 lỗi → lần 5: 10 → lần 6: 2 → lần 7, 8: 0.
+- **Cách phân loại** (mỗi bước đo hình học: lớp phủ khu trên từng thẻ con, nút điều khiển, ghi nguồn, phiên bản; mục tiêu: tâm + tay nắm la bàn, A, B, con trỏ):
+  - ĐẠT: mọi mục tiêu lộ và trong màn.
+  - GIỚI HẠN CHỖ: bộ điều phối tự báo không vừa (`muc > 0` = phải bỏ bớt điểm, hoặc `rieng` = hai công cụ không cùng vừa nên giữ trọn một công cụ),
+    tâm la bàn vẫn lộ và mặt cắt còn con trỏ hoặc một đầu A/B lộ (hoặc, khi `rieng`, ít nhất một công cụ được giữ trọn). Nguyên nhân: không được tự thu nhỏ bản đồ.
+    Phần lớn ở 375 dọc/3D (đoạn A–B dài hơn chỗ trống, phối cảnh 3D kéo điểm xa ra sau chân trời) và 375×260.
+  - LỖI: còn lại; và zoom tự giảm.
+- **Zoom:** 2D không được giảm chút nào. 3D có địa hình: MapLibre tự tính lại zoom khi tâm bản đồ dời qua vùng cao/thấp (giữ độ cao camera, như khi người dùng
+  tự kéo) – script cho lệch ≤ 0,5 và đếm (lần 8: 14 lần, cùng các ca 375×260 3D). Bộ điều phối không gọi thu nhỏ ở bất kỳ đâu. **GM duyệt dung sai này.**
+
+### Bộ điều phối – các sửa trong lúc chạy script (03/12)
+- Tổ hợp mức **theo từng công cụ** có "giá" (bỏ vòng ngoài la bàn 0,25 < bỏ một điểm mặt cắt 1 < bỏ tay nắm 1,5), không bắt mọi công cụ hạ cùng mức.
+- Dưới phối cảnh 3D: tổ hợp không giải hết che thì hạ sang tổ hợp kế tiếp (bỏ bớt điểm xa) thay vì đứng yên.
+- Theo dõi cỡ từng khe + thẻ con trong khu trên (khu trên có trần chiều cao: thẻ giãn ra không làm khu trên đổi cỡ → trước đây bị bỏ sót).
+- Dấu mặt cắt đo trên chính phần tử dấu (đúng chỗ người dùng thấy).
+- Dịch < 0,5 px coi là 0 (sai số dấu phẩy động từng làm bộ giải chạy đủ 20 bước).
+- Camera chưa đổi mà điểm trôi ra ngoài (địa hình 3D nạp xong, thẻ giãn) → công cụ đã giữ lần trước vẫn được kéo về.
+- Không giải hết được thì nhớ "vân tay" trạng thái, không giải lại y hệt ở lần idle sau (từng gây vòng lặp idle → giải → idle).
+
+### Bài học (cho lessons.md)
+- Khung chứa có trần chiều cao (cuộn khi chật): ResizeObserver trên khung không bắt được thẻ con giãn ra – phải theo dõi chính các thẻ con.
+- Bộ giải phản hồi: luôn có ngưỡng "coi như 0" và trạng thái tốt nhất để quay về; nhớ trạng thái thất bại để không lặp với sự kiện idle.
+- Script kiểm cần chế độ chạy một phần + ghi vết: mỗi lần chạy đủ mất ~25 phút, ghi vết giúp phân biệt lỗi thật / giới hạn thật nhanh hơn đoán.
 
 ### File cần GM hỏi người dùng (trùng chức năng sau khi gộp – chưa xoá)
 - `src/la-ban/vung-trong.ts`, `src/la-ban/vung-trong.test.ts`: bản cũ của Q1, nay thay bằng `src/giao-dien/vung-trong.ts` (không còn ai import).
