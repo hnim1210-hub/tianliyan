@@ -189,24 +189,33 @@ export function layBoGiu(map: BanDo): BoGiu {
     });
   }
 
+  /** "Dấu vân tay" khung nhìn + lớp phủ của lần giải không cải thiện được gì: gặp lại y hệt thì thôi (tránh vòng lặp idle → giải → idle). */
+  let vanTayHong = '';
+  function vanTay(): string {
+    const c = map.getCenter();
+    const k = map.getContainer().getBoundingClientRect();
+    return [c.lng.toFixed(7), c.lat.toFixed(7), map.getZoom().toFixed(3), map.getBearing().toFixed(2), map.getPitch().toFixed(2),
+      k.width, k.height, ...layVatCan().map((r) => `${r.left | 0},${r.top | 0},${r.right | 0},${r.bottom | 0}`)].join('|');
+  }
+
   function giu(batBuoc: boolean, lanThu: number, theNay: number) {
     if (theNay !== the) return;
+    if (vanTayHong && vanTay() === vanTayHong) return;
     const hoatDong = ds.filter((d) => d.hinh(1) && (batBuoc || d.trenMan()));
     if (!hoatDong.length) return;
     const c = map.getContainer().getBoundingClientRect();
     const khung = { left: c.left, top: c.top, right: c.right, bottom: c.bottom };
     const le = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--khoang-2')) || 0;
     const vatCan = layVatCan();
-    // Thứ tự: giữ mức ưu tiên cao nhất có thể; trong một mức, giữ cỡ lớn nhất có thể (co đối tượng trước khi hạ mức).
-    // Không giữ được tất cả cùng lúc (hai công cụ ở hai đầu màn): giữ riêng công cụ vừa thao tác, rồi công cụ khác.
-    const nhom = [hoatDong, ...[...hoatDong].sort((p, q) => Number(q === ganNhat) - Number(p === ganNhat)).map((d) => [d])];
-    let dsGiu = hoatDong;
-    const timTrong = (ds: DoiTuongGiu[], daDich = { x: 0, y: 0 }): KetQuaGiu | null => {
-      const fMin = Math.min(1, ...ds.map((d) => d.coToiThieu?.() ?? 1));
-      const soMuc = Math.max(...ds.map((d) => d.hinh(1)?.length ?? 0));
-      for (let muc = 0; muc < soMuc; muc++)
+    const nhatKy = (globalThis as { __nhatKyVungTrong?: unknown[] }).__nhatKyVungTrong;
+
+    /** Lời giải cho một nhóm công cụ, từ mức `mucTu` trở xuống: giữ mức cao nhất có thể; trong một mức, giữ cỡ lớn nhất có thể. */
+    const timTrong = (nhomDt: DoiTuongGiu[], mucTu = 0, daDich = { x: 0, y: 0 }): KetQuaGiu | null => {
+      const fMin = Math.min(1, ...nhomDt.map((d) => d.coToiThieu?.() ?? 1));
+      const soMuc = Math.max(...nhomDt.map((d) => d.hinh(1)?.length ?? 0));
+      for (let muc = mucTu; muc < soMuc; muc++)
         for (let f = 1; f >= fMin - 1e-9; f -= BUOC_CO) {
-          const hinh = ds.flatMap((d) => {
+          const hinh = nhomDt.flatMap((d) => {
             const m = d.hinh(d.datCo ? Math.max(f, d.coToiThieu?.() ?? 1) : 1) ?? [[]];
             return m[Math.min(muc, m.length - 1)];
           });
@@ -216,70 +225,81 @@ export function layBoGiu(map: BanDo): BoGiu {
         }
       return null;
     };
-    const tim = (daDich?: { x: number; y: number }) => timTrong(dsGiu, daDich);
-    const datCo = (k: KetQuaGiu) => {
-      for (const d of dsGiu) d.datCo?.(Math.max(k.heSo, d.coToiThieu?.() ?? 1));
+    const datCo = (nhomDt: DoiTuongGiu[], k: KetQuaGiu) => {
+      for (const d of nhomDt) d.datCo?.(Math.max(k.heSo, d.coToiThieu?.() ?? 1));
     };
-    let kq: KetQuaGiu | null = null;
-    for (const ds of nhom) {
-      kq = timTrong(ds);
-      if (kq) {
-        dsGiu = ds;
-        break;
+
+    /**
+     * Giải bằng PHẢN HỒI (dịch theo điểm ảnh chỉ đúng ở 2D; nghiêng 3D thì phối cảnh làm điểm xa tâm đi lệch): nhảy thử tức thì,
+     * đo lại THẬT, giải lại – luôn chọn lời giải có TỔNG quãng dịch (từ vị trí ban đầu) ngắn nhất, nên không nhảy qua lại giữa hai
+     * vùng trống; vọt lố thì giảm nửa bước, đúng chiều thì tăng lại. Giữ trạng thái TỐT NHẤT đã gặp (điểm vượt đường chân trời làm
+     * phép chiếu vô nghĩa, bộ giải có thể đi xa) – xong mà chưa hết che thì quay về trạng thái đó. Các bước chạy liền trong một
+     * khung hình nên chỉ thấy một lần dịch. (3D có địa hình: MapLibre tự tính lại zoom để giữ độ cao camera như khi người dùng tự
+     * kéo; bộ điều phối không bao giờ tự gọi thu nhỏ.)
+     */
+    const giai = (nhomDt: DoiTuongGiu[], kq0: KetQuaGiu): KetQuaGiu => {
+      const tamDau = map.getCenter();
+      const diem = (k: KetQuaGiu) => k.muc * 1e6 + Math.hypot(k.dx, k.dy);
+      let kq: KetQuaGiu | null = kq0;
+      let tot = { diem: diem(kq0), tam: tamDau, kq: kq0 };
+      const daDich = { x: 0, y: 0 };
+      let buoc = 1, truoc = { dx: 0, dy: 0 };
+      for (let i = 0; i < SO_BUOC_GIAI && kq && (kq.dx || kq.dy); i++) {
+        buoc = kq.dx * truoc.dx + kq.dy * truoc.dy < 0 ? buoc / 2 : Math.min(1, buoc * 1.5);
+        const d = { dx: kq.dx * buoc, dy: kq.dy * buoc };
+        map.panBy([-d.dx, -d.dy], { animate: false });
+        daDich.x += d.dx;
+        daDich.y += d.dy;
+        truoc = kq;
+        kq = timTrong(nhomDt, kq0.muc, daDich);
+        nhatKy?.push({ buoc: i, kq });
+        if (!kq) break;
+        datCo(nhomDt, kq);
+        if (diem(kq) < tot.diem) tot = { diem: diem(kq), tam: map.getCenter(), kq };
       }
-      if (hoatDong.length === 1) break;
+      if (!kq || diem(kq) > tot.diem) {
+        map.jumpTo({ center: tot.tam });
+        kq = tot.kq;
+        datCo(nhomDt, kq);
+      }
+      return kq;
+    };
+
+    // Thứ tự nhóm: tất cả công cụ cùng lúc → (không được) riêng công cụ vừa thao tác → công cụ khác.
+    const nhom = hoatDong.length > 1
+      ? [hoatDong, ...[...hoatDong].sort((p, q) => Number(q === ganNhat) - Number(p === ganNhat)).map((d) => [d])]
+      : [hoatDong];
+    let ketQua: KetQuaGiu | null = null;
+    let coLoiGiai = false;
+    tim: for (const nhomDt of nhom) {
+      const soMuc = Math.max(...nhomDt.map((d) => d.hinh(1)?.length ?? 0));
+      for (let mucTu = 0; mucTu < soMuc; mucTu++) {
+        const kq0 = timTrong(nhomDt, mucTu);
+        if (!kq0) break;
+        coLoiGiai = true;
+        datCo(nhomDt, kq0);
+        nhatKy?.push({ lanThu, batBuoc, kq: kq0 });
+        const kq = kq0.dx || kq0.dy ? giai(nhomDt, kq0) : kq0;
+        ketQua = kq;
+        if (!kq.dx && !kq.dy) break tim; // giải xong (hết che)
+        mucTu = kq.muc; // mức này không giải được dưới phối cảnh: hạ mức (bỏ bớt điểm) rồi thử lại
+      }
     }
-    if (!kq) {
+    if (!coLoiGiai) {
       // Hết cách với cỡ và mức: thu gọn lớp phủ của chính các công cụ (theo thứ tự đăng ký), rồi đo lại.
       const daThu = hoatDong.some((d) => d.thuGon?.());
       if (daThu && lanThu < SO_LAN_THU) requestAnimationFrame(() => giu(batBuoc, lanThu + 1, theNay));
       lanCuoi = null;
       return;
     }
-    datCo(kq);
-    const nhatKy = (globalThis as { __nhatKyVungTrong?: unknown[] }).__nhatKyVungTrong;
-    nhatKy?.push({ lanThu, batBuoc, kq });
-    if (kq.dx || kq.dy) {
-      // Dịch theo điểm ảnh chỉ đúng ở 2D; nghiêng 3D thì phối cảnh làm điểm xa tâm đi lệch (có khi càng dịch càng xa). Nên GIẢI
-      // BẰNG PHẢN HỒI trong cùng một khung hình: nhảy thử tức thì, đo lại THẬT (vị trí dấu trên màn), lặp tới khi hết che; rồi
-      // trả bản đồ về chỗ cũ và chạy MỘT hoạt ảnh tới vị trí đã giải. Chỉ có khung hình cuối được vẽ nên không thấy nhảy.
-      // Giải bằng PHẢN HỒI: nhảy thử tức thì, đo lại thật, giải lại – nhưng luôn chọn lời giải có TỔNG quãng dịch (tính từ vị trí
-      // ban đầu) ngắn nhất, nên các bước không nhảy qua lại giữa hai vùng trống hai bên một thẻ. Vọt lố (bước sau đổi chiều) thì giảm
-      // nửa bước. Giữ nguyên trạng thái đã giải (ở 3D có địa hình, chạy hoạt ảnh tới "cùng tâm" không cho lại đúng hình trên màn);
-      // các bước chạy liền trong một khung hình nên chỉ thấy một lần dịch.
-      const daDich = { x: 0, y: 0 };
-      const zoomGoc = map.getZoom();
-      let buoc = 1, truoc = { dx: 0, dy: 0 };
-      // Giữ trạng thái TỐT NHẤT đã gặp (mức ưu tiên cao hơn, rồi quãng còn phải dịch ngắn hơn): điểm vượt qua đường chân trời ở 3D
-      // làm phép chiếu trả số vô nghĩa và bộ giải có thể đi xa dần – khi đó quay về trạng thái tốt nhất thay vì dừng ở chỗ tệ.
-      const diem = (k: KetQuaGiu) => k.muc * 1e6 + Math.hypot(k.dx, k.dy);
-      let tot = { diem: diem(kq), tam: map.getCenter(), kq };
-      for (let i = 0; i < SO_BUOC_GIAI && kq && (kq.dx || kq.dy); i++) {
-        // Vọt lố (đổi chiều) → giảm nửa bước; đi đúng chiều → tăng dần lại (tới cả bước).
-        buoc = kq.dx * truoc.dx + kq.dy * truoc.dy < 0 ? buoc / 2 : Math.min(1, buoc * 1.5);
-        const d = { dx: kq.dx * buoc, dy: kq.dy * buoc };
-        map.panBy([-d.dx, -d.dy], { animate: false });
-        // 3D có địa hình: MapLibre giữ độ cao camera nên dời tâm qua chỗ cao/thấp làm zoom tự đổi → trả đúng zoom cũ (không tự thu nhỏ).
-        if (map.getZoom() !== zoomGoc) map.jumpTo({ zoom: zoomGoc });
-        daDich.x += d.dx;
-        daDich.y += d.dy;
-        truoc = kq;
-        const moi = tim(daDich);
-        nhatKy?.push({ buoc: i, moi });
-        if (!moi) break;
-        kq = moi;
-        datCo(kq);
-        if (diem(kq) < tot.diem) tot = { diem: diem(kq), tam: map.getCenter(), kq };
-      }
-      if (!kq || diem(kq) > tot.diem) {
-        map.jumpTo({ center: tot.tam, zoom: zoomGoc });
-        kq = tot.kq;
-        datCo(kq);
-      }
-      // Đo lại sau một khung hình (địa hình 3D vừa nạp có thể làm dấu nhích đi).
-      if (lanThu < SO_LAN_THU) requestAnimationFrame(() => giu(true, lanThu + 1, theNay));
+    lanCuoi = ketQua;
+    if (ketQua && (ketQua.dx || ketQua.dy)) {
+      vanTayHong = vanTay(); // không giải hết được: nhớ trạng thái để lần idle sau không giải lại y hệt
+      return;
     }
-    lanCuoi = kq;
+    vanTayHong = '';
+    // Đã dịch: đo lại sau một khung hình (địa hình 3D vừa nạp có thể làm dấu nhích đi).
+    if (lanThu < SO_LAN_THU) requestAnimationFrame(() => giu(true, lanThu + 1, theNay));
   }
 
   const ro = new ResizeObserver(() => yeuCau());

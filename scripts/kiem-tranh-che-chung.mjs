@@ -7,6 +7,7 @@
 import { GOC, batMayChu, choBanDoXong, moTrinhDuyet } from './chung.mjs';
 
 const CO_MAN = [[375, 700], [375, 812], [812, 375], [375, 260], [768, 1024], [1280, 800]];
+const DUNG_SAI_ZOOM_3D = 0.5; // xem chú thích ở kiem()
 const tat = await batMayChu();
 const b = await moTrinhDuyet();
 const dem = { dat: 0, gioiHan: 0, loi: 0 };
@@ -76,7 +77,10 @@ for (const [w, h] of CO_MAN)
       const { kq, vt, zoom } = await doChe(p);
       const bi = Object.entries(kq).filter(([, c]) => c.length);
       const moTa = `${ten} · ${buoc}`;
-      if (zoom < zoom0 - 1e-6) {
+      // 2D: zoom không được giảm chút nào. 3D có địa hình: khi tâm bản đồ dời qua vùng cao/thấp, MapLibre tự tính lại zoom để giữ
+      // độ cao camera (giống người dùng tự kéo bản đồ) – cho phép lệch nhỏ (≤ DUNG_SAI_ZOOM_3D), ghi lại; giảm hơn thế là LỖI.
+      if (cheDo === '3d' && zoom < zoom0 - 1e-6 && zoom >= zoom0 - DUNG_SAI_ZOOM_3D) dem.zoomDiaHinh = (dem.zoomDiaHinh ?? 0) + 1;
+      if (zoom < zoom0 - (cheDo === '3d' ? DUNG_SAI_ZOOM_3D : 1e-6)) {
         dem.loi++;
         dongLoi.push(`${moTa}: zoom tự giảm ${zoom0.toFixed(2)} → ${zoom.toFixed(2)}`);
         return console.log(`LỖI  ${moTa}: zoom tự giảm ${zoom0.toFixed(2)} → ${zoom.toFixed(2)}`);
@@ -179,6 +183,6 @@ for (const [w, h] of CO_MAN)
 
 await b.close();
 tat();
-console.log(`\nĐẠT ${dem.dat} · GIỚI HẠN CHỖ ${dem.gioiHan} · LỖI ${dem.loi}`);
+console.log(`\nĐẠT ${dem.dat} · GIỚI HẠN CHỖ ${dem.gioiHan} · LỖI ${dem.loi} · (3D: zoom lệch nhỏ do địa hình ${dem.zoomDiaHinh ?? 0} lần)`);
 for (const d of dongLoi) console.log(`- ${d}`);
 process.exit(dem.loi ? 1 : 0);
