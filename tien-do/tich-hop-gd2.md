@@ -32,7 +32,7 @@
 Cập nhật sổ này thường xuyên, commit + push nhánh `claude/tich-hop-gd2`. Xong ghi "ĐÃ XONG – chờ GM chấm" ở mục Trạng thái và nhắn GM.
 
 ## Trạng thái
-**Vòng 3/3 (cuối) – đang sửa** (03/12/2026, phiên Q1). Vòng 2: 206/213 bước đạt (fresher I đo độc lập); GM chấp nhận bỏ lostpointercapture,
+**ĐÃ XONG vòng 3/3 – chờ GM nghiệm thu; còn 2 bước chưa đạt (xem cuối mục Vòng 3)** (03/12/2026, phiên Q1). Vòng 2: 206/213 bước đạt (fresher I đo độc lập); GM chấp nhận bỏ lostpointercapture,
 không vẽ A–B trên đĩa, chạm giữ 2,5 s dời la bàn.
 
 ### Lỗi vòng 2 (phải sửa)
@@ -44,6 +44,41 @@ không vẽ A–B trên đĩa, chạm giữ 2,5 s dời la bàn.
 5. (Medium) Worker độ dốc: thêm onerror/messageerror nhả chỗ hàng đợi + tạo lại worker.
 Tồn đọng (không bắt buộc): kết quả tìm kiếm dài đẩy thanh công cụ; pointercancel ngoài canvas kẹt "đang nhấn"; 1280 nghiêng dòng cuối thẻ mặt cắt + chú giải khuất; hop-dong 441–443 thứ tự cũ.
 Đạt lại: script chung (thêm bước xoay/đổi cỡ) 7 cỡ × 2D/3D mọi bước ≥ 1 công cụ trọn; vòng vẽ rảnh = 0; build, test, Q1/Q2, GĐ1 sạch.
+
+### Vòng 3 – đã sửa
+1. **Xoay/đổi cỡ:** thứ tự mới – công cụ vừa thao tác TRỌN (cùng/riêng) trước công cụ kia trọn; 3D: phương án không vừa hoặc giải dở thì đặt tâm vào
+   chính công cụ đó rồi thử lại; bước dịch vọt vào chỗ "không vừa" thì lùi lại, nửa bước; vẫn không có công cụ nào trọn → ép thu gọn thẻ công cụ kia,
+   rồi (chỉ sau sự kiện xoay/nghiêng/đổi cỡ, không ngay sau khi người dùng bấm Mở) thẻ công cụ đang dùng. Script thêm bước xoay −100° có hoạt ảnh.
+2. **Vòng vẽ khi rảnh – xác nhận rồi sửa:** trước sửa 375×812 2D rảnh 10 s vẽ 252 lần (~25/s). Nguyên nhân: jumpTo tới chính tâm cũ vẫn phát move/vẽ/idle;
+   lượt idle thử lại các phương án (dịch nháp). Sửa: `datTam` chỉ jumpTo khi tâm đổi; lượt idle giữ nguyên phương án đang vừa; idle thất bại không thử
+   lại tới khi có sự kiện thật. Script mới `scripts/kiem-ve-ranh.mjs`: 4 cấu hình đều **0 lần vẽ**.
+3. Bắt con trỏ nhấn ở pha capture (tay nắm la bàn chặn lan truyền); mất focus cửa sổ = nhả (tồn đọng "kẹt đang nhấn").
+4. Màn thấp: một thẻ mở một lúc (thao tác công cụ này → thẻ công cụ kia thu gọn); thẻ la bàn gọn chỉ còn 1 dòng.
+5. Worker độ dốc: onerror/onmessageerror → báo lỗi các ô đang chờ, nhả hàng đợi, bỏ worker (lần sau tạo mới).
+- Tồn đọng tài liệu: hợp đồng mục 13 viết lại theo thứ tự mới. Chưa làm: kết quả tìm kiếm dài đẩy thanh công cụ; 1280 nghiêng dòng cuối thẻ khuất.
+- `kiem-bo-cuc.mjs`: chờ có kết quả rồi bấm "Mở" nếu bảng tự thu gọn (như kiem-mat-cat) – bước (b) tự thu gọn khi A–B không vừa là hành vi đã duyệt.
+
+### Vòng 3 – kết quả kiểm (bản cuối)
+| Kiểm | Kết quả |
+|---|---|
+| build, `npm test` | sạch · 153/153 |
+| `kiem-tranh-che-chung.mjs` (7 cỡ × 2D/3D, có xoay −100°) | ĐẠT 129 · GIỚI HẠN CHỖ 65 · **LỖI 2** |
+| `kiem-ve-ranh.mjs` | 4/4 cấu hình: 0 lần vẽ khi rảnh |
+| kiem-la-ban, kiem-la-ban-tranh-che, kiem-mat-cat | đạt hết |
+| kiem-bo-cuc × 2 | 0 lỗi (cả hai lần) |
+| tim-kiem, pwa, cham-3d, ban-phim-ghi-nguon, nho-trang-thai | đạt hết |
+
+**Còn 2 bước chưa đạt** (cùng một tình huống): 375×700 3D nghiêng 60°, hướng −100° (sau "xoay hoạt ảnh −100°" và "nghiêng 60° tức thì") – la bàn văng
+ngoài màn, mặt cắt chỉ giữ được A. Đo thăm dò: sau khi tự thu gọn hai thẻ, chỗ trống chỉ còn dải đáy màn (~y 500–640); ở đó phối cảnh 3D phóng to la bàn
+và tâm–tay nắm cách nhau ~165 px theo chiều ngang. Bộ giải phản hồi theo điểm ảnh (kể cả đặt tâm vào công cụ, lùi nửa bước) không đưa được la bàn
+xuống dải này. Hướng sửa (chưa làm): đặt la bàn bằng toạ độ địa lý – tìm vùng trống lớn nhất trên màn rồi `easeTo({center, offset})` đưa tâm la bàn
+tới đúng giữa vùng đó, thay vì dịch dần theo điểm ảnh. Cần GM quyết: nhận như giới hạn hay giao thêm.
+
+### Bài học vòng 3 (cho lessons.md)
+- Mọi lệnh camera phải có điều kiện "có thay đổi thật": jumpTo tới chỗ cũ vẫn phát move → vẽ → idle; với bộ nghe idle là vòng lặp vô hạn. Có script đo
+  "rảnh 10 s = 0 lần vẽ" trong bộ kiểm.
+- Thay thế tự động bằng regex: kiểm chính hàm vừa tạo (đã suýt biến jumpTo trong datTam thành gọi đệ quy).
+- Quy tắc "ép thu gọn" phải phân biệt nguồn: sau thao tác của người dùng trên chính thẻ đó thì không bao giờ thu lại.
 
 ### Vòng 2 – đã nộp Vòng 1: GM duyệt 3 điểm (dung sai zoom 3D ≤ 0,5; giữ trọn ≥ 1 công cụ; nút Giao diện chỉ biểu tượng 640–1023 px).
 

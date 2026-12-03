@@ -504,6 +504,7 @@ export function layBoGiu(map: BanDo): BoGiu {
     let kq = thu(xep.truocThuGon);
     if (!kq.xong && lanThu < SO_LAN_THU && hoatDong.some((d) => d.thuGon?.())) {
       // (b) tự thu gọn thẻ của công cụ (trừ thẻ người dùng đã tự mở) rồi đo lại ở khung hình sau.
+      nhatKy?.push({ thuGon: 'b', kq: kq.kq });
       henLai(batBuoc, lanThu + 1, theNay);
       return;
     }
@@ -524,6 +525,7 @@ export function layBoGiu(map: BanDo): BoGiu {
       const daThu = hoatDong.filter((d) => d !== dangDung).some((d) => d.thuGon?.(true)) ||
         !!dangDung.thuGon?.(luotSuKien);
       if (daThu) {
+        nhatKy?.push({ thuGon: 'ep', suKien: luotSuKien, kq: kq.kq, xong: kq.xong });
         suKienCho ||= luotSuKien; // thẻ đổi cỡ → ResizeObserver mở lượt mới: lượt đó vẫn thuộc sự kiện camera/khung này
         henLai(batBuoc, lanThu + 1, theNay);
         return;

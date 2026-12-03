@@ -8,22 +8,24 @@ GIỚI HẠN  375×700 2D · đổi chi tiết thẻ la bàn: bị che A: khe-ma
 GIỚI HẠN  375×700 2D · bật độ dốc: bị che A: khe-mat-cat; B: khe-mat-cat · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
 GIỚI HẠN  375×700 2D · xoay tức thì 75°: bị che A: ngoài màn; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
 GIỚI HẠN  375×700 2D · xoay hoạt ảnh −40°: bị che A: khe-mat-cat/-ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 3, cỡ ×1
+GIỚI HẠN  375×700 2D · xoay hoạt ảnh −100°: bị che A: khe-mat-cat; B: khe-mat-cat · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
 ĐẠT  375×700 2D · xoay máy → 700×375 (tâm la bàn, tay nắm, A, B)
-GIỚI HẠN  375×700 2D · trả về 375×700: bị che A: khe-mat-cat/-ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 3, cỡ ×1
+GIỚI HẠN  375×700 2D · trả về 375×700: bị che A: khe-mat-cat; B: khe-mat-cat · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
 ĐẠT  375×700 3D · đặt la bàn (tâm la bàn, tay nắm)
 GIỚI HẠN  375×700 3D · chọn A: bị che tay nắm: -ctrl ghi-chu-du-lieu · trọn: mặt cắt · bộ điều phối mức 2, cỡ ×1
-GIỚI HẠN  375×700 3D · chọn B (có kết quả): bị che tay nắm: -ctrl ghi-chu-du-lieu · trọn: mặt cắt · bộ điều phối mức 2, cỡ ×1
-GIỚI HẠN  375×700 3D · rê con trỏ: bị che A: khe-mat-cat; B: khe-mat-cat; con trỏ: khe-mat-cat · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+ĐẠT  375×700 3D · chọn B (có kết quả) (tâm la bàn, tay nắm, A, B)
+GIỚI HẠN  375×700 3D · rê con trỏ: bị che A: khe-mat-cat; B: ngoài màn; con trỏ: khe-mat-cat · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
 ĐẠT  375×700 3D · thu gọn bảng mặt cắt (tâm la bàn, tay nắm, A, B)
-GIỚI HẠN  375×700 3D · mở lại bảng mặt cắt: bị che A: khe-mat-cat; B: khe-la-ban · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×700 3D · đổi chi tiết thẻ la bàn: bị che A: khe-la-ban; B: khe-la-ban · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×700 3D · bật độ dốc: bị che A: khe-la-ban; B: khe-la-ban · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×700 3D · mở lại bảng mặt cắt: bị che A: khe-mat-cat; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×700 3D · đổi chi tiết thẻ la bàn: bị che A: khe-la-ban; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×700 3D · bật độ dốc: bị che A: khe-la-ban; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
 GIỚI HẠN  375×700 3D · xoay tức thì 75°: bị che A: ngoài màn; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
 GIỚI HẠN  375×700 3D · xoay hoạt ảnh −40°: bị che A: ngoài màn; B: khe-la-ban/khe-mat-cat · trọn: la bàn · bộ điều phối mức 1, cỡ ×0.75, chỉ giữ một công cụ
-GIỚI HẠN  375×700 3D · nghiêng 40° (hoạt ảnh): bị che A: ngoài màn; B: khe-mat-cat · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×700 3D · nghiêng 60° (tức thì): bị che A: ngoài màn; B: khe-la-ban/khe-mat-cat · trọn: la bàn · bộ điều phối mức 1, cỡ ×0.75, chỉ giữ một công cụ
-ĐẠT  375×700 3D · xoay máy → 700×375 (tâm la bàn, tay nắm, A, B)
-GIỚI HẠN  375×700 3D · trả về 375×700: bị che A: ngoài màn; B: khe-la-ban/khe-mat-cat · trọn: la bàn · bộ điều phối mức 1, cỡ ×0.75, chỉ giữ một công cụ
+LỖI  375×700 3D · xoay hoạt ảnh −100°: bị che tâm la bàn: ngoài màn; tay nắm: ngoài màn; B: ngoài màn · bộ điều phối {"dx":0,"dy":0,"muc":1,"heSo":0.75,"chiSo":7,"rieng":true}
+GIỚI HẠN  375×700 3D · nghiêng 40° (hoạt ảnh): bị che A: ngoài màn; B: -ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+LỖI  375×700 3D · nghiêng 60° (tức thì): bị che tâm la bàn: ngoài màn; tay nắm: ngoài màn; B: ngoài màn · bộ điều phối {"dx":0,"dy":0,"muc":1,"heSo":1,"chiSo":7,"rieng":true}
+GIỚI HẠN  375×700 3D · xoay máy → 700×375: bị che A: ngoài màn · trọn: la bàn · bộ điều phối mức 2, cỡ ×1
+GIỚI HẠN  375×700 3D · trả về 375×700: bị che A: ngoài màn · trọn: la bàn · bộ điều phối mức 3, cỡ ×1
 ĐẠT  375×812 2D · đặt la bàn (tâm la bàn, tay nắm)
 ĐẠT  375×812 2D · chọn A (tâm la bàn, tay nắm, A)
 ĐẠT  375×812 2D · chọn B (có kết quả) (tâm la bàn, tay nắm, A, B)
@@ -34,22 +36,24 @@ GIỚI HẠN  375×812 2D · đổi chi tiết thẻ la bàn: bị che A: khe-la
 GIỚI HẠN  375×812 2D · bật độ dốc: bị che A: khe-la-ban; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
 GIỚI HẠN  375×812 2D · xoay tức thì 75°: bị che B: khe-mat-cat · trọn: la bàn · bộ điều phối mức 2, cỡ ×1
 GIỚI HẠN  375×812 2D · xoay hoạt ảnh −40°: bị che A: khe-mat-cat; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×812 2D · xoay hoạt ảnh −100°: bị che tâm la bàn: khe-mat-cat/-ctrl ghi-chu-du-lieu; tay nắm: ngoài màn · trọn: mặt cắt · bộ điều phối mức 0, cỡ ×1, chỉ giữ một công cụ
 ĐẠT  375×812 2D · xoay máy → 812×375 (tâm la bàn, tay nắm, A, B)
-GIỚI HẠN  375×812 2D · trả về 375×812: bị che A: khe-mat-cat; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×812 2D · trả về 375×812: bị che tâm la bàn: khe-mat-cat/-ctrl ghi-chu-du-lieu; tay nắm: ngoài màn · trọn: mặt cắt · bộ điều phối mức 0, cỡ ×1, chỉ giữ một công cụ
 ĐẠT  375×812 3D · đặt la bàn (tâm la bàn, tay nắm)
 ĐẠT  375×812 3D · chọn A (tâm la bàn, tay nắm, A)
 ĐẠT  375×812 3D · chọn B (có kết quả) (tâm la bàn, tay nắm, A, B)
 GIỚI HẠN  375×812 3D · rê con trỏ: bị che B: khe-la-ban/-ctrl maplibregl-ctrl-group · trọn: la bàn · bộ điều phối mức 4, cỡ ×0.95
 ĐẠT  375×812 3D · thu gọn bảng mặt cắt (tâm la bàn, tay nắm, A, B)
-GIỚI HẠN  375×812 3D · mở lại bảng mặt cắt: bị che A: khe-la-ban; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×812 3D · đổi chi tiết thẻ la bàn: bị che A: khe-la-ban; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×812 3D · bật độ dốc: bị che A: khe-la-ban; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×812 3D · mở lại bảng mặt cắt: bị che A: khe-mat-cat; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×812 3D · đổi chi tiết thẻ la bàn: bị che A: khe-mat-cat; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×812 3D · bật độ dốc: bị che A: khe-mat-cat; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
 GIỚI HẠN  375×812 3D · xoay tức thì 75°: bị che A: ngoài màn · trọn: la bàn · bộ điều phối mức 3, cỡ ×0.6
 GIỚI HẠN  375×812 3D · xoay hoạt ảnh −40°: bị che A: khe-mat-cat; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×0.75, chỉ giữ một công cụ
-GIỚI HẠN  375×812 3D · nghiêng 40° (hoạt ảnh): bị che tay nắm: ngoài màn · trọn: mặt cắt · bộ điều phối mức 2, cỡ ×1
-GIỚI HẠN  375×812 3D · nghiêng 60° (tức thì): bị che tay nắm: ngoài màn · trọn: mặt cắt · bộ điều phối mức 2, cỡ ×1
+GIỚI HẠN  375×812 3D · xoay hoạt ảnh −100°: bị che A: ngoài màn; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×812 3D · nghiêng 40° (hoạt ảnh): bị che A: -ctrl ghi-chu-du-lieu; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×812 3D · nghiêng 60° (tức thì): bị che A: ngoài màn · trọn: la bàn · bộ điều phối mức 2, cỡ ×0.95
 ĐẠT  375×812 3D · xoay máy → 812×375 (tâm la bàn, tay nắm, A, B)
-GIỚI HẠN  375×812 3D · trả về 375×812: bị che tay nắm: ngoài màn · trọn: mặt cắt · bộ điều phối mức 2, cỡ ×1
+GIỚI HẠN  375×812 3D · trả về 375×812: bị che A: ngoài màn · trọn: la bàn · bộ điều phối mức 2, cỡ ×0.95
 ĐẠT  812×375 2D · đặt la bàn (tâm la bàn, tay nắm)
 ĐẠT  812×375 2D · chọn A (tâm la bàn, tay nắm, A)
 ĐẠT  812×375 2D · chọn B (có kết quả) (tâm la bàn, tay nắm, A, B)
@@ -60,48 +64,52 @@ GIỚI HẠN  375×812 3D · trả về 375×812: bị che tay nắm: ngoài mà
 ĐẠT  812×375 2D · bật độ dốc (tâm la bàn, tay nắm, A, B)
 ĐẠT  812×375 2D · xoay tức thì 75° (tâm la bàn, tay nắm, A, B)
 ĐẠT  812×375 2D · xoay hoạt ảnh −40° (tâm la bàn, tay nắm, A, B)
-GIỚI HẠN  812×375 2D · xoay máy → 375×812: bị che A: ngoài màn; B: phien-ban · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+ĐẠT  812×375 2D · xoay hoạt ảnh −100° (tâm la bàn, tay nắm, A, B)
+GIỚI HẠN  812×375 2D · xoay máy → 375×812: bị che B: ngoài màn · trọn: la bàn · bộ điều phối mức 2, cỡ ×0.65
 ĐẠT  812×375 2D · trả về 812×375 (tâm la bàn, tay nắm, A, B)
 ĐẠT  812×375 3D · đặt la bàn (tâm la bàn, tay nắm)
 ĐẠT  812×375 3D · chọn A (tâm la bàn, tay nắm, A)
 ĐẠT  812×375 3D · chọn B (có kết quả) (tâm la bàn, tay nắm, A, B)
-ĐẠT  812×375 3D · rê con trỏ (tâm la bàn, tay nắm, A, B, con trỏ)
+ĐẠT  812×375 3D · rê con trỏ (tâm la bàn, tay nắm, A, B)
 ĐẠT  812×375 3D · thu gọn bảng mặt cắt (tâm la bàn, tay nắm, A, B)
 ĐẠT  812×375 3D · mở lại bảng mặt cắt (tâm la bàn, tay nắm, A, B)
 ĐẠT  812×375 3D · đổi chi tiết thẻ la bàn (tâm la bàn, tay nắm, A, B)
 ĐẠT  812×375 3D · bật độ dốc (tâm la bàn, tay nắm, A, B)
 ĐẠT  812×375 3D · xoay tức thì 75° (tâm la bàn, tay nắm, A, B)
 ĐẠT  812×375 3D · xoay hoạt ảnh −40° (tâm la bàn, tay nắm, A, B)
+ĐẠT  812×375 3D · xoay hoạt ảnh −100° (tâm la bàn, tay nắm, A, B)
 ĐẠT  812×375 3D · nghiêng 40° (hoạt ảnh) (tâm la bàn, tay nắm, A, B)
 ĐẠT  812×375 3D · nghiêng 60° (tức thì) (tâm la bàn, tay nắm, A, B)
-GIỚI HẠN  812×375 3D · xoay máy → 375×812: bị che A: ngoài màn; B: khe-mat-cat · trọn: la bàn · bộ điều phối mức 1, cỡ ×0.75, chỉ giữ một công cụ
+GIỚI HẠN  812×375 3D · xoay máy → 375×812: bị che A: ngoài màn; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
 ĐẠT  812×375 3D · trả về 812×375 (tâm la bàn, tay nắm, A, B)
 ĐẠT  375×260 2D · đặt la bàn (tâm la bàn, tay nắm)
 GIỚI HẠN  375×260 2D · chọn A: bị che tâm la bàn: ngoài màn · trọn: mặt cắt · bộ điều phối mức 0, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×260 2D · chọn B (có kết quả): bị che A: ngoài màn · trọn: la bàn · bộ điều phối mức 3, cỡ ×0.9
+GIỚI HẠN  375×260 2D · chọn B (có kết quả): bị che tâm la bàn: ngoài màn; tay nắm: phien-ban · trọn: mặt cắt · bộ điều phối mức 0, cỡ ×1, chỉ giữ một công cụ
 GIỚI HẠN  375×260 2D · rê con trỏ: bị che tâm la bàn: ngoài màn; tay nắm: phien-ban · trọn: mặt cắt · bộ điều phối mức 0, cỡ ×1, chỉ giữ một công cụ
 GIỚI HẠN  375×260 2D · thu gọn bảng mặt cắt: bị che tâm la bàn: ngoài màn; tay nắm: phien-ban · trọn: mặt cắt · bộ điều phối mức 0, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×260 2D · mở lại bảng mặt cắt: bị che A: ngoài màn · trọn: la bàn · bộ điều phối mức 3, cỡ ×1
-GIỚI HẠN  375×260 2D · đổi chi tiết thẻ la bàn: bị che tâm la bàn: ngoài màn · trọn: mặt cắt · bộ điều phối mức 0, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×260 2D · bật độ dốc: bị che tâm la bàn: ngoài màn · trọn: mặt cắt · bộ điều phối mức 0, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×260 2D · xoay tức thì 75°: bị che A: khe-la-ban; B: -ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×260 2D · mở lại bảng mặt cắt: bị che tâm la bàn: ngoài màn; tay nắm: phien-ban · trọn: mặt cắt · bộ điều phối mức 0, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×260 2D · đổi chi tiết thẻ la bàn: bị che tâm la bàn: ngoài màn; tay nắm: phien-ban · trọn: mặt cắt · bộ điều phối mức 0, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×260 2D · bật độ dốc: bị che tâm la bàn: ngoài màn; tay nắm: phien-ban · trọn: mặt cắt · bộ điều phối mức 0, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×260 2D · xoay tức thì 75°: bị che A: khe-la-ban · trọn: la bàn · bộ điều phối mức 3, cỡ ×1
 GIỚI HẠN  375×260 2D · xoay hoạt ảnh −40°: bị che A: ngoài màn; B: -ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 1, cỡ ×0.55, chỉ giữ một công cụ
-GIỚI HẠN  375×260 2D · xoay máy → 260×375: bị che A: ngoài màn · trọn: la bàn · bộ điều phối mức 3, cỡ ×0.5
-GIỚI HẠN  375×260 2D · trả về 375×260: bị che A: ngoài màn; B: -ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 1, cỡ ×0.55, chỉ giữ một công cụ
+GIỚI HẠN  375×260 2D · xoay hoạt ảnh −100°: bị che A: ngoài màn · trọn: la bàn · bộ điều phối mức 3, cỡ ×1
+ĐẠT  375×260 2D · xoay máy → 260×375 (tâm la bàn, tay nắm, A, B)
+GIỚI HẠN  375×260 2D · trả về 375×260: bị che A: ngoài màn · trọn: la bàn · bộ điều phối mức 3, cỡ ×1
 ĐẠT  375×260 3D · đặt la bàn (tâm la bàn, tay nắm)
-GIỚI HẠN  375×260 3D · chọn A: bị che tâm la bàn: ngoài màn; tay nắm: ngoài màn · trọn: mặt cắt · bộ điều phối mức 0, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×260 3D · chọn B (có kết quả): bị che A: -ctrl ghi-chu-du-lieu; B: khe-cao-do/-ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×260 3D · rê con trỏ: bị che A: -ctrl ghi-chu-du-lieu; B: khe-mat-cat/-ctrl ghi-chu-du-lieu; con trỏ: khe-mat-cat/-ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×260 3D · chọn A: bị che A: -ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×260 3D · chọn B (có kết quả): bị che tay nắm: thanh-cong-cu · trọn: mặt cắt · bộ điều phối mức 2, cỡ ×1
+GIỚI HẠN  375×260 3D · rê con trỏ: bị che A: -ctrl ghi-chu-du-lieu; B: khe-mat-cat/-ctrl ghi-chu-du-lieu; con trỏ: -ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
 GIỚI HẠN  375×260 3D · thu gọn bảng mặt cắt: bị che A: -ctrl ghi-chu-du-lieu; B: khe-mat-cat/-ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×260 3D · mở lại bảng mặt cắt: bị che A: -ctrl ghi-chu-du-lieu; B: khe-cao-do/-ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×260 3D · mở lại bảng mặt cắt: bị che tay nắm: thanh-cong-cu · trọn: mặt cắt · bộ điều phối mức 2, cỡ ×1
 GIỚI HẠN  375×260 3D · đổi chi tiết thẻ la bàn: bị che A: -ctrl ghi-chu-du-lieu; B: khe-la-ban/-ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
 GIỚI HẠN  375×260 3D · bật độ dốc: bị che A: -ctrl ghi-chu-du-lieu; B: khe-la-ban/-ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×260 3D · xoay tức thì 75°: bị che A: phien-ban; B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×260 3D · xoay hoạt ảnh −40°: bị che A: ngoài màn; B: -ctrl maplibregl-ctrl-group/-ctrl maplibregl-ctrl-attrib m · trọn: la bàn · bộ điều phối mức 1, cỡ ×0.9, chỉ giữ một công cụ
-GIỚI HẠN  375×260 3D · nghiêng 40° (hoạt ảnh): bị che B: -ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 1, cỡ ×0.7, chỉ giữ một công cụ
-GIỚI HẠN  375×260 3D · nghiêng 60° (tức thì): bị che A: ngoài màn; B: -ctrl maplibregl-ctrl-attrib m · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×260 3D · xoay máy → 260×375: bị che tâm la bàn: ngoài màn; tay nắm: ngoài màn · trọn: mặt cắt · bộ điều phối mức 0, cỡ ×1, chỉ giữ một công cụ
-GIỚI HẠN  375×260 3D · trả về 375×260: bị che A: ngoài màn; B: -ctrl maplibregl-ctrl-attrib m · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×260 3D · xoay tức thì 75°: bị che A: -ctrl ghi-chu-du-lieu; B: -ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 1, cỡ ×1, chỉ giữ một công cụ
+GIỚI HẠN  375×260 3D · xoay hoạt ảnh −40°: bị che A: ngoài màn · trọn: la bàn · bộ điều phối mức 3, cỡ ×0.85
+GIỚI HẠN  375×260 3D · xoay hoạt ảnh −100°: bị che A: ngoài màn · trọn: la bàn · bộ điều phối mức 3, cỡ ×1
+GIỚI HẠN  375×260 3D · nghiêng 40° (hoạt ảnh): bị che B: -ctrl ghi-chu-du-lieu · trọn: la bàn · bộ điều phối mức 2, cỡ ×0.75
+GIỚI HẠN  375×260 3D · nghiêng 60° (tức thì): bị che A: ngoài màn · trọn: la bàn · bộ điều phối mức 3, cỡ ×1
+ĐẠT  375×260 3D · xoay máy → 260×375 (tâm la bàn, tay nắm, A, B)
+GIỚI HẠN  375×260 3D · trả về 375×260: bị che A: ngoài màn · trọn: la bàn · bộ điều phối mức 3, cỡ ×1
 ĐẠT  768×1024 2D · đặt la bàn (tâm la bàn, tay nắm)
 ĐẠT  768×1024 2D · chọn A (tâm la bàn, tay nắm, A)
 ĐẠT  768×1024 2D · chọn B (có kết quả) (tâm la bàn, tay nắm, A, B)
@@ -112,6 +120,7 @@ GIỚI HẠN  375×260 3D · trả về 375×260: bị che A: ngoài màn; B: -c
 ĐẠT  768×1024 2D · bật độ dốc (tâm la bàn, tay nắm, A, B)
 ĐẠT  768×1024 2D · xoay tức thì 75° (tâm la bàn, tay nắm, A, B)
 ĐẠT  768×1024 2D · xoay hoạt ảnh −40° (tâm la bàn, tay nắm, A, B)
+ĐẠT  768×1024 2D · xoay hoạt ảnh −100° (tâm la bàn, tay nắm, A, B)
 ĐẠT  768×1024 2D · xoay máy → 1024×768 (tâm la bàn, tay nắm, A, B)
 ĐẠT  768×1024 2D · trả về 768×1024 (tâm la bàn, tay nắm, A, B)
 ĐẠT  768×1024 3D · đặt la bàn (tâm la bàn, tay nắm)
@@ -124,6 +133,7 @@ GIỚI HẠN  375×260 3D · trả về 375×260: bị che A: ngoài màn; B: -c
 ĐẠT  768×1024 3D · bật độ dốc (tâm la bàn, tay nắm, A, B)
 ĐẠT  768×1024 3D · xoay tức thì 75° (tâm la bàn, tay nắm, A, B)
 ĐẠT  768×1024 3D · xoay hoạt ảnh −40° (tâm la bàn, tay nắm, A, B)
+ĐẠT  768×1024 3D · xoay hoạt ảnh −100° (tâm la bàn, tay nắm, A, B)
 ĐẠT  768×1024 3D · nghiêng 40° (hoạt ảnh) (tâm la bàn, tay nắm, A, B)
 ĐẠT  768×1024 3D · nghiêng 60° (tức thì) (tâm la bàn, tay nắm, A, B)
 ĐẠT  768×1024 3D · xoay máy → 1024×768 (tâm la bàn, tay nắm, A, B)
@@ -138,6 +148,7 @@ GIỚI HẠN  375×260 3D · trả về 375×260: bị che A: ngoài màn; B: -c
 ĐẠT  800×1280 2D · bật độ dốc (tâm la bàn, tay nắm, A, B)
 ĐẠT  800×1280 2D · xoay tức thì 75° (tâm la bàn, tay nắm, A, B)
 ĐẠT  800×1280 2D · xoay hoạt ảnh −40° (tâm la bàn, tay nắm, A, B)
+ĐẠT  800×1280 2D · xoay hoạt ảnh −100° (tâm la bàn, tay nắm, A, B)
 ĐẠT  800×1280 2D · xoay máy → 1280×800 (tâm la bàn, tay nắm, A, B)
 ĐẠT  800×1280 2D · trả về 800×1280 (tâm la bàn, tay nắm, A, B)
 ĐẠT  800×1280 3D · đặt la bàn (tâm la bàn, tay nắm)
@@ -150,6 +161,7 @@ GIỚI HẠN  375×260 3D · trả về 375×260: bị che A: ngoài màn; B: -c
 ĐẠT  800×1280 3D · bật độ dốc (tâm la bàn, tay nắm, A, B)
 ĐẠT  800×1280 3D · xoay tức thì 75° (tâm la bàn, tay nắm, A, B)
 ĐẠT  800×1280 3D · xoay hoạt ảnh −40° (tâm la bàn, tay nắm, A, B)
+ĐẠT  800×1280 3D · xoay hoạt ảnh −100° (tâm la bàn, tay nắm, A, B)
 ĐẠT  800×1280 3D · nghiêng 40° (hoạt ảnh) (tâm la bàn, tay nắm, A, B)
 ĐẠT  800×1280 3D · nghiêng 60° (tức thì) (tâm la bàn, tay nắm, A, B)
 ĐẠT  800×1280 3D · xoay máy → 1280×800 (tâm la bàn, tay nắm, A, B)
@@ -162,10 +174,11 @@ GIỚI HẠN  375×260 3D · trả về 375×260: bị che A: ngoài màn; B: -c
 ĐẠT  1280×800 2D · mở lại bảng mặt cắt (tâm la bàn, tay nắm, A, B)
 ĐẠT  1280×800 2D · đổi chi tiết thẻ la bàn (tâm la bàn, tay nắm, A, B)
 ĐẠT  1280×800 2D · bật độ dốc (tâm la bàn, tay nắm, A, B)
-ĐẠT  1280×800 2D · xoay tức thì 75° (tâm la bàn, tay nắm, A, B)
+GIỚI HẠN  1280×800 2D · xoay tức thì 75°: bị che B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1
 ĐẠT  1280×800 2D · xoay hoạt ảnh −40° (tâm la bàn, tay nắm, A, B)
+GIỚI HẠN  1280×800 2D · xoay hoạt ảnh −100°: bị che B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1
 ĐẠT  1280×800 2D · xoay máy → 800×1280 (tâm la bàn, tay nắm, A, B)
-ĐẠT  1280×800 2D · trả về 1280×800 (tâm la bàn, tay nắm, A, B)
+GIỚI HẠN  1280×800 2D · trả về 1280×800: bị che B: ngoài màn · trọn: la bàn · bộ điều phối mức 1, cỡ ×1
 ĐẠT  1280×800 3D · đặt la bàn (tâm la bàn, tay nắm)
 ĐẠT  1280×800 3D · chọn A (tâm la bàn, tay nắm, A)
 ĐẠT  1280×800 3D · chọn B (có kết quả) (tâm la bàn, tay nắm, A, B)
@@ -176,9 +189,12 @@ GIỚI HẠN  375×260 3D · trả về 375×260: bị che A: ngoài màn; B: -c
 ĐẠT  1280×800 3D · bật độ dốc (tâm la bàn, tay nắm, A, B)
 ĐẠT  1280×800 3D · xoay tức thì 75° (tâm la bàn, tay nắm, A, B)
 ĐẠT  1280×800 3D · xoay hoạt ảnh −40° (tâm la bàn, tay nắm, A, B)
+ĐẠT  1280×800 3D · xoay hoạt ảnh −100° (tâm la bàn, tay nắm, A, B)
 ĐẠT  1280×800 3D · nghiêng 40° (hoạt ảnh) (tâm la bàn, tay nắm, A, B)
 ĐẠT  1280×800 3D · nghiêng 60° (tức thì) (tâm la bàn, tay nắm, A, B)
-GIỚI HẠN  1280×800 3D · xoay máy → 800×1280: bị che B: khe-mat-cat · trọn: la bàn · bộ điều phối mức 1, cỡ ×1
+ĐẠT  1280×800 3D · xoay máy → 800×1280 (tâm la bàn, tay nắm, A, B)
 ĐẠT  1280×800 3D · trả về 1280×800 (tâm la bàn, tay nắm, A, B)
 
-ĐẠT 121 · GIỚI HẠN CHỖ 61 · LỖI 0 · (3D: zoom lệch nhỏ do địa hình 14 lần)
+ĐẠT 129 · GIỚI HẠN CHỖ 65 · LỖI 2 · (3D: zoom lệch nhỏ do địa hình 16 lần)
+- 375×700 3D · xoay hoạt ảnh −100°: tâm la bàn: ngoài màn; tay nắm: ngoài màn; B: ngoài màn
+- 375×700 3D · nghiêng 60° (tức thì): tâm la bàn: ngoài màn; tay nắm: ngoài màn; B: ngoài màn

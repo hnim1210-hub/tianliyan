@@ -55,6 +55,13 @@ async function kiemKhung(w, h) {
       t.map.fire('click', { lngLat: t.map.unproject(point), point, originalEvent: new MouseEvent('click') });
     }
   });
+  // Có kết quả (nút Gọn/Mở hiện). Màn chật thì bộ giữ vùng trống tự thu gọn bảng cho A, B lộ – bấm "Mở" như người dùng (bảng người
+  // dùng tự mở không bị tự thu lại) để kiểm bố cục của bảng mở.
+  await p.waitForFunction(() => !document.querySelector('.mc-nut-gon').hidden, null, { timeout: 60000 });
+  await p.waitForTimeout(1500);
+  if (await p.evaluate(() => document.querySelector('.mc-chi-tiet').hidden)) {
+    await p.evaluate(() => document.querySelector('.mc-nut-gon').click());
+  }
   await p.waitForFunction(() => !document.querySelector('.mc-chi-tiet').hidden, null, { timeout: 60000 });
 
   for (const congCu of coNutGon ? ['gon', 'mo'] : ['du']) {
