@@ -32,7 +32,20 @@
 Cập nhật sổ này thường xuyên, commit + push nhánh `claude/tich-hop-gd2`. Xong ghi "ĐÃ XONG – chờ GM chấm" ở mục Trạng thái và nhắn GM.
 
 ## Trạng thái
-**ĐÃ XONG vòng 2 – chờ GM chấm** (03/12/2026, phiên Q1). Vòng 1: GM duyệt 3 điểm (dung sai zoom 3D ≤ 0,5; giữ trọn ≥ 1 công cụ; nút Giao diện chỉ biểu tượng 640–1023 px).
+**Vòng 3/3 (cuối) – đang sửa** (03/12/2026, phiên Q1). Vòng 2: 206/213 bước đạt (fresher I đo độc lập); GM chấp nhận bỏ lostpointercapture,
+không vẽ A–B trên đĩa, chạm giữ 2,5 s dời la bàn.
+
+### Lỗi vòng 2 (phải sửa)
+1. (High) Sau xoay (tức thì/hoạt ảnh, vd −100°) hoặc đổi cỡ màn: không công cụ nào trọn trong màn (812×375 2D/3D, 375×812 3D). Không có lời giải → luôn
+   thử đặt tâm vào TỪNG công cụ (vừa thao tác trước) rồi giải lại; ưu tiên công cụ vừa thao tác trọn trước bố cục trộn. Script thêm đúng các bước.
+2. (High) Vòng vẽ khi rảnh: jumpTo kể cả khi tâm không đổi → move/render/idle → lượt mới. Đo rảnh 10 s phải 0 lần vẽ.
+3. (Medium) Tay nắm la bàn chặn pointerdown → bộ điều phối không biết đang nhấn. Dùng listener capture.
+4. (Medium) 812×375: thẻ la bàn chiếm nửa chiều cao, nút đáy thẻ bị cắt, thẻ mặt cắt/chú giải bị đẩy khuất → màn thấp tự thu gọn thẻ la bàn về 1 dòng khi công cụ khác được thao tác.
+5. (Medium) Worker độ dốc: thêm onerror/messageerror nhả chỗ hàng đợi + tạo lại worker.
+Tồn đọng (không bắt buộc): kết quả tìm kiếm dài đẩy thanh công cụ; pointercancel ngoài canvas kẹt "đang nhấn"; 1280 nghiêng dòng cuối thẻ mặt cắt + chú giải khuất; hop-dong 441–443 thứ tự cũ.
+Đạt lại: script chung (thêm bước xoay/đổi cỡ) 7 cỡ × 2D/3D mọi bước ≥ 1 công cụ trọn; vòng vẽ rảnh = 0; build, test, Q1/Q2, GĐ1 sạch.
+
+### Vòng 2 – đã nộp Vòng 1: GM duyệt 3 điểm (dung sai zoom 3D ≤ 0,5; giữ trọn ≥ 1 công cụ; nút Giao diện chỉ biểu tượng 640–1023 px).
 
 ### Lỗi vòng 1 (GM + fresher H + Codex + Gemini)
 Phải sửa:
