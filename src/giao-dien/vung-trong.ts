@@ -188,9 +188,7 @@ export function layBoGiu(map: BanDo): BoGiu {
     if (hen) return;
     hen = requestAnimationFrame(() => {
       hen = 0;
-      // Camera chưa đổi từ lần giữ trước (người dùng không kéo bản đồ đi) mà điểm trôi ra ngoài – do địa hình 3D nạp xong, thẻ giãn ra…
-      // – thì vẫn kéo điểm về như lượt bắt buộc.
-      const bb = batBuocCho || (camGiu !== '' && camGiu === camera());
+      const bb = batBuocCho;
       batBuocCho = false;
       const theNay = ++the;
       if (map.isMoving()) map.once('moveend', () => theNay === the && yeuCau(bb));
@@ -202,6 +200,8 @@ export function layBoGiu(map: BanDo): BoGiu {
   let vanTayHong = '';
   /** Camera sau lần giữ gần nhất. */
   let camGiu = '';
+  /** Công cụ được giữ ở lần giữ gần nhất. */
+  let daGiu = new Set<DoiTuongGiu>();
   const camera = () => {
     const c = map.getCenter();
     return [c.lng.toFixed(7), c.lat.toFixed(7), map.getZoom().toFixed(3), map.getBearing().toFixed(2), map.getPitch().toFixed(2)].join('|');
@@ -216,7 +216,10 @@ export function layBoGiu(map: BanDo): BoGiu {
   function giu(batBuoc: boolean, lanThu: number, theNay: number) {
     if (theNay !== the) return;
     if (vanTayHong && vanTay() === vanTayHong) return;
-    const hoatDong = ds.filter((d) => d.hinh(1) && (batBuoc || d.trenMan()));
+    // Camera chưa đổi từ lần giữ trước (người dùng không kéo bản đồ đi) mà điểm trôi ra ngoài – địa hình 3D nạp xong, thẻ giãn ra… –
+    // thì công cụ đã được giữ lần trước vẫn được kéo về.
+    const camCu = camGiu !== '' && camGiu === camera();
+    const hoatDong = ds.filter((d) => d.hinh(1) && (batBuoc || d.trenMan() || (camCu && daGiu.has(d))));
     if (!hoatDong.length) return;
     const c = map.getContainer().getBoundingClientRect();
     const khung = { left: c.left, top: c.top, right: c.right, bottom: c.bottom };
@@ -325,6 +328,7 @@ export function layBoGiu(map: BanDo): BoGiu {
     }
     lanCuoi = ketQua;
     camGiu = camera();
+    daGiu = new Set(hoatDong);
     if (ketQua && (ketQua.dx || ketQua.dy)) {
       vanTayHong = vanTay(); // không giải hết được: nhớ trạng thái để lần idle sau không giải lại y hệt
       return;
