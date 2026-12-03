@@ -32,7 +32,20 @@
 Cập nhật sổ này thường xuyên, commit + push nhánh `claude/tich-hop-gd2`. Xong ghi "ĐÃ XONG – chờ GM chấm" ở mục Trạng thái và nhắn GM.
 
 ## Trạng thái
-**ĐÃ XONG – chờ GM chấm** (03/12/2026, phiên Q1).
+**Vòng 2/3 – đang sửa** (03/12/2026, phiên Q1). Vòng 1: GM duyệt 3 điểm (dung sai zoom 3D ≤ 0,5; giữ trọn ≥ 1 công cụ; nút Giao diện chỉ biểu tượng 640–1023 px).
+
+### Lỗi vòng 1 (GM + fresher H + Codex + Gemini)
+Phải sửa:
+1. Script tránh che không đo la bàn (SVG không có offsetParent) → loTam luôn đúng, lỗi bị xếp nhầm GIỚI HẠN. Sửa đo SVG (getBoundingClientRect + visibility/display), mọi lớp phủ, thêm 800×1280; báo số thật.
+2. Điện thoại: thường không công cụ nào được giữ trọn. Thứ tự đúng: (a) cả hai trọn → (b) tự thu gọn thẻ rồi thử lại → (c) một công cụ TRỌN (đang thao tác trước) → (d) mới tới mức giảm.
+3. 812×375: thanh công cụ bị cắt, ô tìm kiếm khuất, thẻ mặt cắt khuất (giu-khu-tren.ts:36 có thể ép khu trên về 0) → khu trên luôn còn ≥ 1 hàng điều khiển ≥ 44 px dùng được, phần còn lại cuộn.
+4. Lập lịch bộ điều phối: retry đã xếp có thể chạy sau khi bị huỷ; retry bỏ qua isMoving (pan giữa lúc người dùng thao tác); "vân tay thất bại" chỉ băm camera + lớp phủ → dời tay nắm/con trỏ vẫn bị chặn. Sửa + test.
+5. cham-ban-do.ts: chạm giữ chưa xử lý lostpointercapture/pointercancel; lọc click nhận MouseEvent không có pointerId → chỉ chặn đúng pointerId.
+Nên sửa: 6. gỡ listener/observer khi đóng công cụ (hoặc ghi rõ vì sao giữ); 7. title nút La bàn đồng bộ khi bật; 8. đường A–B vẽ trên đĩa la bàn.
+Đạt lại: script chung 7 cỡ × 2D/3D – mỗi bước ít nhất một công cụ trọn vẹn, không bị che, trong màn; build, test, Q1/Q2, hồi quy GĐ1 sạch; ảnh 375, 812 ngang, 800×1280.
+(File src/la-ban/vung-trong*.ts: GM xoá khi gộp main.)
+
+### Vòng 1 – kết quả đã nộp
 
 ### Kết quả kiểm (03/12, bản cuối)
 | Kiểm | Kết quả |
