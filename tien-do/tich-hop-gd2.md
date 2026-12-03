@@ -32,7 +32,7 @@
 Cập nhật sổ này thường xuyên, commit + push nhánh `claude/tich-hop-gd2`. Xong ghi "ĐÃ XONG – chờ GM chấm" ở mục Trạng thái và nhắn GM.
 
 ## Trạng thái
-**Vòng 2/3 – đang sửa** (03/12/2026, phiên Q1). Vòng 1: GM duyệt 3 điểm (dung sai zoom 3D ≤ 0,5; giữ trọn ≥ 1 công cụ; nút Giao diện chỉ biểu tượng 640–1023 px).
+**ĐÃ XONG vòng 2 – chờ GM chấm** (03/12/2026, phiên Q1). Vòng 1: GM duyệt 3 điểm (dung sai zoom 3D ≤ 0,5; giữ trọn ≥ 1 công cụ; nút Giao diện chỉ biểu tượng 640–1023 px).
 
 ### Lỗi vòng 1 (GM + fresher H + Codex + Gemini)
 Phải sửa:
@@ -63,6 +63,33 @@ Nên sửa: 6. gỡ listener/observer khi đóng công cụ (hoặc ghi rõ vì 
 7. `title` nút La bàn đổi theo trạng thái.
 8. **Không làm** (lý do): đường A–B là lớp vẽ trên canvas bản đồ, đĩa la bàn là phần tử DOM nằm trên canvas – muốn đường nằm trên đĩa phải vẽ thêm
    một bản sao SVG của đường (trùng chức năng, phải đồng bộ khi kéo/xoay/3D). A, B, con trỏ đã nằm trên đĩa nên vẫn thấy hai đầu và điểm đang xem.
+
+### Vòng 2 – sửa thêm trong lúc chạy kiểm
+- Bỏ thanh công cụ dính (sticky): làm kiem-bo-cuc 667×375 báo chồng (thẻ cuộn dưới thanh) + nhảy bố cục 2D↔3D. Thay bằng `cuonToiTrongKhuTren`
+  (giu-khu-tren.ts): tự cuộn đưa thẻ vào tầm nhìn nhưng **không bao giờ cuộn quá thanh công cụ**; sàn chiều cao khu trên giữ nguyên.
+- 3D: sự kiện của app (đổi cỡ, xoay, nghiêng) ném công cụ ra sau chân trời → đặt tâm bản đồ vào giữa các công cụ (`neo()`: tâm la bàn, giữa A–B;
+  giữ zoom/hướng/nghiêng) rồi giải tinh; mỗi phương án bắt đầu từ cùng vị trí gốc; phương án giải dở thì đặt tâm vào công cụ của nó, giải lại 1 lần.
+- **Không dịch khi đang có con trỏ nhấn trên bản đồ** (đợi nhả) – lần đầu chạy, kiem-la-ban hỏng 3 ca chạm giữ chuột vì lượt giữ chỗ chạy đúng lúc
+  chuột giữ yên. Thêm test (vung-trong-lich.test.ts: 4 ca).
+- Mục 5 (GM): **bỏ lostpointercapture** khỏi chạm chung – MapLibre tự bắt/nhả con trỏ trong lúc giữ yên nên nó huỷ nhầm lần giữ (đã đo: kiem-la-ban
+  hỏng); huỷ thật luôn đến qua pointerup/pointercancel (đã xử lý). **GM xem lý do này.**
+
+### Vòng 2 – kết quả kiểm (03/12, bản cuối)
+| Kiểm | Kết quả |
+|---|---|
+| `npm run build`, `npm test` | sạch · 152/152 |
+| `kiem-tranh-che-chung.mjs` (7 cỡ × 2D/3D, đo SVG thật) | ĐẠT 121 · GIỚI HẠN CHỖ 61 · **LỖI 0** – mỗi bước ≥ 1 công cụ trọn (log `tien-do/ket-qua-tranh-che-chung.txt`) |
+| `kiem-la-ban`, `kiem-la-ban-tranh-che`, `kiem-mat-cat` | đạt hết |
+| `kiem-bo-cuc` × 2 | 88 ô · 0 lỗi (cả hai lần) |
+| `kiem-tim-kiem`, `kiem-pwa`, `kiem-cham-3d`, `kiem-ban-phim-ghi-nguon`, `kiem-nho-trang-thai` | đạt hết |
+| Ảnh | `docs/anh/tich-hop-375.png`, `tich-hop-812-ngang.png`, `tich-hop-800x1280.png`, `tich-hop-1280-nghieng.png` |
+
+### Bài học vòng 2 (cho lessons.md)
+- Script kiểm phải đo được đúng loại phần tử: `offsetParent` là null với SVG và position:fixed → dùng getBoundingClientRect + computed style.
+  Vòng 1 báo "0 lỗi" sai vì không đo la bàn – kiểm chính công cụ kiểm (thử một ca chắc chắn hỏng) trước khi tin số.
+- "Đang thao tác" gồm cả giữ yên: không dịch bản đồ khi có con trỏ nhấn, không chỉ khi bản đồ đang chuyển động.
+- lostpointercapture không phải "đã rời tay" khi thư viện tự bắt/nhả con trỏ.
+- Máy chủ thử (vite preview) treo từ lần chạy bị dừng → lỗi cổng ở script sau: dọn trước mỗi script.
 
 ### Vòng 1 – kết quả đã nộp
 
