@@ -45,6 +45,25 @@ Nên sửa: 6. gỡ listener/observer khi đóng công cụ (hoặc ghi rõ vì 
 Đạt lại: script chung 7 cỡ × 2D/3D – mỗi bước ít nhất một công cụ trọn vẹn, không bị che, trong màn; build, test, Q1/Q2, hồi quy GĐ1 sạch; ảnh 375, 812 ngang, 800×1280.
 (File src/la-ban/vung-trong*.ts: GM xoá khi gộp main.)
 
+### Vòng 2 – đã sửa (03/12)
+1. **Script đo thật:** `hien()` dùng hình chữ nhật + computed style (SVG la bàn được đo), thêm 800×1280 (7 cỡ). Tiêu chí mới: GIỚI HẠN CHỖ chỉ khi
+   bộ điều phối báo không vừa VÀ ít nhất một công cụ TRỌN (la bàn: tâm + tay nắm; mặt cắt: A, B, con trỏ nếu có), còn lại LỖI.
+   Số đo lại vòng 1 trước sửa (375×812): ĐẠT 8 · GIỚI HẠN 5 · LỖI 13 – xác nhận lỗi GM nêu.
+2. **Thứ tự giữ** – hàm thuần `xepPhuongAn` (có test): (a) mọi công cụ cùng trọn → (b) tự thu gọn thẻ (trừ thẻ người dùng đã tự mở), đo lại
+   → (c) mọi công cụ với ≥ 1 công cụ trọn (công cụ vừa thao tác trọn trước) → riêng một công cụ trọn → (d) mức giảm. La bàn mức 0, 1 đều là trọn
+   (`soMucTron: 2`). Sau sửa 375×812: ĐẠT 10 · GIỚI HẠN 16 · LỖI 0.
+3. **812×375:** thanh công cụ dính ở đỉnh khu trên (`position: sticky`) ở màn nhỏ/thấp – cuộn tới đâu vẫn còn hàng nút 46 px; `giu-khu-tren` có sàn
+   = 2 hàng nút + khoảng cách (không bao giờ ép về 0). Nguyên nhân cũ: khu trên bị cuộn (bảng mặt cắt kéo vào tầm nhìn) đẩy thanh công cụ lên khuất.
+4. **Lập lịch:** đổi "thế hệ" NGAY khi có yêu cầu (lượt đo lại đã xếp bị huỷ tức thì); mọi lượt (kể cả đo lại) đợi `moveend` nếu bản đồ đang
+   chuyển động, giữ cờ bắt buộc qua lúc chờ; vân tay thất bại gồm hình từng công cụ + yêu cầu có nguồn (người dùng thao tác) luôn giải lại.
+   Test `src/giao-dien/vung-trong-lich.test.ts` (bản đồ/khung hình giả): 3 ca, cả 3 hỏng với mã cũ.
+5. **Chạm chung:** thêm `lostpointercapture`; pointercancel/lostpointercapture xoá cờ của đúng con trỏ; click không có pointerId (trình duyệt cũ)
+   chỉ bị chặn khi rơi đúng chỗ vừa giữ (≤ 10 px).
+6. Listener/observer GM nêu đều gắn MỘT lần lúc khởi tạo trang (bật/tắt công cụ chỉ đổi trạng thái) → không nhân bản; đã ghi chú tại chỗ.
+7. `title` nút La bàn đổi theo trạng thái.
+8. **Không làm** (lý do): đường A–B là lớp vẽ trên canvas bản đồ, đĩa la bàn là phần tử DOM nằm trên canvas – muốn đường nằm trên đĩa phải vẽ thêm
+   một bản sao SVG của đường (trùng chức năng, phải đồng bộ khi kéo/xoay/3D). A, B, con trỏ đã nằm trên đĩa nên vẫn thấy hai đầu và điểm đang xem.
+
 ### Vòng 1 – kết quả đã nộp
 
 ### Kết quả kiểm (03/12, bản cuối)
