@@ -33,9 +33,13 @@ export function giuKhuTrenTrenKhuDuoi(khuTren: HTMLElement): void {
     if (!Number.isFinite(day)) return;
     const caoCss = Number.parseFloat(getComputedStyle(khuTren).maxHeight); // NaN khi "none"
     const khoangHo = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--khoang-2'));
-    const toiDa = Math.min(day - tren - khoangHo, Number.isFinite(caoCss) ? caoCss : Number.POSITIVE_INFINITY);
+    // Sàn: khu trên KHÔNG BAO GIỜ thấp hơn một hàng nút (thanh công cụ dính ở đỉnh) + một hàng nội dung cuộn bên dưới – kể cả khi
+    // khối góc dưới (ghi nguồn mở, màn thấp) vươn cao; khi đó thà khu trên đè mép khối dưới còn hơn mất hết nút.
+    const nut = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nut-toi-thieu')) || 44;
+    const san = 2 * nut + 3 * (Number.isFinite(khoangHo) ? khoangHo : 8);
+    const toiDa = Math.max(san, Math.min(day - tren - khoangHo, Number.isFinite(caoCss) ? caoCss : Number.POSITIVE_INFINITY));
     if (khuTren.scrollHeight <= toiDa) return;
-    khuTren.style.maxHeight = `${Math.max(0, toiDa)}px`;
+    khuTren.style.maxHeight = `${toiDa}px`;
     khuTren.style.overflowY = 'auto';
   };
   const hoan = () => {
