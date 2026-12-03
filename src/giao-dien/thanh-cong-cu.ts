@@ -191,6 +191,7 @@ export function taoThanhCongCu(khung: HTMLElement, thongBao: HTMLElement, map: B
     truot.title = la3d ? 'Phóng đại độ cao địa hình 3D (không đổi số cao độ)' : 'Chỉ dùng ở chế độ 3D';
     chuMau.textContent = `Giao diện: ${TEN_MAU[t.cheDoMau]}`;
     nutMau.setAttribute('aria-label', `Giao diện: ${TEN_MAU[t.cheDoMau]} – bấm để đổi`);
+    nutMau.title = `Giao diện: ${TEN_MAU[t.cheDoMau]} – bấm để đổi`;
   };
   ve(layTrangThai());
   theoDoiDongMuc(() => ve(layTrangThai())); // khoảng đồng mức đổi theo zoom/địa hình → cập nhật chữ nút
