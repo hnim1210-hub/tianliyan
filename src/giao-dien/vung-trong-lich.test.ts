@@ -26,6 +26,7 @@ const taiLieu = taoNguonSuKien();
 Object.assign(globalThis, {
   requestAnimationFrame: (f: () => void) => (hangKhung.push(f), hangKhung.length),
   ResizeObserver: class { observe() {} },
+  matchMedia: () => ({ matches: false }),
   MutationObserver: class { observe() {} },
   document: { getElementById: () => null, querySelectorAll: () => [], documentElement: {}, addEventListener: taiLieu.addEventListener },
   getComputedStyle: () => ({ getPropertyValue: () => '8' }),

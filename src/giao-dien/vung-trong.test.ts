@@ -85,3 +85,10 @@ test('xepPhuongAn: một công cụ – trọn trước, giảm sau', () => {
   assert.deepEqual(truocThuGon, [{ nhom: [0], muc: [0] }]);
   assert.deepEqual(sauThuGon.map((p) => p.muc[0]), [1, 2]);
 });
+
+test('xepPhuongAn: công cụ vừa thao tác đứng riêng mà trọn đi trước bố cục trộn chỉ công cụ kia trọn', () => {
+  const { sauThuGon } = xepPhuongAn([laBan(), matCat(true)]);
+  const iRiengMatCat = sauThuGon.findIndex((p) => p.nhom.length === 1 && p.nhom[0] === 1 && p.muc[0] === 0);
+  const iTronLaBan = sauThuGon.findIndex((p) => p.nhom.length === 2 && p.muc[0] < 2 && p.muc[1] > 0);
+  assert.ok(iRiengMatCat >= 0 && iTronLaBan > iRiengMatCat, `${iRiengMatCat} < ${iTronLaBan}`);
+});

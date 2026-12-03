@@ -193,8 +193,9 @@ export function khoiTaoLaBan(map: BanDo) {
       dau.style.setProperty('--la-ban-thu-nho', String(f));
       capNhatVungCham();
     },
-    thuGon: () => {
-      if (the.dataset.gon !== undefined || nguoiDungMoChiTiet) return false;
+    thuGon: (epBuoc) => {
+      if (the.dataset.gon !== undefined || (nguoiDungMoChiTiet && !epBuoc)) return false;
+      nguoiDungMoChiTiet = false;
       datGon(true);
       return true;
     },

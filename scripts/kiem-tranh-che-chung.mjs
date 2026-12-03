@@ -116,6 +116,12 @@ for (const [w, h] of CO_MAN.filter(([w, h]) => !chon.length || chon.includes(`${
       dongLoi.push(`${moTa}: ${chuoi}`);
       console.log(`LỖI  ${moTa}: bị che ${chuoi} · bộ điều phối ${JSON.stringify(vt)}`);
       if (go) console.log(JSON.stringify(go));
+      if (process.env.GO_LOI) console.log('THĂM', JSON.stringify(await p.evaluate(() => {
+        const m = window.__tianliyan.map, t = window.__tianliyan.laBan.layLaBan().tam;
+        m.jumpTo({ center: [t.lng, t.lat] });
+        const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left | 0, b.top | 0, b.right | 0, b.bottom | 0]; };
+        return { tam: r('.lb-tam'), tay: r('.lb-tay-nam-hinh'), vong: r('.lb-khung-ngoai'), khu: [...document.querySelectorAll('#khu-tren > *')].filter((e) => e.offsetParent).map((e) => [e.id, ...(() => { const b = e.getBoundingClientRect(); return [b.top | 0, b.bottom | 0]; })()]), bearing: m.getBearing() | 0, pitch: m.getPitch() | 0, thuNho: getComputedStyle(document.querySelector('.lb-dau')).getPropertyValue('--la-ban-thu-nho') };
+      })));
     };
 
     /** Điểm trống trên bản đồ để chạm (không trúng thẻ/nút, không sát la bàn). */
@@ -180,6 +186,8 @@ for (const [w, h] of CO_MAN.filter(([w, h]) => !chon.length || chon.includes(`${
     await kiem('xoay tức thì 75°');
     await p.evaluate(() => window.__tianliyan.map.rotateTo(-40, { duration: 500 }));
     await kiem('xoay hoạt ảnh −40°');
+    await p.evaluate(() => window.__tianliyan.map.rotateTo(-100, { duration: 600 }));
+    await kiem('xoay hoạt ảnh −100°');
     // 7. Nghiêng (3D)
     if (cheDo === '3d') {
       await p.evaluate(() => window.__tianliyan.map.easeTo({ pitch: 40, duration: 400 }));

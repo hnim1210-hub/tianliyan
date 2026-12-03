@@ -98,8 +98,8 @@ export interface PhuongAn {
 /**
  * Xếp các phương án giữ theo cam kết "giữ trọn ít nhất một công cụ":
  * truocThuGon: (a) mọi công cụ cùng TRỌN;
- * sauThuGon (sau khi tự thu gọn thẻ của công cụ mà vẫn không được): (c) mọi công cụ cùng lúc với ít nhất một công cụ trọn (công cụ
- * vừa thao tác trọn trước) → riêng một công cụ trọn (vừa thao tác trước) → (d) các mức giảm (không công cụ nào trọn).
+ * sauThuGon (sau khi tự thu gọn thẻ của công cụ mà vẫn không được): (c) công cụ vừa thao tác TRỌN (cùng công cụ khác ở mức giảm,
+ * rồi đứng riêng) → công cụ kia trọn (cùng/riêng) → (d) các mức giảm (không công cụ nào trọn).
  * Trong mỗi bước: tổng giá tăng dần.
  */
 export function xepPhuongAn(dt: ThongTinXep[]): { truocThuGon: PhuongAn[]; sauThuGon: PhuongAn[] } {
@@ -117,11 +117,15 @@ export function xepPhuongAn(dt: ThongTinXep[]): { truocThuGon: PhuongAn[]; sauTh
   const tatCa = toHop(dt.map((_, i) => i));
   const truocThuGon = tatCa.filter((p) => soTron(p) === p.nhom.length).sort(theoGia);
   if (dt.length < 2) return { truocThuGon, sauThuGon: tatCa.filter((p) => soTron(p) === 0).sort(theoGia) };
-  const motTron = tatCa.filter((p) => soTron(p) > 0 && soTron(p) < p.nhom.length).sort(theoGan);
+  const motTron = tatCa.filter((p) => soTron(p) > 0 && soTron(p) < p.nhom.length);
   const rieng = dt.flatMap((_, i) => toHop([i]));
-  const riengTron = rieng.filter((p) => soTron(p) === 1).sort(theoGan);
+  const riengTron = rieng.filter((p) => soTron(p) === 1);
+  // Công cụ vừa thao tác TRỌN đi trước (cùng công cụ khác ở mức giảm, rồi đứng riêng), sau mới tới công cụ kia trọn:
+  // người dùng vừa chạm vào cái nào thì cái đó phải nguyên vẹn.
+  const trongGan = [...motTron.filter(ganTron).sort(theoGia), ...riengTron.filter(ganTron).sort(theoGia)];
+  const trongKhac = [...motTron.filter((p) => !ganTron(p)).sort(theoGia), ...riengTron.filter((p) => !ganTron(p)).sort(theoGia)];
   const giam = [...tatCa.filter((p) => soTron(p) === 0).sort(theoGia), ...rieng.filter((p) => soTron(p) === 0).sort(theoGan)];
-  return { truocThuGon, sauThuGon: [...motTron, ...riengTron, ...giam] };
+  return { truocThuGon, sauThuGon: [...trongGan, ...trongKhac, ...giam] };
 }
 
 /** Một thứ cần giữ trong vùng trống (la bàn, mặt cắt…). */
@@ -142,8 +146,11 @@ export interface DoiTuongGiu {
   /** Điểm địa lý đại diện [lng, lat] (tâm la bàn, giữa A–B): dùng để kéo công cụ đã văng khỏi màn (3D) về trước khi giải tinh. */
   neo?(): [number, number] | null;
   datCo?(f: number): void;
-  /** Hết cách: thu gọn lớp phủ của chính mình (KHÔNG thu cái người dùng đã tự mở). Trả true nếu đã thu được gì. */
-  thuGon?(): boolean;
+  /**
+   * Hết cách: thu gọn lớp phủ của chính mình. Thường KHÔNG thu cái người dùng đã tự mở; `epBuoc` (công cụ KHÁC đang được thao tác
+   * và không còn cách nào giữ trọn công cụ đó, hoặc màn thấp: một thẻ mở một lúc) thì thu cả cái người dùng đã mở. Trả true nếu đã thu.
+   */
+  thuGon?(epBuoc?: boolean): boolean;
 }
 
 /** Lớp phủ đè lên bản đồ. Khu trên đo từng thẻ con (khe/thanh trải hết bề ngang khu trên). */
@@ -182,6 +189,8 @@ export function layVatCan(): HinhChuNhat[] {
   return kq;
 }
 
+/** Màn thấp (giữ khớp điểm ngắt màn thấp trong giao-dien.css / token --diem-ngat-man-nho). */
+const MAN_THAP = '(max-height: 31.25em)';
 /** Số lần đo lại sau hoạt ảnh / sau khi thu gọn thẻ. */
 const SO_LAN_THU = 2;
 /** Số bước nhảy thử khi giải vị trí bằng phản hồi (3D nghiêng). */
@@ -250,6 +259,8 @@ export function layBoGiu(map: BanDo): BoGiu {
     if (nguon) {
       ganNhat = nguon;
       vanTayHong = ''; // người dùng vừa thao tác công cụ: luôn giải lại
+      // Màn thấp (điện thoại ngang): một thẻ mở một lúc – thao tác công cụ này thì thẻ của công cụ kia thu gọn.
+      if (matchMedia(MAN_THAP).matches) for (const d of ds) if (d !== nguon) d.thuGon?.(true);
     }
     // Đổi thế hệ NGAY (không đợi khung hình sau): mọi lượt đo lại / chờ moveend đã xếp trước đó bị huỷ từ lúc này.
     the++;
@@ -392,17 +403,27 @@ export function layBoGiu(map: BanDo): BoGiu {
       let kq: KetQuaGiu | null = kq0;
       let tot = { do: Math.hypot(kq0.dx, kq0.dy), tam: map.getCenter(), kq: kq0 };
       const daDich = { x: 0, y: 0 };
-      let buoc = 1, truoc = { dx: 0, dy: 0 };
+      let buoc = 1, truoc = { dx: 0, dy: 0 }, vuaLui = false;
       for (let i = 0; i < SO_BUOC_GIAI && kq && (kq.dx || kq.dy); i++) {
-        buoc = kq.dx * truoc.dx + kq.dy * truoc.dy < 0 ? buoc / 2 : Math.min(1, buoc * 1.5);
+        if (!vuaLui) buoc = kq.dx * truoc.dx + kq.dy * truoc.dy < 0 ? buoc / 2 : Math.min(1, buoc * 1.5);
+        vuaLui = false;
         const d = { dx: kq.dx * buoc, dy: kq.dy * buoc };
+        const tamTruoc = map.getCenter();
         map.panBy([-d.dx, -d.dy], { animate: false });
+        const k = timMot(pa, kq0.chiSo ?? 0, { x: daDich.x + d.dx, y: daDich.y + d.dy });
+        nhatKy?.push({ buoc: i, kq: k });
+        if (!k) {
+          // 3D: bước dài vọt vào chỗ "không vừa" (gần mép dưới hình phóng to theo phối cảnh) → lùi lại, nửa bước, thử tiếp.
+          datTam(tamTruoc);
+          buoc /= 2;
+          vuaLui = true;
+          if (buoc < 0.05) break;
+          continue;
+        }
         daDich.x += d.dx;
         daDich.y += d.dy;
         truoc = kq;
-        kq = timMot(pa, kq0.chiSo ?? 0, daDich);
-        nhatKy?.push({ buoc: i, kq });
-        if (!kq) break;
+        kq = k;
         datCo(pa, kq);
         if (Math.hypot(kq.dx, kq.dy) < tot.do) tot = { do: Math.hypot(kq.dx, kq.dy), tam: map.getCenter(), kq };
       }
@@ -424,25 +445,24 @@ export function layBoGiu(map: BanDo): BoGiu {
       for (const [i, pa] of dsPa.entries()) {
         datTam(tamGoc);
         const kq0 = timMot(pa, i);
-        if (!kq0) continue;
-        datCo(pa, kq0);
-        nhatKy?.push({ lanThu, batBuoc, kq: kq0 });
-        let kq = giai(pa, kq0);
-        if ((kq.dx || kq.dy) && map.getPitch() > 1) {
-          // 3D: giải dở (phối cảnh kéo lệch) → đặt tâm vào chính các công cụ của phương án rồi giải lại một lần.
+        let kq = kq0 && (datCo(pa, kq0), nhatKy?.push({ lanThu, batBuoc, kq: kq0 }), giai(pa, kq0));
+        if ((!kq || kq.dx || kq.dy) && map.getPitch() > 1) {
+          // 3D: không vừa (dưới phối cảnh, cỡ hình đổi theo chỗ trên màn) hoặc giải dở → đặt tâm vào chính các công cụ của
+          // phương án rồi thử lại một lần.
           const neo = pa.nhom.map((j) => hoatDong[j].neo?.()).filter((n): n is [number, number] => !!n);
           if (neo.length) {
             const tamDo = map.getCenter();
             datTam([neo.reduce((x, n) => x + n[0], 0) / neo.length, neo.reduce((y, n) => y + n[1], 0) / neo.length]);
             const kq1 = timMot(pa, i);
             const kq2 = kq1 && (datCo(pa, kq1), giai(pa, kq1));
-            if (kq2 && Math.hypot(kq2.dx, kq2.dy) < Math.hypot(kq.dx, kq.dy)) kq = kq2;
+            if (kq2 && (!kq || Math.hypot(kq2.dx, kq2.dy) < Math.hypot(kq.dx, kq.dy))) kq = kq2;
             else {
               datTam(tamDo);
-              datCo(pa, kq);
+              if (kq) datCo(pa, kq);
             }
           }
         }
+        if (!kq) continue;
         if (!kq.dx && !kq.dy) {
           paDangDung = { dt: pa.nhom.map((j) => hoatDong[j]), muc: pa.muc };
           return { kq, xong: true };
@@ -479,6 +499,19 @@ export function layBoGiu(map: BanDo): BoGiu {
     if (!kq.xong) {
       const sau = thu(xep.sauThuGon);
       if (sau.xong || !kq.kq) kq = sau;
+    }
+    // Vẫn không giữ TRỌN được công cụ nào: ép thu gọn thẻ của công cụ KHÔNG vừa thao tác (kể cả thẻ người dùng đã mở trước đó)
+    // rồi đo lại; vẫn không đủ thì thu nốt thẻ của công cụ đang dùng (về một dòng tóm tắt, bấm "Mở" lại được) – cam kết: luôn còn
+    // ít nhất một công cụ nguyên vẹn trên bản đồ.
+    const coTron = kq.xong && paDangDung !== null &&
+      paDangDung.dt.some((d, j) => paDangDung!.muc[j] < (d.soMucTron ?? 1));
+    if (!coTron && lanThu < SO_LAN_THU + 2) {
+      const dangDung = ganNhat && hoatDong.includes(ganNhat) ? ganNhat : hoatDong[0];
+      const daThu = hoatDong.filter((d) => d !== dangDung).some((d) => d.thuGon?.(true)) || !!dangDung.thuGon?.(true);
+      if (daThu) {
+        henLai(batBuoc, lanThu + 1, theNay);
+        return;
+      }
     }
     lanCuoi = kq.kq;
     if (!kq.kq) return;

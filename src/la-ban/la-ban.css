@@ -190,6 +190,12 @@
 .lb-the:not([data-gon]) > .lb-tom-tat {
   display: none;
 }
+/* Màn thấp (điện thoại ngang): dạng gọn chỉ còn MỘT dòng (hướng + nút) – nhường chiều cao cho thẻ mặt cắt, chú giải. */
+@media (max-height: 31.25em) {
+  .lb-the[data-gon] > :not(.lb-hang-dau) {
+    display: none;
+  }
+}
 .lb-dieu-khien {
   display: flex;
   flex-wrap: wrap;

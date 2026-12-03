@@ -324,8 +324,10 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
         return p.x >= 0 && p.y >= 0 && p.x <= c.clientWidth && p.y <= c.clientHeight;
       });
     },
-    thuGon: () => {
-      if (gon || !matCatHienTai || nguoiDungChonGon) return false; // người dùng đã tự bấm Gọn/Mở: tôn trọng
+    thuGon: (epBuoc) => {
+      // Người dùng đã tự bấm Gọn/Mở: tôn trọng – trừ khi ép (công cụ khác đang được thao tác, xem bộ điều phối).
+      if (gon || !matCatHienTai || (nguoiDungChonGon && !epBuoc)) return false;
+      nguoiDungChonGon = false;
       tuThuGon = true;
       datGon(true);
       return true;
