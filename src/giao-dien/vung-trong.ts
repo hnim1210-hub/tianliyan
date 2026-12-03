@@ -231,9 +231,22 @@ export function layBoGiu(map: BanDo): BoGiu {
   /** Lúc có sự kiện bắt buộc gần nhất: địa hình 3D nạp xong ngay sau đó (idle) vẫn tính là bắt buộc. */
   let lucBatBuoc = -Infinity;
 
-  function yeuCau(batBuoc = false, nguon?: DoiTuongGiu) {
-    if (batBuoc) lucBatBuoc = performance.now();
+  /**
+   * Lượt do `idle` (bản đồ vừa yên) gây ra: nếu lượt trước cũng do idle mà không giải hết được thì thôi – không thử lại cho tới khi có
+   * sự kiện thật (người dùng thao tác, sự kiện bắt buộc, lớp phủ đổi cỡ, cuộn). Nếu không: dịch nháp → quay về → địa hình 3D làm lệch
+   * chút xíu → idle → thử lại… = vòng vẽ mãi khi app rảnh.
+   */
+  let chiIdleCho = true;
+  let luotIdle = false;
+  let hongTuIdle = false;
+  /** Phương án đang dùng (công cụ + mức): lượt do idle chỉ cần kiểm nó còn vừa không – còn thì không thử gì (không dịch nháp, không vẽ). */
+  let paDangDung: { dt: DoiTuongGiu[]; muc: number[] } | null = null;
+
+  function yeuCau(batBuoc = false, nguon?: DoiTuongGiu, tuIdle = false) {
+    if (batBuoc && !tuIdle) lucBatBuoc = performance.now();
     batBuocCho ||= batBuoc;
+    chiIdleCho &&= tuIdle;
+    if (!tuIdle) hongTuIdle = false;
     if (nguon) {
       ganNhat = nguon;
       vanTayHong = ''; // người dùng vừa thao tác công cụ: luôn giải lại
@@ -245,6 +258,8 @@ export function layBoGiu(map: BanDo): BoGiu {
       hen = 0;
       const bb = batBuocCho;
       batBuocCho = false;
+      luotIdle = chiIdleCho;
+      chiIdleCho = true;
       chay(bb, 0, the);
     });
   }
@@ -272,13 +287,15 @@ export function layBoGiu(map: BanDo): BoGiu {
     if (theNay !== the) return;
     if (dangNhan.size) {
       batBuocCho ||= batBuoc;
-      choNha = () => theNay === the && yeuCau(false);
+      const idle = luotIdle;
+      choNha = () => theNay === the && yeuCau(false, undefined, idle);
       return;
     }
     if (map.isMoving()) {
       // Giữ cờ bắt buộc cho lượt kế tiếp (một yêu cầu thường đến trong lúc chờ không được làm mất nó).
       batBuocCho ||= batBuoc;
-      map.once('moveend', () => theNay === the && yeuCau(false));
+      const idle = luotIdle;
+      map.once('moveend', () => theNay === the && yeuCau(false, undefined, idle));
       return;
     }
     giu(batBuoc, lanThu, theNay);
@@ -307,9 +324,17 @@ export function layBoGiu(map: BanDo): BoGiu {
       ...ds.map((d) => (d.hinh(1) ?? []).map((muc) => muc.map(soHcn).join(';')).join('/'))].join('|');
   }
 
+  /** Đặt tâm bản đồ – CHỈ khi tâm thật sự đổi: jumpTo tới chính chỗ cũ vẫn phát move → vẽ lại → idle → lượt giữ mới (vòng vẽ mãi). */
+  const datTam = (c: { lng: number; lat: number } | [number, number]) => {
+    const [lng, lat] = Array.isArray(c) ? c : [c.lng, c.lat];
+    const t = map.getCenter();
+    if (Math.abs(t.lng - lng) > 1e-12 || Math.abs(t.lat - lat) > 1e-12) map.jumpTo({ center: [lng, lat] });
+  };
+
   function giu(batBuoc: boolean, lanThu: number, theNay: number) {
     if (theNay !== the) return;
     if (vanTayHong && vanTay() === vanTayHong) return;
+    if (luotIdle && hongTuIdle) return;
     // Camera chưa đổi từ lần giữ trước (người dùng không kéo bản đồ đi) mà điểm trôi ra ngoài – địa hình 3D nạp xong, thẻ giãn ra… –
     // thì công cụ đã được giữ lần trước vẫn được kéo về.
     const camCu = camGiu !== '' && camGiu === camera();
@@ -321,7 +346,7 @@ export function layBoGiu(map: BanDo): BoGiu {
     if (batBuoc && lanThu === 0 && map.getPitch() > 1 && hoatDong.some((d) => !d.trenMan())) {
       const neo = hoatDong.map((d) => d.neo?.()).filter((n): n is [number, number] => !!n);
       if (neo.length)
-        map.jumpTo({ center: [neo.reduce((x, n) => x + n[0], 0) / neo.length, neo.reduce((y, n) => y + n[1], 0) / neo.length] });
+        datTam([neo.reduce((x, n) => x + n[0], 0) / neo.length, neo.reduce((y, n) => y + n[1], 0) / neo.length]);
     }
     const c = map.getContainer().getBoundingClientRect();
     const khung = { left: c.left, top: c.top, right: c.right, bottom: c.bottom };
@@ -382,7 +407,7 @@ export function layBoGiu(map: BanDo): BoGiu {
         if (Math.hypot(kq.dx, kq.dy) < tot.do) tot = { do: Math.hypot(kq.dx, kq.dy), tam: map.getCenter(), kq };
       }
       if (!kq || Math.hypot(kq.dx, kq.dy) > tot.do) {
-        map.jumpTo({ center: tot.tam });
+        datTam(tot.tam);
         kq = tot.kq;
         datCo(pa, kq);
       }
@@ -397,7 +422,7 @@ export function layBoGiu(map: BanDo): BoGiu {
     let dau: { kq: KetQuaGiu; tam: ReturnType<typeof map.getCenter>; pa: PhuongAn } | null = null;
     const thu = (dsPa: PhuongAn[]): { kq: KetQuaGiu | null; xong: boolean } => {
       for (const [i, pa] of dsPa.entries()) {
-        map.jumpTo({ center: tamGoc });
+        datTam(tamGoc);
         const kq0 = timMot(pa, i);
         if (!kq0) continue;
         datCo(pa, kq0);
@@ -408,26 +433,35 @@ export function layBoGiu(map: BanDo): BoGiu {
           const neo = pa.nhom.map((j) => hoatDong[j].neo?.()).filter((n): n is [number, number] => !!n);
           if (neo.length) {
             const tamDo = map.getCenter();
-            map.jumpTo({ center: [neo.reduce((x, n) => x + n[0], 0) / neo.length, neo.reduce((y, n) => y + n[1], 0) / neo.length] });
+            datTam([neo.reduce((x, n) => x + n[0], 0) / neo.length, neo.reduce((y, n) => y + n[1], 0) / neo.length]);
             const kq1 = timMot(pa, i);
             const kq2 = kq1 && (datCo(pa, kq1), giai(pa, kq1));
             if (kq2 && Math.hypot(kq2.dx, kq2.dy) < Math.hypot(kq.dx, kq.dy)) kq = kq2;
             else {
-              map.jumpTo({ center: tamDo });
+              datTam(tamDo);
               datCo(pa, kq);
             }
           }
         }
-        if (!kq.dx && !kq.dy) return { kq, xong: true };
+        if (!kq.dx && !kq.dy) {
+          paDangDung = { dt: pa.nhom.map((j) => hoatDong[j]), muc: pa.muc };
+          return { kq, xong: true };
+        }
         dau ??= { kq, tam: map.getCenter(), pa };
       }
       if (dau) {
-        map.jumpTo({ center: dau.tam });
+        datTam(dau.tam);
         datCo(dau.pa, dau.kq);
-      } else map.jumpTo({ center: tamGoc });
+      } else datTam(tamGoc);
       return { kq: dau?.kq ?? null, xong: false };
     };
 
+    // Lượt do idle: phương án đang dùng vẫn vừa ở vị trí hiện tại → giữ nguyên (tránh thử lại các phương án khác = dịch nháp = vẽ).
+    if (luotIdle && paDangDung && paDangDung.dt.every((d) => hoatDong.includes(d))) {
+      const pa = { nhom: paDangDung.dt.map((d) => hoatDong.indexOf(d)), muc: paDangDung.muc };
+      const k = timMot(pa, 0);
+      if (k && !k.dx && !k.dy && (pa.nhom.length === hoatDong.length || lanCuoi?.rieng)) return;
+    }
     const xep = xepPhuongAn(hoatDong.map((d) => ({
       soMuc: d.hinh(1)?.length ?? 1,
       soMucTron: d.soMucTron ?? 1,
@@ -452,6 +486,7 @@ export function layBoGiu(map: BanDo): BoGiu {
     daGiu = new Set(hoatDong);
     if (!kq.xong) {
       vanTayHong = vanTay(); // không giải hết được: nhớ trạng thái để lần idle sau không giải lại y hệt
+      hongTuIdle = true;
       return;
     }
     vanTayHong = '';
@@ -478,7 +513,7 @@ export function layBoGiu(map: BanDo): BoGiu {
   document.getElementById('khu-tren')?.addEventListener('scroll', () => yeuCau(), { passive: true });
   for (const su of ['rotateend', 'pitchend', 'resize'] as const) map.on(su, () => yeuCau(true));
   // Ô địa hình 3D nạp xong làm dấu nhích theo độ cao thật: đo lại khi bản đồ yên.
-  map.on('idle', () => yeuCau(performance.now() - lucBatBuoc < BAT_BUOC_SAU_MS));
+  map.on('idle', () => yeuCau(performance.now() - lucBatBuoc < BAT_BUOC_SAU_MS, undefined, true));
 
   const bo: BoGiu = {
     dangKy: (dt) => (ds.push(dt), dt),
