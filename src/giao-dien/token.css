@@ -146,6 +146,7 @@
   --ban-do-net-lo-dat-vien: 6px;
   --co-goc-lo: 18px; /* chấm góc lô nhìn thấy (vùng chạm vẫn ≥ --nut-toi-thieu) */
   --co-tam-lo: 22px; /* dấu tâm lô */
+  --co-cham-tam-lo: 6px; /* chấm giữa dấu tâm lô */
   /* Dấu A, B, con trỏ mặt cắt khi bị sườn núi che ở 3D (MapLibre mặc định 0,2 – gần như mất). */
   --ban-do-do-mo-dau-khuat: 0.85;
   /* Lớp tô màu địa thế: độ trong của cả lớp (vẫn thấy bóng núi, đường, nước bên dưới). */

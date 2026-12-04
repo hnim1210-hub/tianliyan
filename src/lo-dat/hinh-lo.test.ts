@@ -1,7 +1,7 @@
 // Test hình học lô đất (C7): `npm test`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chuanHoaLo, khoangCachM, tamLo, type Goc } from './hinh-lo.ts';
+import { chuanHoaLo, khoangCachM, tamLo, tuCat, type Goc } from './hinh-lo.ts';
 
 /** Dựng đa giác từ toạ độ mét quanh một điểm ở Việt Nam (21° N) để biết trước đáp án. */
 const LAT0 = 21.0285, LNG0 = 105.8542;
@@ -45,4 +45,18 @@ test('chuanHoaLo: dữ liệu lưu hỏng bị lọc', () => {
   assert.deepEqual(chuanHoaLo({ goc: [[1, 2], [3, 'a'], [500, 1], [4, 5], [6, 7]], dong: true }), { goc: [[1, 2], [4, 5], [6, 7]], dong: true });
   // "Xong" mà chưa đủ 3 góc → chưa xong.
   assert.deepEqual(chuanHoaLo({ goc: [[1, 2], [3, 4]], dong: true }), { goc: [[1, 2], [3, 4]], dong: false });
+});
+
+test('lô tự cắt (hình nơ): phát hiện, không có tâm, nhớ lại thì mở lô', () => {
+  // Chạm góc sai thứ tự: (0,0) → (20,20) → (20,0) → (0,20) – hai cạnh chéo cắt nhau.
+  const no = tuMet([[0, 0], [20, 20], [20, 0], [0, 20]]);
+  assert.equal(tuCat(no), true);
+  assert.equal(tamLo(no), null);
+  assert.deepEqual(chuanHoaLo({ goc: no, dong: true })?.dong, false);
+  // Hình chữ L đúng thứ tự, vuông, tam giác: không tự cắt.
+  assert.equal(tuCat(tuMet([[0, 0], [30, 0], [30, 10], [10, 10], [10, 30], [0, 30]])), false);
+  assert.equal(tuCat(tuMet([[0, 0], [20, 0], [20, 20], [0, 20]])), false);
+  assert.equal(tuCat(tuMet([[0, 0], [60, 0], [0, 30]])), false);
+  // Góc lặp lại chạm vào cạnh khác (ranh chạm chính nó) cũng tính là tự cắt.
+  assert.equal(tuCat(tuMet([[0, 0], [20, 0], [20, 20], [10, 0], [0, 20]])), true);
 });

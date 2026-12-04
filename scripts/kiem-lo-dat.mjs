@@ -13,7 +13,7 @@ const kiem = (dk, ten) => { if (!dk) loi++; console.log(`${dk ? 'ĐẠT' : 'LỖ
 /** Lô chữ L (mét, trục x đông, y bắc) quanh tâm khung nhìn: 60×20 + 20×40. */
 const L_MET = [[0, 0], [60, 0], [60, 20], [20, 20], [20, 60], [0, 60]];
 
-for (const [w, h] of [[1280, 800], [375, 812]])
+for (const [w, h] of [[1280, 800], [800, 1280], [375, 812]])
   for (const cheDo of ['2d', '3d']) {
     const ten = `${w}×${h} ${cheDo.toUpperCase()}`;
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
@@ -100,15 +100,30 @@ for (const [w, h] of [[1280, 800], [375, 812]])
     // Thử với góc nằm sâu nhất trong vùng bản đồ (góc sát mép có thể bị đẩy một phần ra ngoài khi bộ giữ vùng trống ưu tiên la bàn).
     const khungBd = await p.evaluate(() => { const r = document.getElementById('ban-do').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
     const sau = (q) => Math.min(q[0] - khungBd[0], khungBd[2] - q[0], q[1] - khungBd[1], khungBd[3] - q[1]);
-    const iThu = gocDom.map((q, i) => [sau(q), i]).sort((a, b2) => b2[0] - a[0])[0][1];
+    let iThu = gocDom.map((q, i) => [sau(q), i]).sort((a, b2) => b2[0] - a[0])[0][1];
     const cham44 = await p.evaluate(([x, y]) => [[20, 0], [0, 20], [-20, 0], [0, -20]].every(([dx, dy]) => document.elementFromPoint(x + dx, y + dy)?.closest('.lo-goc')), gocDom[iThu]);
     kiem(cham44, `${ten}: vùng chạm góc ≥ 44 px (chạm cách tâm 20 px vẫn trúng góc)`);
     if (process.env.GO_LOI) console.log('  44', await p.evaluate(([x, y]) => [[20, 0], [0, 20], [-20, 0], [0, -20], [0, 0]].map(([dx, dy]) => document.elementFromPoint(x + dx, y + dy)?.className?.toString().slice(0, 30)), gocDom[iThu]));
+
+    // Chạm GIỮ bằng ngón tay thật (sự kiện cảm ứng) trên một góc lô > 600 ms: là cầm góc, KHÔNG được dời la bàn tới đó.
+    const cdp = await ctx.newCDPSession(p);
+    const tamLbTruoc = await p.evaluate(() => JSON.stringify(window.__tianliyan.laBan.layLaBan().tam));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: gocDom[iThu][0], y: gocDom[iThu][1] }] });
+    await p.waitForTimeout(1000);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await p.waitForTimeout(500);
+    const sauCham = await p.evaluate(() => ({ tam: JSON.stringify(window.__tianliyan.laBan.layLaBan().tam), goc: window.__tianliyan.layTrangThai().loDat.goc.length }));
+    kiem(sauCham.tam === tamLbTruoc && sauCham.goc === 6, `${ten}: chạm giữ ngón tay trên góc lô không dời la bàn, không thêm góc`);
+    // Bản đồ có thể đã dịch (la bàn mới cần chỗ): đo lại và chọn lại góc sâu nhất trong màn.
+    await p.waitForTimeout(800);
+    gocDom.splice(0, gocDom.length, ...(await p.evaluate(() => [...document.querySelectorAll('.lo-goc')].map((e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }))));
+    iThu = gocDom.map((q, i) => [sau(q), i]).sort((a, b2) => b2[0] - a[0])[0][1];
 
     // Kéo chỉnh góc 2 (chuột) 25 px.
     const truocKeo = lo.goc[iThu];
     const [gx, gy] = gocDom[iThu];
     const huong = gx > (khungBd[0] + khungBd[2]) / 2 ? -1 : 1; // kéo vào phía giữa màn
+    if (process.env.GO_LOI) console.log('  kéo', ten, gx, gy, await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.className?.toString().slice(0, 50), [gx, gy]));
     await p.mouse.move(gx, gy);
     await p.mouse.down();
     await p.mouse.move(gx + 12 * huong, gy - 12, { steps: 4 });
@@ -118,6 +133,25 @@ for (const [w, h] of [[1280, 800], [375, 812]])
     lo = await p.evaluate(() => window.__tianliyan.layTrangThai().loDat);
     kiem(khoangCachM(truocKeo, lo.goc[iThu]) > 1 && lo.goc.length === 6, `${ten}: kéo góc chỉnh được (dời ${khoangCachM(truocKeo, lo.goc[iThu]).toFixed(1)} m)`);
 
+    // Đối chứng: chạm giữ ngón tay trên bản đồ trống vẫn đặt la bàn (cơ chế chung còn chạy).
+    // Điểm thật sự trống: trúng canvas bản đồ (không trúng dấu, thẻ, nút), xa tâm la bàn và các góc lô.
+    const trong = await p.evaluate(() => {
+      const r = document.getElementById('ban-do').getBoundingClientRect();
+      const dau = [...document.querySelectorAll('.lo-goc, .lb-tam')].map((e) => { const q = e.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; });
+      for (let y = 0.2; y <= 0.8; y += 0.05)
+        for (let x = 0.1; x <= 0.9; x += 0.05) {
+          const px = r.left + r.width * x, py = r.top + r.height * y;
+          if (!document.elementFromPoint(px, py)?.classList.contains('maplibregl-canvas')) continue;
+          if (dau.some(([dx, dy]) => Math.hypot(px - dx, py - dy) < 120)) continue;
+          return [px, py];
+        }
+      return null;
+    });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: trong[0], y: trong[1] }] });
+    await p.waitForTimeout(1000);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await p.waitForTimeout(500);
+    kiem((await p.evaluate(() => JSON.stringify(window.__tianliyan.laBan.layLaBan().tam))) !== tamLbTruoc, `${ten}: chạm giữ ngón tay trên bản đồ trống vẫn dời la bàn`);
     // Tâm lô + đặt la bàn vào tâm.
     const tamDung = tamLo(lo.goc);
     const tamTb = [lo.goc.reduce((s, g) => s + g[0], 0) / 6, lo.goc.reduce((s, g) => s + g[1], 0) / 6];
@@ -139,6 +173,22 @@ for (const [w, h] of [[1280, 800], [375, 812]])
       return ds.filter((e) => { const r = e.getBoundingClientRect(); return r.left < t.right && t.left < r.right && r.top < t.bottom && t.top < r.bottom; }).map((e) => e.id || e.className);
     });
     kiem(che.length === 0, `${ten}: dấu tâm lô hiện và không bị che (${che.join(', ')})`);
+
+    // Hàng nút trong thẻ lô lộ trọn: trong khu trên, không nằm dưới dải mờ đáy (khi khu trên còn nội dung khuất bên dưới).
+    const nutLo = await p.evaluate(() => {
+      const khu = document.getElementById('khu-tren'), k = khu.getBoundingClientRect();
+      const mo = khu.hasAttribute('data-con-duoi') ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cao-mo-cuon')) || 0 : 0;
+      return [...document.querySelectorAll('.lo-the .lo-hang-nut:not([hidden]) .nut')].map((e) => { const r = e.getBoundingClientRect(); return { chu: e.textContent, tron: r.top >= k.top - 0.5 && r.bottom <= k.bottom - mo + 0.5 }; }).filter((x) => !x.tron).map((x) => x.chu);
+    });
+    kiem(nutLo.length === 0, `${ten}: nút trong thẻ lô lộ trọn, không dưới dải mờ (${nutLo.join(', ')})`);
+    // Góc lô bị lớp phủ che: chỉ chấp nhận khi bộ giữ vùng trống tự báo không vừa (giữ tâm thay vì mọi góc).
+    const gocChe = await p.evaluate(() => {
+      const ds = [...document.querySelectorAll('#khu-tren > * > *, .maplibregl-ctrl-top-right > *, .maplibregl-ctrl-bottom-right > *, .maplibregl-ctrl-bottom-left > *')]
+        .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map((e) => e.getBoundingClientRect());
+      return [...document.querySelectorAll('.lo-goc')].filter((g) => { const t = g.getBoundingClientRect(); return ds.some((r) => r.left < t.right && t.left < r.right && r.top < t.bottom && t.top < r.bottom); }).length;
+    });
+    const vt = await p.evaluate(() => window.__tianliyan.vungTrong());
+    kiem(gocChe === 0 || (vt && (vt.muc > 0 || vt.rieng)), `${ten}: góc lô không bị che (${gocChe} góc bị che; bộ điều phối ${JSON.stringify(vt)})`);
 
     // Ảnh: mặt la bàn mờ 40 % để thấy lô chữ L bên dưới (tia, tâm la bàn vẫn rõ).
     await p.evaluate(() => window.__tianliyan.datTrangThai({ doMoLaBan: 40 }));
@@ -166,6 +216,16 @@ for (const [w, h] of [[1280, 800], [375, 812]])
     await p.click('[data-id=lo-xoa]');
     await p.click('[data-id=lo-xoa-chac]');
     kiem((await p.evaluate(() => window.__tianliyan.layTrangThai().loDat)) === null, `${ten}: xác nhận "Xoá" → lô bị xoá`);
+    // Hình nơ (chạm góc sai thứ tự): không cho "Xong", không có tâm, báo "cắt chéo".
+    const no = [diemL[0], [diemL[0][0] + (diemL[1][0] - diemL[0][0]) / 2, diemL[0][1] + (diemL[5][1] - diemL[0][1]) / 2], [diemL[0][0] + (diemL[1][0] - diemL[0][0]) / 2, diemL[0][1]], [diemL[0][0], diemL[0][1] + (diemL[5][1] - diemL[0][1]) / 2]];
+    for (const ll of no) await chamDiem(ll);
+    const noKq = await p.evaluate(() => ({
+      goc: window.__tianliyan.layTrangThai().loDat?.goc.length, xong: document.querySelector('[data-id=lo-xong]').disabled,
+      laBan: document.querySelector('[data-id=lo-la-ban]').disabled, tam: !!document.querySelector('.lo-tam'), tin: document.querySelector('.lo-tin').textContent,
+    }));
+    kiem(noKq.goc === 4 && noKq.xong && noKq.laBan && !noKq.tam && noKq.tin.includes('cắt chéo'), `${ten}: lô hình nơ – không Xong, không tâm, có báo (${JSON.stringify(noKq)})`);
+    await p.click('[data-id=lo-xoa]');
+    await p.click('[data-id=lo-xoa-chac]');
     // Mọi nút trong thẻ ≥ 44 px.
     const nho = await p.evaluate(() => [...document.querySelectorAll('.lo-the .nut')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()).filter((r) => r.height < 44 || r.width < 44).length);
     kiem(nho === 0, `${ten}: nút trong thẻ lô ≥ 44 px`);

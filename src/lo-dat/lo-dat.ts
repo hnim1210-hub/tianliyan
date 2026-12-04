@@ -10,9 +10,10 @@ import { lopNgayTren } from '../ban-do/tao-ban-do.ts';
 import { ID_NGUON } from '../cau-hinh/nguon.ts';
 import { docToken, docTokenSo } from '../giao-dien/token.ts';
 import { layBoGiu, type HinhChuNhat } from '../giao-dien/vung-trong.ts';
+import { cuonToiTrongKhuTren } from '../mat-cat/giu-khu-tren.ts';
 import { CHU_BAU_TROI, CHU_QUA_XA, phanLoaiDiem } from '../tim-kiem/cao-do-diem.ts';
 import { datTrangThai, layTrangThai, theoDoi } from '../trang-thai/trang-thai.ts';
-import { tamLo, type Goc, type LoDat } from './hinh-lo.ts';
+import { tamLo, tuCat, type Goc, type LoDat } from './hinh-lo.ts';
 import './lo-dat.css';
 
 /** Phần la bàn mà công cụ lô đất dùng (đặt la bàn tại một điểm). */
@@ -35,6 +36,7 @@ const taoNut = (chu: string, id: string, khiBam: () => void) => {
 };
 
 const SO_GOC_TOI_THIEU = 3;
+const CHU_TU_CAT = 'Ranh lô bị cắt chéo – sửa thứ tự góc (kéo góc hoặc "Xoá góc vừa đặt").';
 
 /**
  * Gắn công cụ lô đất.
@@ -77,7 +79,9 @@ export function khoiTaoLoDat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLEleme
   });
   const nutXong = taoNut('Xong', 'lo-xong', () => {
     const lo = layLo();
-    if (lo && lo.goc.length >= SO_GOC_TOI_THIEU) luu({ ...lo, dong: true });
+    if (!lo || lo.goc.length < SO_GOC_TOI_THIEU) return;
+    if (tuCat(lo.goc)) return datTin(CHU_TU_CAT, true); // hình nơ: không khép lô, không có tâm
+    luu({ ...lo, dong: true });
   });
   const nutLaBan = taoNut('Đặt la bàn vào tâm lô', 'lo-la-ban', () => {
     const t = tam();
@@ -93,6 +97,8 @@ export function khoiTaoLoDat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLEleme
   const nutChacXoa = taoNut('Xoá', 'lo-xoa-chac', () => {
     hoiXoa(false);
     luu(null);
+    // Gỡ hẳn các dấu góc (và trình nghe kéo của chúng): lô mới tạo dấu mới.
+    for (const m of dauGoc.splice(0)) m.remove();
   });
   nutChacXoa.classList.add('nut-nguy-hiem');
   const nutKhong = taoNut('Không', 'lo-xoa-khong', () => hoiXoa(false));
@@ -164,7 +170,8 @@ export function khoiTaoLoDat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLEleme
       const lo = layLo();
       const moi = gocKeo;
       gocKeo = null;
-      if (lo && moi) luu({ ...lo, goc: moi });
+      // Kéo góc làm ranh tự cắt: mở lại lô để sửa (như khi tải lại dữ liệu tự cắt) – không có tâm cho tới khi sửa xong.
+      if (lo && moi) luu({ goc: moi, dong: lo.dong && !tuCat(moi) });
       giuTrong(); // thả góc dưới lớp phủ → dịch ra chỗ trống
     });
     return m;
@@ -177,7 +184,8 @@ export function khoiTaoLoDat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLEleme
     if (!map.getSource(ID_NGUON.loDat)) themLop();
     const vong = goc.length >= SO_GOC_TOI_THIEU ? [...goc, goc[0]] : goc;
     const features: Feature[] = [];
-    if (goc.length >= SO_GOC_TOI_THIEU)
+    // Ranh tự cắt: chỉ vẽ đường ranh (không tô nền – nền hình nơ gây hiểu nhầm).
+    if (goc.length >= SO_GOC_TOI_THIEU && !tuCat(goc))
       features.push({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [vong] } });
     if (goc.length >= 2)
       features.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: dong ? vong : goc } });
@@ -200,15 +208,20 @@ export function khoiTaoLoDat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLEleme
         m.getElement().setAttribute('aria-label', `Góc ${i + 1} của lô (kéo để chỉnh)`);
       } else m.remove();
     });
+    const vuaHien = bat && the.hidden;
     nut.setAttribute('aria-pressed', String(bat));
     nut.setAttribute('aria-label', bat ? 'Lô đất: đang bật – bấm để tắt' : 'Lô đất: chạm các góc lô trên bản đồ');
     the.hidden = !bat;
+    // Khu trên chật (phải cuộn): đưa thẻ lô vào tầm nhìn cho hàng nút lộ trọn, không nằm dưới dải mờ đáy khu trên.
+    if (vuaHien) requestAnimationFrame(() => cuonToiTrongKhuTren(the));
     nutXoaGoc.disabled = !lo || lo.dong || !goc.length;
-    nutXong.disabled = !lo || lo.dong || goc.length < SO_GOC_TOI_THIEU;
-    nutLaBan.disabled = goc.length < SO_GOC_TOI_THIEU;
+    const cat = tuCat(goc);
+    nutXong.disabled = !lo || lo.dong || goc.length < SO_GOC_TOI_THIEU || cat;
+    nutLaBan.disabled = goc.length < SO_GOC_TOI_THIEU || cat;
     nutXoaLo.disabled = !goc.length;
     if (!goc.length && !hangHoi.hidden) hoiXoa(false);
-    if (!lo) datTin('Chạm lên bản đồ để đặt góc thứ nhất của lô.');
+    if (cat) datTin(CHU_TU_CAT, true);
+    else if (!lo) datTin('Chạm lên bản đồ để đặt góc thứ nhất của lô.');
     else if (lo.dong) datTin(`Lô ${goc.length} góc đã xong. Kéo góc để chỉnh.`);
     else if (goc.length < SO_GOC_TOI_THIEU)
       datTin(`Đã đặt ${goc.length} góc – chạm thêm (cần ít nhất ${SO_GOC_TOI_THIEU} góc).`);
@@ -269,6 +282,21 @@ export function khoiTaoLoDat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLEleme
     neo: () => tam() ?? layLo()?.goc.at(-1) ?? null,
   });
   const giuTrong = () => boGiu.yeuCau(true, dtLo);
+
+  // Thẻ khác trong khu trên giãn ra (đặt la bàn, có kết quả mặt cắt…) đẩy thẻ lô xuống dưới dải mờ đáy: cuộn lại cho thẻ lô lộ trọn
+  // (chỉ khi các thẻ đổi CỠ – người dùng tự cuộn khu trên thì để yên).
+  const khuTren = khe.parentElement;
+  if (khuTren) {
+    let hen = 0;
+    const ro = new ResizeObserver(() => {
+      if (!dangBat() || hen) return;
+      hen = requestAnimationFrame(() => {
+        hen = 0;
+        cuonToiTrongKhuTren(the);
+      });
+    });
+    for (const e of khuTren.children) ro.observe(e);
+  }
 
   if (map.loaded()) capNhat();
   else map.once('load', capNhat);
