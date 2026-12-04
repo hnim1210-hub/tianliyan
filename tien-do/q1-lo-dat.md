@@ -20,4 +20,20 @@
 Ghi sổ, push nhánh, nhắn GM "ĐÃ XONG – chờ GM chấm".
 
 ## Trạng thái
-Chưa bắt đầu.
+**Đang kiểm hồi quy** (04/12/2026, phiên Q1, nhánh `claude/q1-lo-dat`).
+
+### Đã làm
+- `src/lo-dat/hinh-lo.ts` (thuần, 6 test): tâm lô = trọng tâm diện tích trên mặt phẳng chiếu cục bộ (vuông, chữ L, tam giác, < 3 góc/thẳng hàng,
+  vắt qua kinh tuyến 180°); `chuanHoaLo` lọc dữ liệu lưu hỏng.
+- Trạng thái chung `loDat` + nhớ trên máy (nho-trang-thai, có test); `congCuCham: 'lo-dat'`.
+- `src/lo-dat/lo-dat.ts` + css: nút "Lô đất" trong Công cụ; thẻ: hướng dẫn, "Xoá góc vừa đặt", "Xong", "Đặt la bàn vào tâm lô", "Xoá lô"
+  (hỏi lại ngay trong thẻ: "Xoá lô này? [Xoá] [Không]"); nút khoá khi chưa dùng được. Bản đồ: nền mờ + ranh có viền sáng (lớp MapLibre,
+  bám đất 3D), dấu góc kéo được (vùng chạm ≥ 44 px, nằm trên đĩa la bàn), dấu tâm. Tắt công cụ: lô vẫn hiện, ẩn dấu góc và thẻ.
+- Chạm: chạm trúng dấu (góc, la bàn, A/B) không thêm góc; điểm trên bầu trời / quá xa (3D) báo lỗi như mặt cắt; lô đã "Xong" thì chạm không thêm.
+- Vùng trống: góc + tâm (theo vùng chạm 44 px) → tâm; neo = tâm lô.
+- Màn thấp: thẻ bỏ dòng hướng dẫn, chỉ còn hàng nút.
+- **Tablet dọc 640–1023 px:** thêm nút Lô đất làm thanh công cụ ở 800 px cần 779/728 px (xuống 2 dòng, hỏng kiem-bo-cuc). Sửa: thanh trượt
+  Phóng đại gọn hơn ở khoảng này (rãnh 96 → 60 px – token `--rong-thanh-truot-gon`, ô số vừa chữ, đệm 12 → 8 px); tên + gợi ý vẫn hiện đủ.
+  Thanh 800 px còn 714/728 px, một dòng. **GM xem quyết định giao diện này.**
+- Hợp đồng mục 14.
+

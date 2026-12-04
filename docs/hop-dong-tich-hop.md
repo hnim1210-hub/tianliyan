@@ -463,3 +463,17 @@ Menu ngữ cảnh chỉ bị chặn lúc đang chạm giữ cảm ứng (MapLibr
 `--cao-bieu-do-mat-cat` = 96 px (`@media` cuối `token.css`).
 
 **Kiểm:** `node scripts/kiem-tranh-che-chung.mjs` (6 cỡ màn × 2D/3D 60° × chuỗi thao tác, la bàn + mặt cắt cùng bật).
+
+## 14. Lô đất (C7, Q1, 04/12/2026)
+
+- **Module:** `src/lo-dat/hinh-lo.ts` (hàm thuần, có test: `tamLo`, `chuanHoaLo`, `khoangCachM`, kiểu `LoDat`, `Goc`), `src/lo-dat/lo-dat.ts`
+  (`khoiTaoLoDat(map, khe, nhomCongCu, laBan)`), `src/lo-dat/lo-dat.css`. Khe `#khe-lo-dat` trong khu trên (sau khe mặt cắt).
+- **Trạng thái chung:** `loDat: { goc: [lng, lat][], dong: boolean } | null` (nhớ trên máy, `chuanHoaLo` lọc dữ liệu hỏng);
+  `congCuCham` thêm `'lo-dat'` (chạm thường thêm góc; chạm giữ vẫn là la bàn; cao độ, mặt cắt bỏ qua).
+- **Tâm lô:** trọng tâm diện tích đa giác trên mặt phẳng chiếu cục bộ (không phải trung bình các góc); < 3 góc/thẳng hàng → trung bình.
+- **Bản đồ:** nguồn `lo-dat` (GeoJSON); lớp `lo-dat-nen` (fill, trên `dia-the`), `lo-dat-vien-ngoai` + `lo-dat-vien` (line, trên nhãn đồng mức,
+  dưới mặt cắt) – bám mặt đất ở 3D. Dấu góc (kéo được, vùng chạm ≥ 44 px) và dấu tâm: z-index 1, trên đĩa la bàn.
+- **Vùng trống:** đăng ký `DoiTuongGiu` khi công cụ bật: mức [mọi góc + tâm] → [tâm], hình = vùng chạm 44 px quanh dấu; `neo` = tâm lô.
+- **Token:** `--ban-do-lo-dat`, `--ban-do-lo-dat-vien`, `--ban-do-lo-dat-nen`, `--ban-do-net-lo-dat(-vien)`, `--co-goc-lo`, `--co-tam-lo`;
+  `--rong-thanh-truot-gon` (tablet dọc 640–1023 px: thanh trượt Phóng đại gọn để thanh công cụ vẫn một dòng khi thêm nút Lô đất).
+- **Kiểm:** `node scripts/kiem-lo-dat.mjs` (1280 + 375 × 2D/3D).
