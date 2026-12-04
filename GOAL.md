@@ -112,6 +112,12 @@ bắc từ và bắc thật có nút chuyển; điểm khảo sát lưu trên m�
   - **Esri trong bản xuất (được phép, điều khoản đã kiểm 01/12):** ảnh tĩnh, không giao ô ảnh gốc; ghi "Powered by Esri" và nguồn ảnh đọc từ dữ liệu Esri (hiện là "Esri, Vantor, Earthstar Geographics, and the GIS User Community"), không bị che.
   - Ghi nguồn Copernicus đúng mẫu giấy phép ("produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved") và © OpenStreetMap contributors.
   - Chạy được trên MatePad (lưu/chia sẻ tệp); thiếu ảnh hoặc ghi nguồn thì báo lỗi rõ, không xuất bản thiếu.
+- [ ] **C7. Lô đất** (người dùng yêu cầu 04/12/2026)
+  - Công cụ "Lô đất": chạm lần lượt các góc lô trên bản đồ (2D và 3D) để vẽ đa giác; kéo chỉnh từng góc; xoá góc vừa đặt; đóng lô; xoá lô (có hỏi lại).
+  - Hiện viền + nền mờ của lô ở 2D và 3D (bám mặt đất).
+  - Tính **tâm lô** (trọng tâm đa giác, đúng cả lô lõm); nút "Đặt la bàn vào tâm lô" đặt la bàn 24 sơn đúng tâm.
+  - Dùng chung cơ chế chạm và bộ giữ vùng trống của GĐ2 (không giẫm la bàn, mặt cắt, ô cao độ); nhớ lô trên máy.
+  - Nút/góc kéo ≥ 44 px; token; không hồi quy.
 - [ ] **C6.** Đạt lại B9 (tablet, ≥ 44 px, không chồng lấn), B13 (token), không hồi quy giai đoạn 1.
 
 ### Nên có

@@ -7,6 +7,7 @@ _Cập nhật: 02/12/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- **04/12** – Người dùng yêu cầu **chế độ lô đất**: chọn chạm vẽ góc lô + tâm lô/đặt la bàn vào tâm (GOAL C7). Giao Q1, nhánh `claude/q1-lo-dat`, sổ `tien-do/q1-lo-dat.md`. Q3 làm sau.
 - **04/12 – Gộp main độ mờ la bàn** (0c404ca): viền sáng tia tọa, chữ mờ chậm hơn nền (sàn 0,6), thanh trượt đủ ngang. Tồn đọng Low: @375 ở 30 % chữ vòng giữa/ngoài nhỏ, tia tọa đè chữ Ngọ vòng trong.
 - **04/12 ~08:00 UTC – Độ mờ la bàn chấm: đạt 5/5** (fresher K + Gemini). Người dùng chọn sửa 2 ý nhỏ trước khi gộp: viền sáng tia tọa; chữ sơn mờ chậm hơn nền. Đã gửi Q1.
 - **04/12** – Người dùng đã thử MatePad bản c33aa65; yêu cầu thêm **chỉnh độ mờ la bàn** (mặt la bàn mờ, tia/tâm/tay nắm rõ). Giao Q1, nhánh `claude/q1-do-mo`, sổ `tien-do/q1-do-mo-la-ban.md`; 1 vòng chấm. Sau đó tạo Q3.
