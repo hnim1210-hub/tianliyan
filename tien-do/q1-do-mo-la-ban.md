@@ -34,6 +34,7 @@ Ghi sổ này, push nhánh, nhắn GM "ĐÃ XONG – chờ GM chấm".
 | `scripts/kiem-do-mo-la-ban.mjs` (mới, app thật, 1280 và 375) | 18/18 đạt: 20–100 bước 5, mặc định 100; vùng chạm 46/44 px; mặt 0,3 – tô sáng/tia/tâm/tay nắm 1; số đọc không đổi; 3D; không dưới 20; tải lại nhớ 30 % |
 | `kiem-la-ban.mjs` | đạt hết |
 | `kiem-bo-cuc.mjs` | 88 ô · 0 lỗi |
+| `kiem-nho-trang-thai.mjs` | tất cả đạt |
 | Ảnh | `docs/anh/la-ban-do-mo-30-ve-tinh.png` (2D 1280, ảnh vệ tinh), `docs/anh/la-ban-do-mo-30-375.png` |
 
 Ghi chú: môi trường kiểm không có khoá Esri nên ảnh vệ tinh là nguồn dự phòng (EOX, có thông báo "ảnh vệ tinh dự phòng").
