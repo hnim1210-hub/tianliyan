@@ -7,6 +7,7 @@ _Cập nhật: 02/12/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- **04/12 ~08:00 UTC – Độ mờ la bàn chấm: đạt 5/5** (fresher K + Gemini). Người dùng chọn sửa 2 ý nhỏ trước khi gộp: viền sáng tia tọa; chữ sơn mờ chậm hơn nền. Đã gửi Q1.
 - **04/12** – Người dùng đã thử MatePad bản c33aa65; yêu cầu thêm **chỉnh độ mờ la bàn** (mặt la bàn mờ, tia/tâm/tay nắm rõ). Giao Q1, nhánh `claude/q1-do-mo`, sổ `tien-do/q1-do-mo-la-ban.md`; 1 vòng chấm. Sau đó tạo Q3.
 - **04/12 – Người dùng duyệt GỘP MAIN tích hợp GĐ2** (8a331db) + xoá src/la-ban/vung-trong*.ts; build sạch, npm test 147/147. Chờ người dùng thử MatePad. **Tồn đọng → Q3/dọn:** 3D điện thoại (375×812 rê biểu đồ + chú giải; xoay −100°; 812×375→375×812 tạm thời); bấm Mở tay cho 2 thẻ cùng mở ở màn thấp; kết quả mặt cắt trễ giành ưu tiên; worker độ dốc lỗi đồng bộ giữ chỗ; hẹn giờ chạm giữ sau blur; 812×375 nút đáy thẻ la bàn bị mờ cắt; tìm kiếm dài đẩy thanh công cụ; 1280 nghiêng dòng cuối thẻ mặt cắt; chạm giữ đặt la bàn lệch 36–62 px so với ngón tay.
 - **03/12 ~15:30 UTC – Tích hợp chấm vòng 3 (cuối):** fresher J đo độc lập 217/220 bước đạt, 2D đạt hết, vẽ khi rảnh 0–1 lần/10 s. Còn 3 bước 3D điện thoại (375×812 rê biểu đồ + chú giải; 375×812 xoay −100°; 812×375→375×812 tạm thời). Codex: 2 thẻ cùng mở khi bấm Mở tay, kết quả mặt cắt trễ giành ưu tiên, worker lỗi đồng bộ giữ chỗ, hẹn giờ chạm giữ sau blur; Gemini: 812×375 nút đáy thẻ la bàn bị mờ cắt. Chờ người dùng quyết gộp main + tồn đọng.
