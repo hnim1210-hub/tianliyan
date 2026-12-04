@@ -322,7 +322,12 @@ export function khoiTaoLaBan(map: BanDo) {
   const apDoMo = (phanTram: number) => {
     oMo.value = String(phanTram);
     soMo.textContent = `${phanTram} %`;
-    dau.style.setProperty('--la-ban-do-ro', String(phanTram / 100));
+    const ro = phanTram / 100;
+    dau.style.setProperty('--la-ban-do-ro', String(ro));
+    // Chữ sơn mờ chậm hơn nền ô (căn bậc hai, có sàn – token): ở 30 % nền gần trong suốt mà chữ vẫn đọc được.
+    const san = docTokenSo('--la-ban-do-ro-chu-toi-thieu') || 0.6;
+    dau.style.setProperty('--la-ban-do-ro-chu', String(Math.round(Math.max(Math.sqrt(ro), Math.min(1, san)) * 1000) / 1000));
+    dau.toggleAttribute('data-mo', phanTram < 100);
   };
   apDoMo(layTrangThai().doMoLaBan);
   theoDoi((t, cu) => t.doMoLaBan !== cu.doMoLaBan && apDoMo(t.doMoLaBan));

@@ -38,3 +38,10 @@ Ghi sổ này, push nhánh, nhắn GM "ĐÃ XONG – chờ GM chấm".
 | Ảnh | `docs/anh/la-ban-do-mo-30-ve-tinh.png` (2D 1280, ảnh vệ tinh), `docs/anh/la-ban-do-mo-30-375.png` |
 
 Ghi chú: môi trường kiểm không có khoá Esri nên ảnh vệ tinh là nguồn dự phòng (EOX, có thông báo "ảnh vệ tinh dự phòng").
+
+### Sửa sau chấm (GM 04/12, góp ý Gemini qua người dùng)
+1. Tia tọa có viền sáng (casing) bên dưới nét đứt: token `--ban-do-la-ban-tia-vien`, `--la-ban-net-tia-vien` → rõ trên rừng tối và nền sáng.
+2. Chữ sơn mờ chậm hơn nền: độ rõ chữ = max(√mức, sàn 0,6 – token `--la-ban-do-ro-chu-toi-thieu`); ở 30 %: nền 0,3, chữ 0,6. Khi đang mờ (< 100 %)
+   chữ có quầng sáng (`paint-order: stroke`, token `--ban-do-la-ban-quang-chu`, `--la-ban-net-quang-chu`); 100 % giữ nguyên như cũ.
+3. Hàng thanh trượt kéo đủ bề ngang thẻ (1280: 355/356, 375: 294/295 px).
+Kiểm lại: npm test 148/148; kiem-do-mo-la-ban 24/24 (thêm kiểm chữ 0,6 + quầng, viền tia tọa, mép phải); kiem-la-ban đạt hết; ảnh 30 % mới (2D 1280 + 375).

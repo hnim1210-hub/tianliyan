@@ -153,6 +153,8 @@ export function taoMatLaBan(): MatLaBan {
 
   // Đường tia hướng + tia tọa (dưới lớp chữ); tay nắm + dải chạm (trên cùng).
   const tiaDuoi = svg('g', 'lb-tia');
+  // Tia tọa: viền sáng bên dưới nét đứt xám đậm – vẫn thấy trên nền tối (rừng, ảnh vệ tinh).
+  tiaDuoi.append(svg('line', 'lb-tia-toa-vien', { x1: 0, y1: 0, x2: 0, y2: r }));
   tiaDuoi.append(svg('line', 'lb-tia-toa', { x1: 0, y1: 0, x2: 0, y2: r }));
   tiaDuoi.append(svg('line', 'lb-tia-huong', { x1: 0, y1: 0, x2: 0, y2: -R_TAY_NAM }));
   const tiaTren = svg('g', 'lb-tia');

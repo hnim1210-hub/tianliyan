@@ -33,11 +33,20 @@ for (const [w, h] of [[1280, 800], [375, 812]]) {
     return {
       quat: op('.lb-quat:not(.huong):not(.toa)'), chu: op('.lb-chu:not(.huong):not(.toa)'), vien: op('.lb-vien'), bac: op('.lb-bac'),
       quatSang: op('.lb-quat.huong'), chuSang: op('.lb-chu.huong'), tia: op('.lb-tia-huong'), tam: op('.lb-tam'), tay: op('.lb-tay-nam-hinh'),
+      tiaToa: op('.lb-tia-toa'), vienToa: op('.lb-tia-toa-vien'),
+      vienToaNet: getComputedStyle(document.querySelector('.lb-tia-toa-vien')).stroke,
+      quangChu: getComputedStyle(document.querySelector('.lb-chu:not(.huong):not(.toa)')).stroke,
       so: document.querySelector('.lb-do-mo output').textContent,
+      hangTruot: document.querySelector('.lb-do-mo').getBoundingClientRect().right,
+      hangNut: Math.max(...[...document.querySelectorAll('.lb-dieu-khien > .nhom:not(.lb-do-mo)')].map((e) => e.getBoundingClientRect().right)),
+      phaiThe: (() => { const t = document.querySelector('.lb-the'); const r = t.getBoundingClientRect(); return r.right - parseFloat(getComputedStyle(t).paddingRight); })(),
     };
   });
-  kiem([doMo.quat, doMo.chu, doMo.vien, doMo.bac].every((x) => Math.abs(x - 0.3) < 1e-6), `${w}: mặt la bàn mờ 30 % (${JSON.stringify(doMo)})`);
-  kiem([doMo.quatSang, doMo.chuSang, doMo.tia, doMo.tam, doMo.tay].every((x) => x === 1), `${w}: ô sơn tô sáng, tia, tâm, tay nắm giữ rõ`);
+  kiem([doMo.quat, doMo.vien, doMo.bac].every((x) => Math.abs(x - 0.3) < 1e-6), `${w}: nền ô, viền, vạch bắc mờ đúng 30 % (${JSON.stringify(doMo)})`);
+  kiem(Math.abs(doMo.chu - 0.6) < 1e-6 && doMo.quangChu !== 'none', `${w}: chữ sơn mờ chậm hơn nền (0,6 = max(√0,3, 0,6)) + có quầng sáng (${doMo.chu}, ${doMo.quangChu})`);
+  kiem([doMo.quatSang, doMo.chuSang, doMo.tia, doMo.tam, doMo.tay, doMo.tiaToa, doMo.vienToa].every((x) => x === 1), `${w}: ô sơn tô sáng, tia hướng, tia tọa (+ viền sáng), tâm, tay nắm giữ rõ`);
+  kiem(doMo.vienToaNet !== 'none', `${w}: tia tọa có viền sáng (${doMo.vienToaNet})`);
+  kiem(Math.abs(doMo.hangTruot - doMo.phaiThe) <= 1, `${w}: hàng thanh trượt kéo tới mép phải thẻ (${doMo.hangTruot} / ${doMo.phaiThe})`);
   kiem(doMo.so === '30 %', `${w}: hiện số % (${doMo.so})`);
   const soSau = await p.evaluate(() => JSON.stringify(window.__tianliyan.laBan.layKetQuaDoHuong?.() ?? null));
   kiem(soTruoc === soSau, `${w}: số đọc không đổi khi đổi độ mờ`);
