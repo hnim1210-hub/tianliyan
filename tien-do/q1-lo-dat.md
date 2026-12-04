@@ -20,7 +20,7 @@
 Ghi sổ, push nhánh, nhắn GM "ĐÃ XONG – chờ GM chấm".
 
 ## Trạng thái
-**Đang kiểm hồi quy** (04/12/2026, phiên Q1, nhánh `claude/q1-lo-dat`).
+**ĐÃ XONG – chờ GM chấm** (04/12/2026, phiên Q1, nhánh `claude/q1-lo-dat`).
 
 ### Đã làm
 - `src/lo-dat/hinh-lo.ts` (thuần, 6 test): tâm lô = trọng tâm diện tích trên mặt phẳng chiếu cục bộ (vuông, chữ L, tam giác, < 3 góc/thẳng hàng,
@@ -37,3 +37,14 @@ Ghi sổ, push nhánh, nhắn GM "ĐÃ XONG – chờ GM chấm".
   Thanh 800 px còn 714/728 px, một dòng. **GM xem quyết định giao diện này.**
 - Hợp đồng mục 14.
 
+
+### Kiểm
+| Kiểm | Kết quả |
+|---|---|
+| build, `npm test` | sạch · 155/155 (thêm 6 test hình học lô + test nhớ lô) |
+| `scripts/kiem-lo-dat.mjs` (mới, 1280 + 375 × 2D/3D) | đạt hết: vẽ 6 góc chữ L, xoá góc, chạm giữ = la bàn (không thêm góc), cao độ/mặt cắt không nhận chạm, Xong, lớp nền + ranh có vẽ, vùng chạm góc ≥ 44 px, kéo góc, tâm ≠ trung bình góc (~17 m), đặt la bàn sai 0,000 m, dấu tâm không bị che, nhớ sau tải lại, xoá có hỏi lại, nút ≥ 44 px |
+| kiem-la-ban, kiem-do-mo-la-ban, kiem-nho-trang-thai | đạt hết |
+| kiem-mat-cat | đạt hết (lần 1 hết giờ chờ tải ô ở một cỡ màn, chạy lại đạt) |
+| kiem-bo-cuc × 2 | 0 lỗi |
+| kiem-tranh-che-chung | ĐẠT 128 · GIỚI HẠN 66 · LỖI 2 – cùng loại ca 3D xoay/đổi cỡ đã báo ở tích hợp vòng 3 (375×700 3D xoay −40°, 812×375 3D → 375×812); lô đất không bật trong script này |
+| Ảnh | `docs/anh/lo-dat-2d.png`, `lo-dat-3d.png`, `lo-dat-375.png` (lô chữ L + la bàn tại tâm, mặt la bàn 40 %) |
