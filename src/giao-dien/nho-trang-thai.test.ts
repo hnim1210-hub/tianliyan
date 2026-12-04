@@ -99,3 +99,11 @@ test('độ mờ la bàn: nhớ được, kẹp 20–100, làm tròn bước 5, 
   // Lưu → đọc lại (vòng tròn qua JSON như localStorage).
   assert.deepEqual(docDuLieuLuu(JSON.stringify({ trangThai: { doMoLaBan: 35 } }))?.trangThai, { doMoLaBan: 35 });
 });
+
+test('lô đất: nhớ được, dữ liệu hỏng bị bỏ', () => {
+  const lo = { goc: [[105.8, 21.0], [105.801, 21.0], [105.801, 21.001]], dong: true };
+  assert.deepEqual(docDuLieuLuu(JSON.stringify({ trangThai: { loDat: lo } }))?.trangThai, { loDat: lo });
+  assert.deepEqual(locTrangThai({ loDat: null }), { loDat: null });
+  assert.deepEqual(locTrangThai({ loDat: { goc: 'hỏng' } }), {});
+  assert.deepEqual(locTrangThai({ loDat: 5 }), {});
+});

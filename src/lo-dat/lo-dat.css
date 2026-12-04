@@ -1,0 +1,95 @@
+/* Lô đất (C7). Chỉ dùng token (B13), vùng chạm ≥ --nut-toi-thieu (B9). Thẻ nằm trong luồng khu trên, cùng kiểu thẻ mặt cắt. */
+#khe-lo-dat:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.lo-the {
+  width: var(--rong-o-tim-kiem);
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-2);
+}
+.lo-the[hidden],
+.lo-hang-nut[hidden] {
+  display: none;
+}
+.lo-dau {
+  display: flex;
+  align-items: center;
+  gap: var(--khoang-1);
+  /* Hàng đầu kéo sát mép phải/trên như thẻ mặt cắt. */
+  margin: calc(-1 * var(--khoang-2)) calc(-1 * var(--khoang-3)) 0 0;
+}
+.lo-tin {
+  flex: 1;
+  min-width: 0;
+}
+.lo-dau > .nut {
+  flex: none;
+  border-radius: var(--bo-goc);
+}
+.lo-hang-nut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--khoang-2);
+}
+.lo-hang-nut > .nut {
+  border: var(--vien-mong) solid var(--mau-vien);
+  border-radius: var(--bo-goc);
+}
+.lo-the .nut:disabled {
+  opacity: var(--mo-tat);
+  cursor: default;
+}
+.nut-nguy-hiem {
+  color: var(--mau-loi);
+  font-weight: var(--dam-chu-dam);
+}
+.lo-hoi-chu {
+  font-weight: var(--dam-chu-nut);
+}
+/* Màn thấp (điện thoại ngang): thẻ gọn – bỏ dòng hướng dẫn dài, chỉ còn hàng nút. */
+@media (max-height: 31.25em) {
+  .lo-tin {
+    display: none;
+  }
+  .lo-dau {
+    justify-content: flex-end;
+  }
+}
+
+/* Góc lô trên bản đồ: chấm nhỏ dễ nhìn, vùng kéo ≥ 44 px (giả phần tử trong suốt). */
+.lo-goc {
+  width: var(--co-goc-lo);
+  height: var(--co-goc-lo);
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--ban-do-lo-dat);
+  border: var(--vien-focus) solid var(--ban-do-lo-dat-vien);
+  box-shadow: var(--bong-noi);
+  cursor: grab;
+}
+.lo-goc::before {
+  content: '';
+  position: absolute;
+  inset: calc((var(--co-goc-lo) - var(--nut-toi-thieu)) / 2);
+  border-radius: 50%;
+}
+/* Tâm lô: vòng rỗng + chấm giữa (khác dấu góc), không nhận chạm (chạm xuyên xuống bản đồ). */
+.lo-tam {
+  width: var(--co-tam-lo);
+  height: var(--co-tam-lo);
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: var(--net-dau-con-tro) solid var(--ban-do-lo-dat);
+  background: radial-gradient(circle, var(--ban-do-lo-dat) 0 22%, var(--ban-do-lo-dat-vien) 23% 100%);
+  box-shadow: 0 0 0 var(--vien-focus) var(--ban-do-lo-dat-vien);
+  pointer-events: none;
+}
+/* Dấu lô dưới dấu điểm mặt cắt (A, B, con trỏ) như la bàn: dấu đo của công cụ khác phải đọc được. */
+.lo-goc,
+.lo-tam {
+  z-index: 0;
+}

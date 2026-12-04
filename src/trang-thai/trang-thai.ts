@@ -1,6 +1,7 @@
 // Trạng thái giao diện dùng chung (hợp đồng tích hợp).
 // Một kho duy nhất; mọi mảng đọc bằng layTrangThai(), đổi bằng datTrangThai(), nghe bằng theoDoi().
 // Ví dụ đời thường: bảng trắng chung của cả nhóm – ai sửa thì cả nhóm thấy ngay.
+import type { LoDat } from '../lo-dat/hinh-lo.ts';
 
 export type CheDo = '2d' | '3d';
 export type NguonVeTinh = 'esri' | 'eox';
@@ -11,7 +12,7 @@ export type KhoangDongMuc = 'tu-dong' | 5 | 10 | 20 | 50;
 /** Lớp tô màu địa thế (Q2, C3): một lúc chỉ một kiểu. */
 export type DiaThe = 'tat' | 'do-doc' | 'huong-suon';
 /** Chạm/nhấp bản đồ đang phục vụ công cụ nào (Q2): 'cao-do' = đo cao độ tại điểm (P4), 'mat-cat' = chọn điểm A, B. */
-export type CongCuCham = 'cao-do' | 'mat-cat';
+export type CongCuCham = 'cao-do' | 'mat-cat' | 'lo-dat';
 
 export interface TrangThai {
   cheDo: CheDo;
@@ -39,6 +40,8 @@ export interface TrangThai {
   congCuCham: CongCuCham;
   /** Độ rõ (opacity, %) của MẶT la bàn – vòng, vạch, chữ sơn; 20–100, bước 5 (Q1). Tia, tâm, tay nắm, ô sơn tô sáng luôn rõ. */
   doMoLaBan: number;
+  /** Lô đất người dùng vẽ (C7): các góc + đã xong chưa; null = chưa có lô. */
+  loDat: LoDat | null;
 }
 
 /** Giới hạn độ mờ la bàn (%): dưới 20 % mặt la bàn gần như biến mất. */
@@ -66,6 +69,7 @@ export const TRANG_THAI_DAU: TrangThai = {
   diaThe: 'tat',
   congCuCham: 'cao-do',
   doMoLaBan: 100,
+  loDat: null,
 };
 
 type NguoiNghe = (moi: TrangThai, cu: TrangThai) => void;

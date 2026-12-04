@@ -65,6 +65,8 @@ export const ID_NGUON = {
   diaThe: 'dia-the',
   /** GeoJSON đường mặt cắt A–B (Q2). */
   matCat: 'mat-cat',
+  /** GeoJSON lô đất người dùng vẽ (C7): đa giác + đường ranh. */
+  loDat: 'lo-dat',
 } as const;
 
 /** Id lớp, xếp từ dưới lên trên. Thêm lớp mới phải chèn đúng vị trí trong mảng này. */
@@ -73,6 +75,7 @@ export const THU_TU_LOP = [
   've-tinh',
   'do-bong',
   'dia-the', // Q2: độ dốc / hướng sườn (raster tính từ ô DEM chung)
+  'lo-dat-nen', // C7: nền mờ trong lô đất (dưới đường, đồng mức: vẫn đọc được đồng mức trong lô)
   'duong',
   'dong-muc-duong',
   'nuoc-duong',
@@ -81,6 +84,8 @@ export const THU_TU_LOP = [
   'khoi-nha',
   'duong-ten',
   'dong-muc-nhan',
+  'lo-dat-vien-ngoai', // C7: viền sáng của đường ranh lô
+  'lo-dat-vien', // C7: đường ranh lô (trên nhãn đồng mức, dưới mặt cắt)
   'mat-cat-vien', // Q2: viền trắng của đường mặt cắt A–B
   'mat-cat-duong', // Q2: đường mặt cắt A–B (trên nhãn đồng mức để luôn thấy)
   'ghi-nguon-fabdem',

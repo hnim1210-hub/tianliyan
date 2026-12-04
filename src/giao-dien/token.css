@@ -138,6 +138,14 @@
   --ban-do-mat-cat-vien: #ffffff;
   --ban-do-net-mat-cat: 3px;
   --ban-do-net-mat-cat-vien: 6px;
+  /* C7 (04/12/2026): lô đất – xanh lục lam, khác hẳn mặt cắt (hồng), nước (xanh dương), đồng mức (nâu), la bàn (đỏ). */
+  --ban-do-lo-dat: #00838f;
+  --ban-do-lo-dat-vien: #ffffff; /* viền sáng dưới đường ranh lô */
+  --ban-do-lo-dat-nen: rgba(0, 131, 143, 0.22); /* nền mờ trong lô */
+  --ban-do-net-lo-dat: 3px;
+  --ban-do-net-lo-dat-vien: 6px;
+  --co-goc-lo: 18px; /* chấm góc lô nhìn thấy (vùng chạm vẫn ≥ --nut-toi-thieu) */
+  --co-tam-lo: 22px; /* dấu tâm lô */
   /* Dấu A, B, con trỏ mặt cắt khi bị sườn núi che ở 3D (MapLibre mặc định 0,2 – gần như mất). */
   --ban-do-do-mo-dau-khuat: 0.85;
   /* Lớp tô màu địa thế: độ trong của cả lớp (vẫn thấy bóng núi, đường, nước bên dưới). */
