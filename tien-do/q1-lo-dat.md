@@ -20,7 +20,7 @@
 Ghi sổ, push nhánh, nhắn GM "ĐÃ XONG – chờ GM chấm".
 
 ## Trạng thái
-**ĐÃ XONG – chờ GM chấm** (04/12/2026, phiên Q1, nhánh `claude/q1-lo-dat`).
+**ĐÃ XONG vòng 2 – chờ GM chấm** (04/12/2026, phiên Q1, nhánh `claude/q1-lo-dat`).
 
 ### Đã làm
 - `src/lo-dat/hinh-lo.ts` (thuần, 6 test): tâm lô = trọng tâm diện tích trên mặt phẳng chiếu cục bộ (vuông, chữ L, tam giác, < 3 góc/thẳng hàng,
@@ -48,3 +48,16 @@ Ghi sổ, push nhánh, nhắn GM "ĐÃ XONG – chờ GM chấm".
 | kiem-bo-cuc × 2 | 0 lỗi |
 | kiem-tranh-che-chung | ĐẠT 128 · GIỚI HẠN 66 · LỖI 2 – cùng loại ca 3D xoay/đổi cỡ đã báo ở tích hợp vòng 3 (375×700 3D xoay −40°, 812×375 3D → 375×812); lô đất không bật trong script này |
 | Ảnh | `docs/anh/lo-dat-2d.png`, `lo-dat-3d.png`, `lo-dat-375.png` (lô chữ L + la bàn tại tâm, mặt la bàn 40 %) |
+
+### Vòng 2 (GM chấm vòng 1: 8/8 đạt; GM duyệt thu gọn thanh trượt Phóng đại 640–1023 px)
+1. **Ranh tự cắt (hình nơ):** `tuCat()` trong hinh-lo.ts (test hình nơ + ranh chạm chính nó); `tamLo` → null; `chuanHoaLo` mở lô nếu tự cắt.
+   Công cụ: "Xong" và "Đặt la bàn vào tâm lô" khoá, báo "Ranh lô bị cắt chéo – sửa thứ tự góc…", không vẽ nền, không có dấu tâm;
+   kéo góc thành hình nơ → lô mở lại để sửa.
+2. **Chạm giữ bắt đầu trên dấu** (góc lô, A/B, tâm/tay nắm la bàn) không đặt la bàn (cham-ban-do.ts). Kiểm bằng chạm giữ ngón tay thật
+   (CDP Input.dispatchTouchEvent) trên góc lô + đối chứng trên bản đồ trống vẫn dời la bàn.
+3. **Thẻ lô lộ trọn:** xác nhận lỗi (1280: thẻ la bàn giãn đẩy thẻ lô xuống dưới dải mờ). Sửa: thẻ khác trong khu trên đổi cỡ khi công cụ lô bật
+   → `cuonToiTrongKhuTren(thẻ lô)`. Script đo nút trong thẻ không dưới dải mờ; góc lô bị che chỉ chấp nhận khi bộ điều phối báo không vừa.
+- Nên sửa: xoá lô gỡ hẳn dấu góc; dấu tâm dùng token (`--co-cham-tam-lo`, ::after); điểm ngắt tablet `(40em < width < 64em) and (height > 31.25em)`;
+  script thêm 800×1280.
+- Kiểm: npm test 156/156; kiem-lo-dat (1280, 800×1280, 375 × 2D/3D) tất cả đạt; kiem-la-ban, kiem-mat-cat, kiem-nho-trang-thai đạt;
+  kiem-bo-cuc ×2 0 lỗi; kiem-cham-3d 0 lỗi.
