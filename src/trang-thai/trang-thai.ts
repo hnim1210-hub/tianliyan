@@ -37,6 +37,17 @@ export interface TrangThai {
   diaThe: DiaThe;
   /** Công cụ đang nhận cú chạm bản đồ (Q2). */
   congCuCham: CongCuCham;
+  /** Độ rõ (opacity, %) của MẶT la bàn – vòng, vạch, chữ sơn; 20–100, bước 5 (Q1). Tia, tâm, tay nắm, ô sơn tô sáng luôn rõ. */
+  doMoLaBan: number;
+}
+
+/** Giới hạn độ mờ la bàn (%): dưới 20 % mặt la bàn gần như biến mất. */
+export const DO_MO_LA_BAN = { min: 20, max: 100, buoc: 5 } as const;
+/** Chuẩn hoá độ mờ la bàn: kẹp 20–100, làm tròn theo bước 5 (hàm thuần, có test). Không phải số → null. */
+export function chuanHoaDoMo(v: unknown): number | null {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+  const { min, max, buoc } = DO_MO_LA_BAN;
+  return Math.min(max, Math.max(min, Math.round(v / buoc) * buoc));
 }
 
 export const TRANG_THAI_DAU: TrangThai = {
@@ -54,6 +65,7 @@ export const TRANG_THAI_DAU: TrangThai = {
   cheDoMau: 'tu-dong',
   diaThe: 'tat',
   congCuCham: 'cao-do',
+  doMoLaBan: 100,
 };
 
 type NguoiNghe = (moi: TrangThai, cu: TrangThai) => void;

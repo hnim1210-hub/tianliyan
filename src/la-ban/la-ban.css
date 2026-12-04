@@ -219,3 +219,18 @@
 .lb-cum {
   white-space: nowrap;
 }
+
+/* Độ mờ MẶT la bàn (thanh trượt trong thẻ; JS đặt --la-ban-do-ro 0,2–1 trên .lb-dau). Chỉ nền quạt, viền, chữ sơn, vạch bắc,
+   chữ thập, lòng la bàn mờ đi; ô sơn đang tô sáng (hướng/tọa), tia, tâm, tay nắm giữ rõ – như la bàn in trên giấy can. */
+.lb-svg .lb-quat:not(.huong, .toa),
+.lb-svg .lb-chu:not(.huong, .toa),
+.lb-svg .lb-vien,
+.lb-svg .lb-bac,
+.lb-svg .lb-chu-thap,
+.lb-svg .lb-long {
+  opacity: var(--la-ban-do-ro, 1);
+}
+.lb-do-mo input {
+  flex: 1 1 var(--rong-thanh-truot);
+  min-width: var(--rong-thanh-truot);
+}

@@ -88,3 +88,14 @@ test('locTrangThai: nhớ lớp Đường, Nhà 3D và khoảng đồng mức (c
   assert.deepEqual(locTrangThai({ khoangDongMuc: 'tu-dong' }), { khoangDongMuc: 'tu-dong' });
   assert.deepEqual(locTrangThai({ khoangDongMuc: 7, duong: 'co' }), {});
 });
+
+test('độ mờ la bàn: nhớ được, kẹp 20–100, làm tròn bước 5, sai kiểu thì bỏ', () => {
+  assert.deepEqual(locTrangThai({ doMoLaBan: 30 }), { doMoLaBan: 30 });
+  assert.deepEqual(locTrangThai({ doMoLaBan: 5 }), { doMoLaBan: 20 });
+  assert.deepEqual(locTrangThai({ doMoLaBan: 250 }), { doMoLaBan: 100 });
+  assert.deepEqual(locTrangThai({ doMoLaBan: 47 }), { doMoLaBan: 45 });
+  assert.deepEqual(locTrangThai({ doMoLaBan: '30' }), {});
+  assert.deepEqual(locTrangThai({ doMoLaBan: Number.NaN }), {});
+  // Lưu → đọc lại (vòng tròn qua JSON như localStorage).
+  assert.deepEqual(docDuLieuLuu(JSON.stringify({ trangThai: { doMoLaBan: 35 } }))?.trangThai, { doMoLaBan: 35 });
+});
