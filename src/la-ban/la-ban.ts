@@ -35,6 +35,7 @@ import {
   type TrangThaiLaBan,
 } from './trang-thai-la-ban.ts';
 import { layBoGiu, phongQuanh, type HinhChuNhat } from '../giao-dien/vung-trong.ts';
+import { DO_MO_LA_BAN, datTrangThai, layTrangThai, theoDoi } from '../trang-thai/trang-thai.ts';
 import { HET_HAN_WMM } from './wmm.ts';
 
 /** Chỗ trống không đủ cho la bàn cỡ chuẩn: thu nhỏ tới tối đa còn một nửa trước khi chịu để vòng ngoài bị che. */
@@ -307,7 +308,30 @@ export function khoiTaoLaBan(map: BanDo) {
     nhomVong.append(b);
     return [v, b] as const;
   });
-  dieuKhien.append(nhomBac, nhomVong);
+  // Độ mờ MẶT la bàn (như la bàn in trên giấy can đặt lên bản đồ): chỉ vòng, vạch, chữ sơn mờ đi; tia, tâm, tay nắm, ô sơn
+  // đang tô sáng luôn rõ. Cùng kiểu thanh trượt "Phóng đại độ cao" (nhom thanh-truot). Nhớ trên máy (trạng thái chung, nho-trang-thai).
+  const truotMo = tao('label', 'nhom thanh-truot lb-do-mo');
+  const oMo = document.createElement('input');
+  Object.assign(oMo, { type: 'range', min: String(DO_MO_LA_BAN.min), max: String(DO_MO_LA_BAN.max), step: String(DO_MO_LA_BAN.buoc) });
+  oMo.dataset.id = 'la-ban-do-mo';
+  oMo.setAttribute('aria-label', 'Độ mờ mặt la bàn (độ rõ, %)');
+  const soMo = document.createElement('output');
+  oMo.addEventListener('input', () => datTrangThai({ doMoLaBan: Number(oMo.value) }));
+  truotMo.title = 'Làm mờ mặt la bàn để thấy địa hình bên dưới (tia, tâm, tay nắm, sơn đang chỉ vẫn rõ)';
+  truotMo.append(tao('span', '', 'Độ mờ'), oMo, soMo);
+  const apDoMo = (phanTram: number) => {
+    oMo.value = String(phanTram);
+    soMo.textContent = `${phanTram} %`;
+    const ro = phanTram / 100;
+    dau.style.setProperty('--la-ban-do-ro', String(ro));
+    // Chữ sơn mờ chậm hơn nền ô (căn bậc hai, có sàn – token): ở 30 % nền gần trong suốt mà chữ vẫn đọc được.
+    const san = docTokenSo('--la-ban-do-ro-chu-toi-thieu') || 0.6;
+    dau.style.setProperty('--la-ban-do-ro-chu', String(Math.round(Math.max(Math.sqrt(ro), Math.min(1, san)) * 1000) / 1000));
+    dau.toggleAttribute('data-mo', phanTram < 100);
+  };
+  apDoMo(layTrangThai().doMoLaBan);
+  theoDoi((t, cu) => t.doMoLaBan !== cu.doMoLaBan && apDoMo(t.doMoLaBan));
+  dieuKhien.append(nhomBac, nhomVong, truotMo);
   const chuLech = tao('p', 'lb-lech chu-phu');
   const chuHetHan = tao('p', 'chu-loi');
   const chuNhieu = tao('p', 'lb-canh-bao chu-phu', CHU_CANH_BAO_NHIEU);

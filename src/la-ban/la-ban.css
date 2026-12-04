@@ -89,6 +89,11 @@
   stroke-width: var(--la-ban-net-tia);
   stroke-dasharray: var(--la-ban-net-dut);
 }
+.lb-tia-toa-vien {
+  stroke: var(--ban-do-la-ban-tia-vien);
+  stroke-width: var(--la-ban-net-tia-vien);
+  stroke-linecap: round;
+}
 .lb-tay-nam-hinh {
   fill: var(--ban-do-la-ban-huong);
   stroke: var(--ban-do-la-ban-tam);
@@ -218,4 +223,32 @@
 }
 .lb-cum {
   white-space: nowrap;
+}
+
+/* Độ mờ MẶT la bàn (thanh trượt trong thẻ; JS đặt --la-ban-do-ro 0,2–1 trên .lb-dau). Chỉ nền quạt, viền, chữ sơn, vạch bắc,
+   chữ thập, lòng la bàn mờ đi; ô sơn đang tô sáng (hướng/tọa), tia, tâm, tay nắm giữ rõ – như la bàn in trên giấy can. */
+.lb-svg .lb-quat:not(.huong, .toa),
+.lb-svg .lb-vien,
+.lb-svg .lb-bac,
+.lb-svg .lb-chu-thap,
+.lb-svg .lb-long {
+  opacity: var(--la-ban-do-ro, 1);
+}
+/* Chữ sơn mờ chậm hơn nền (JS: --la-ban-do-ro-chu = max(√mức, sàn)); đang mờ thì thêm quầng sáng để đọc được trên nền tối. */
+.lb-svg .lb-chu:not(.huong, .toa) {
+  opacity: var(--la-ban-do-ro-chu, 1);
+}
+.lb-dau[data-mo] .lb-chu:not(.huong, .toa) {
+  paint-order: stroke;
+  stroke: var(--ban-do-la-ban-quang-chu);
+  stroke-width: var(--la-ban-net-quang-chu);
+  stroke-linejoin: round;
+}
+/* Hàng riêng, kéo đủ bề ngang thẻ (ngang mép phải với các hàng nút trên). */
+.lb-do-mo {
+  flex: 1 1 100%;
+}
+.lb-do-mo input {
+  flex: 1 1 var(--rong-thanh-truot);
+  min-width: var(--rong-thanh-truot);
 }

@@ -2,7 +2,7 @@
 // Ví dụ đời thường: kẹp trang sách – mở lại là đúng trang, đúng chỗ đang đọc.
 // Lưu bằng localStorage (bọc try/catch: chế độ ẩn danh/chặn lưu thì app vẫn chạy, chỉ không nhớ).
 import type { Map as BanDo } from 'maplibre-gl';
-import { TRANG_THAI_DAU, datTrangThai, layTrangThai, theoDoi, type CheDo, type TrangThai } from '../trang-thai/trang-thai.ts';
+import { TRANG_THAI_DAU, chuanHoaDoMo, datTrangThai, layTrangThai, theoDoi, type CheDo, type TrangThai } from '../trang-thai/trang-thai.ts';
 
 const KHOA = 'tianliyan:trang-thai:v1';
 /** Góc nghiêng mặc định khi mở 3D từ link thiếu góc nghiêng (khớp NGHIENG_3D trong tao-ban-do.ts). */
@@ -13,6 +13,7 @@ const CHO_LUU_MS = 400;
 const TRUONG_NHO = [
   'cheDo', 'phongDai', 'doBong', 'dongMuc', 'nuoc', 'veTinh', 'cheDoMau', 'duong', 'khoiNha', 'khoangDongMuc',
   'diaThe', // Q2: lớp độ dốc / hướng sườn (congCuCham là thao tác tạm thời: không nhớ)
+  'doMoLaBan', // Q1: độ mờ mặt la bàn
 ] as const;
 type TruongNho = (typeof TRUONG_NHO)[number];
 
@@ -40,6 +41,12 @@ export function locTrangThai(tho: unknown): Partial<Pick<TrangThai, TruongNho>> 
     const ds = GIA_TRI_HOP_LE[k];
     if (ds && !ds.includes(v)) continue;
     if (k === 'phongDai' && !((v as number) >= 1 && (v as number) <= 3)) continue;
+    if (k === 'doMoLaBan') {
+      // Ngoài 20–100 (dữ liệu hỏng/tay sửa) thì kẹp về giới hạn gần nhất, không bỏ hẳn.
+      const d = chuanHoaDoMo(v);
+      if (d !== null) kq[k] = d;
+      continue;
+    }
     kq[k] = v;
   }
   return kq as Partial<Pick<TrangThai, TruongNho>>;
