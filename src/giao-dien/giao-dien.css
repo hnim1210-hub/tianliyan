@@ -492,9 +492,19 @@ body {
 }
 
 /* Tablet dọc (640–1023 px, thanh công cụ luôn hiện đủ trên MỘT dòng): sau khi thêm La bàn + Mặt cắt, thanh không còn đủ chỗ
-   → nút Giao diện chỉ còn biểu tượng (tên đầy đủ vẫn ở aria-label và title). */
+   → nút Giao diện chỉ còn biểu tượng (tên đầy đủ vẫn ở aria-label và title). Thêm Lô đất (C7): thanh trượt Phóng đại gọn lại
+   (rãnh ngắn hơn, ô số vừa chữ, đệm nhỏ hơn); tên + gợi ý "Chỉ dùng ở 3D" vẫn hiện đủ. */
 @media (min-width: 40.0625em) and (max-width: 63.9375em) and (min-height: 31.3125em) {
   [data-id='giao-dien'] > span {
     display: none;
+  }
+  #thanh-cong-cu .thanh-truot {
+    padding: 0 var(--khoang-2);
+  }
+  #thanh-cong-cu .thanh-truot input {
+    width: var(--rong-thanh-truot-gon);
+  }
+  #thanh-cong-cu .thanh-truot output {
+    min-width: 0;
   }
 }

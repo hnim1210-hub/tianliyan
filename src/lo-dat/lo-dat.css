@@ -74,7 +74,8 @@
 .lo-goc::before {
   content: '';
   position: absolute;
-  inset: calc((var(--co-goc-lo) - var(--nut-toi-thieu)) / 2);
+  /* inset tính từ mép TRONG viền: trừ thêm bề dày viền để vùng chạm ngoài cùng đủ --nut-toi-thieu. */
+  inset: calc((var(--co-goc-lo) - var(--nut-toi-thieu)) / 2 - var(--vien-focus));
   border-radius: 50%;
 }
 /* Tâm lô: vòng rỗng + chấm giữa (khác dấu góc), không nhận chạm (chạm xuyên xuống bản đồ). */
@@ -88,8 +89,9 @@
   box-shadow: 0 0 0 var(--vien-focus) var(--ban-do-lo-dat-vien);
   pointer-events: none;
 }
-/* Dấu lô dưới dấu điểm mặt cắt (A, B, con trỏ) như la bàn: dấu đo của công cụ khác phải đọc được. */
+/* Góc lô là tay nắm chỉnh sửa: nằm TRÊN đĩa la bàn (la bàn z-index 0) như dấu A, B mặt cắt – la bàn đặt vào tâm lô vẫn
+   kéo được góc. Tâm lô cũng nằm trên đĩa để thấy trùng tâm la bàn. */
 .lo-goc,
 .lo-tam {
-  z-index: 0;
+  z-index: 1;
 }

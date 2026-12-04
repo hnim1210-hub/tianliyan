@@ -197,6 +197,7 @@
   --mo-tat: 0.45; /* độ mờ phần tử bị khóa */
   --thoi-gian-chuyen: 150ms;
   --rong-thanh-truot: 96px;
+  --rong-thanh-truot-gon: 60px; /* tablet dọc 640–1023 px: thanh công cụ phải vừa một dòng (C7 thêm Lô đất) */
   --rong-o-tim-kiem: 360px; /* P4: ô tìm kiếm */
   --cao-ds-ket-qua: 240px; /* P4: danh sách kết quả tìm kiếm, quá thì cuộn */
   --co-bieu-tuong: 34px; /* biểu tượng trong nút 44 px (mũi tên chỉ Bắc) */

@@ -243,7 +243,13 @@ export function khoiTaoLoDat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLEleme
 
   // --- Giữ các góc + tâm lô trong vùng trống (bộ điều phối chung, cùng la bàn và mặt cắt) – chỉ khi đang vẽ/chỉnh lô.
   const boGiu = layBoGiu(map);
-  const hinhDau = (m: maplibregl.Marker): HinhChuNhat => m.getElement().getBoundingClientRect();
+  /** Hình cần lộ của một dấu: cả VÙNG CHẠM ≥ 44 px quanh tâm dấu (để còn kéo được), không chỉ chấm nhìn thấy. */
+  const hinhDau = (m: maplibregl.Marker): HinhChuNhat => {
+    const r = m.getElement().getBoundingClientRect();
+    const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+    const n = Math.max(r.width, r.height, docTokenSo('--nut-toi-thieu')) / 2;
+    return { left: x - n, right: x + n, top: y - n, bottom: y + n };
+  };
   const dtLo = boGiu.dangKy({
     // Mức: mọi góc + tâm → (không vừa) tâm.
     hinh: () => {
