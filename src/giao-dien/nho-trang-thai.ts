@@ -12,6 +12,7 @@ const CHO_LUU_MS = 400;
 /** Các trường được nhớ. nguonVeTinh, thongBao là trạng thái tạm thời: không nhớ. */
 const TRUONG_NHO = [
   'cheDo', 'phongDai', 'doBong', 'dongMuc', 'nuoc', 'veTinh', 'cheDoMau', 'duong', 'khoiNha', 'khoangDongMuc',
+  'diaThe', // Q2: lớp độ dốc / hướng sườn (congCuCham là thao tác tạm thời: không nhớ)
 ] as const;
 type TruongNho = (typeof TRUONG_NHO)[number];
 
@@ -25,6 +26,7 @@ const GIA_TRI_HOP_LE: Partial<Record<TruongNho, readonly unknown[]>> = {
   cheDo: ['2d', '3d'],
   cheDoMau: ['tu-dong', 'sang', 'toi'],
   khoangDongMuc: ['tu-dong', 5, 10, 20, 50],
+  diaThe: ['tat', 'do-doc', 'huong-suon'],
 };
 
 /** Lọc dữ liệu đọc từ máy: bỏ trường lạ, sai kiểu, ngoài phạm vi (hàm thuần, có test). */

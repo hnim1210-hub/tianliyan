@@ -1,0 +1,221 @@
+/* La bàn 24 sơn (Q1). Chỉ dùng token (token.css), không viết mã màu/cỡ ở đây (B13). */
+
+/* Khung Marker: phần lớn mặt la bàn để chạm xuyên xuống bản đồ (kéo/zoom bản đồ bình thường);
+   chỉ tâm, tay nắm và dải dọc tia hướng nhận chạm. */
+.lb-dau {
+  /* Dưới các dấu điểm của công cụ khác (A, B, con trỏ mặt cắt): la bàn là nền đo, dấu điểm phải luôn đọc được. */
+  z-index: 0;
+  /* --la-ban-thu-nho (JS đặt, 0,5–1): co la bàn vừa chỗ trống khi thẻ/ghi chú chiếm chỗ (xem giuTrong trong la-ban.ts). */
+  width: calc(min(var(--la-ban-co), var(--la-ban-ti-le-man)) * var(--la-ban-thu-nho, 1));
+  height: calc(min(var(--la-ban-co), var(--la-ban-ti-le-man)) * var(--la-ban-thu-nho, 1));
+  pointer-events: none;
+}
+.lb-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  font-family: var(--phong-chu);
+}
+.lb-svg .lb-quat {
+  stroke: var(--ban-do-la-ban-vach);
+  stroke-width: var(--la-ban-net-vach);
+}
+.lb-vong-dia .lb-quat {
+  fill: var(--ban-do-la-ban-dia);
+}
+.lb-vong-nhan .lb-quat {
+  fill: var(--ban-do-la-ban-nhan);
+}
+.lb-vong-thien .lb-quat {
+  fill: var(--ban-do-la-ban-thien);
+}
+.lb-svg .lb-quat.huong {
+  fill: var(--ban-do-la-ban-huong);
+}
+.lb-svg .lb-quat.toa {
+  fill: var(--ban-do-la-ban-toa);
+}
+.lb-chu {
+  fill: var(--ban-do-la-ban-chu-phu);
+  font-size: var(--la-ban-co-chu-phu);
+  font-weight: var(--dam-chu-nut);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+/* Vòng chính (Địa bàn): chữ to và đậm hơn, viền đậm. */
+.lb-vong-dia .lb-chu {
+  fill: var(--ban-do-la-ban-chu);
+  font-size: var(--la-ban-co-chu);
+  font-weight: var(--dam-chu-dam);
+}
+.lb-vong-dia .lb-vien {
+  stroke-width: var(--la-ban-net-vien-dia);
+}
+.lb-svg .lb-chu.huong {
+  fill: var(--ban-do-la-ban-huong-chu);
+}
+.lb-svg .lb-chu.toa {
+  fill: var(--ban-do-la-ban-toa-chu);
+}
+.lb-khung-ngoai {
+  fill: none;
+  pointer-events: none;
+}
+.lb-vien {
+  fill: none;
+  stroke: var(--ban-do-la-ban-vach);
+  stroke-width: var(--la-ban-net-tia);
+}
+.lb-long {
+  fill: var(--ban-do-la-ban-long);
+}
+.lb-chu-thap {
+  stroke: var(--ban-do-la-ban-vach);
+  stroke-width: var(--la-ban-net-vach);
+}
+.lb-bac {
+  fill: var(--ban-do-la-ban-bac);
+  stroke: var(--ban-do-la-ban-tam);
+  stroke-width: var(--la-ban-net-vach);
+}
+.lb-tia-huong {
+  stroke: var(--ban-do-la-ban-huong);
+  stroke-width: var(--la-ban-net-tia);
+  stroke-linecap: round;
+}
+.lb-tia-toa {
+  stroke: var(--ban-do-la-ban-toa);
+  stroke-width: var(--la-ban-net-tia);
+  stroke-dasharray: var(--la-ban-net-dut);
+}
+.lb-tay-nam-hinh {
+  fill: var(--ban-do-la-ban-huong);
+  stroke: var(--ban-do-la-ban-tam);
+  stroke-width: var(--la-ban-net-tam);
+}
+.lb-tam {
+  pointer-events: none;
+  fill: var(--ban-do-la-ban-tam);
+  stroke: var(--ban-do-la-ban-vach);
+  stroke-width: var(--la-ban-net-tam);
+}
+.lb-tam-cham {
+  fill: var(--ban-do-la-ban-huong);
+  pointer-events: none;
+}
+/* Vùng nhận chạm (vô hình nhưng vẫn bắt chạm). */
+.lb-tam-vung,
+.lb-tay-nam,
+.lb-tia-cham {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.lb-tay-nam,
+.lb-tam-vung {
+  fill: transparent;
+}
+.lb-tia-cham {
+  stroke: transparent; /* độ rộng đặt bằng JS theo cỡ màn + góc nghiêng (vùng chạm ≥ 44 px) */
+}
+.lb-dau.dang-keo .lb-tam-vung,
+.lb-dau.dang-keo .lb-tay-nam,
+.lb-dau.dang-keo .lb-tia-cham {
+  cursor: grabbing;
+}
+
+/* Thẻ đọc số trong khu trên (#khe-la-ban). */
+#khe-la-ban {
+  display: flex;
+  flex-direction: column;
+}
+#khe-la-ban:empty,
+#khe-la-ban:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.lb-the {
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-1);
+  max-width: var(--rong-o-tim-kiem);
+}
+.lb-the p {
+  margin: 0;
+}
+.lb-hang-dau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--khoang-2);
+}
+.lb-goc {
+  font-size: var(--co-chu);
+}
+.lb-bang {
+  border-collapse: collapse;
+}
+.lb-bang th,
+.lb-bang td {
+  text-align: left;
+  padding: 0 var(--khoang-3) 0 0;
+  font-weight: normal;
+}
+.lb-bang th {
+  color: var(--mau-chu-phu);
+}
+.lb-bang td {
+  font-weight: var(--dam-chu-dam);
+}
+.lb-nut-dau {
+  display: flex;
+  gap: var(--khoang-1);
+}
+.lb-nut-dau > .nut {
+  border: var(--vien-mong) solid var(--mau-vien);
+  border-radius: var(--bo-goc);
+}
+.lb-tom-tat {
+  font-weight: var(--dam-chu-dam);
+}
+.lb-chi-tiet {
+  display: flex;
+  flex-direction: column;
+}
+.lb-bang {
+  margin-bottom: var(--khoang-1);
+}
+/* Dạng gọn: chỉ dòng hướng + tóm tắt sơn 3 vòng + cảnh báo; dạng mở: bảng thay cho dòng tóm tắt. */
+.lb-the[data-gon] > .lb-chi-tiet,
+.lb-the:not([data-gon]) > .lb-tom-tat {
+  display: none;
+}
+/* Màn thấp (điện thoại ngang): dạng gọn chỉ còn MỘT dòng (hướng + nút) – nhường chiều cao cho thẻ mặt cắt, chú giải. */
+@media (max-height: 31.25em) {
+  .lb-the[data-gon] > :not(.lb-hang-dau) {
+    display: none;
+  }
+}
+.lb-dieu-khien {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--khoang-2);
+}
+
+/* Màn nhỏ: một bảng một lúc (như thanh công cụ) – ghi nguồn mở thì tạm ẩn thẻ la bàn (JS đặt data-an-tam). */
+.lb-the[data-an-tam] {
+  display: none;
+}
+/* Nút bật/tắt vòng hai dòng: tên vòng + vị trí trên mặt la bàn. */
+.lb-nut-vong {
+  flex-direction: column;
+  gap: 0;
+  line-height: var(--dong-chu-gon);
+}
+.lb-vi-tri-vong {
+  font-size: var(--co-chu-rat-nho);
+  font-weight: normal;
+}
+.lb-cum {
+  white-space: nowrap;
+}

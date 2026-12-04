@@ -292,3 +292,174 @@ MapLibre). Thứ tự từ trên xuống:
 - Sáng/tối: token tự đổi theo `html[data-giao-dien="toi"]`; P4 dùng `var(--…)` là tự đúng cả hai chế độ.
 - Kiểm bố cục `scripts/kiem-bo-cuc.mjs` đã gom `#khe-tim-kiem`, `#khe-cao-do` vào danh sách phần tử phải không chồng
   lấn, không ra ngoài màn.
+
+## 11. La bàn 24 sơn (Q1, 02/12/2026)
+
+Ví dụ đời thường: la bàn là "máy đo"; Q3 chỉ cần đọc **phiếu kết quả** máy đo in ra, không cần biết máy chạy thế nào.
+
+**Thư mục `src/la-ban/`** (Q1):
+
+| File | Việc |
+|---|---|
+| `son.ts` | Hàm thuần 24 sơn 3 vòng: `DANH_SACH_SON`, `sonTaiGoc(goc, vong)`, `soSon`, `khoangSon`, `chuanHoaGoc`, `gocToa`, `sonHuongToa`, `dinhDangGoc` |
+| `wmm.ts` + `he-so-wmm2025.ts` | Độ lệch từ WMM2025 tự cài (hệ số chính thức NOAA, ghi nguồn + sha256): `tinhDoLech(lat, lng, ngay)`, `doLechTuNam`, `namThapPhan`, `ngayIso`, `PHIEN_BAN_WMM`, `HET_HAN_WMM` |
+| `do-huong.ts` | Kiểu **`KetQuaDoHuong`** (dữ liệu cho Q3), `phuongVi(a, b)`, `taoKetQuaDoHuong`, `dinhDangDoLech` |
+| `trang-thai-la-ban.ts` | Kho trạng thái la bàn (không DOM): `layLaBan`, `datLaBan`, `theoDoiLaBan`, **`layKetQuaDoHuong()`** |
+| `mat-la-ban.ts`, `la-ban.ts`, `la-ban.css` | Mặt la bàn SVG (Marker MapLibre nằm trên mặt đất), kéo tâm/kéo tia, chạm giữ, nút "La bàn", thẻ đọc số |
+
+**Quy ước góc:** độ, theo chiều kim đồng hồ từ Bắc, [0, 360) (góc âm rất nhỏ chuẩn hoá thành số lớn nhất dưới 360, không nhảy về 0;
+tên sơn so trực tiếp với ranh giới, đúng tới 1 ulp). **Sơn tọa** luôn = sơn hướng + 12 (`soSonToa`), không cộng 180° vào góc rồi
+phân loại; mọi nơi (thẻ, mặt la bàn, `KetQuaDoHuong`) dùng chung hàm này. Địa bàn chính châm: Tý ở giữa 0° (Tý = [352,5°; 7,5°));
+Nhân bàn trung châm lệch −7,5°; Thiên bàn phùng châm lệch +7,5°. Mỗi sơn là nửa khoảng [a, b). Tên sơn phân loại theo **góc gốc**
+(chưa làm tròn); `gocHienThi` làm tròn 1 số lẻ. Độ lệch từ **đông dương**: **bắc thật = bắc từ + độ lệch**.
+Tia lưu theo bắc thật (`gocBacThat`) nên đổi loại bắc không làm tia xoay trên mặt đất, chỉ đổi số đọc.
+
+**Dữ liệu cho Q3** (`import { layKetQuaDoHuong, theoDoiLaBan } from './la-ban/trang-thai-la-ban.ts'`):
+
+```ts
+interface KetQuaDoHuong {
+  tam: { lng: number; lat: number }; // tâm la bàn (WGS84)
+  goc: number;            // góc hướng GỐC theo loại bắc đang chọn, [0, 360)
+  gocHienThi: string;     // "123,4°"
+  loaiBac: 'tu' | 'that'; // bắc từ / bắc thật
+  gocBacThat: number;     // cùng hướng đọc theo bắc thật
+  gocBacTu: number;       // cùng hướng đọc theo bắc từ
+  doLech: number;         // độ lệch từ tại tâm (độ, đông dương)
+  ngay: string;           // ngày tính độ lệch, YYYY-MM-DD (lịch của máy)
+  phienBanWmm: string;    // 'WMM2025'
+  ngoaiHanWmm: boolean;   // sau 31/12/2029: độ lệch chỉ để tham khảo
+  son: { dia: TenSon; nhan: TenSon; thien: TenSon };    // sơn hướng 3 vòng
+  sonToa: { dia: TenSon; nhan: TenSon; thien: TenSon }; // sơn tọa (đối 180°) 3 vòng
+}
+layKetQuaDoHuong(): KetQuaDoHuong | null   // null khi la bàn tắt/chưa đặt
+theoDoiLaBan((t) => void): () => void      // nghe mọi thay đổi (đặt, kéo, đổi bắc, bật/tắt vòng)
+```
+Lưu điểm khảo sát: lưu nguyên đối tượng (đã là JSON thuần). Xuất PDF: in `gocHienThi`, `TEN_BAC[loaiBac]` (`do-huong.ts`),
+`dinhDangDoLech(doLech)`, `phienBanWmm`, `ngay`, 3 vòng `son`/`sonToa` (tên vòng đầy đủ: `TEN_VONG` trong `son.ts`).
+
+**Gắn vào giao diện (chỉ thêm):** `main.ts` gọi `khoiTaoLaBan(map)` sau `khoiTaoTimKiem`; nút "La bàn" (`data-id="la-ban"`) được
+chèn ngay sau nhóm 2D|3D của thanh công cụ, trước `#nhom-cong-cu` (luôn hiện, cả màn nhỏ); thẻ đọc số nằm trong khe mới
+**`#khe-la-ban`** (`index.html`, ngay dưới `#khe-cao-do`; rỗng/ẩn thì không chiếm chỗ). Màn nhỏ thẻ mở dạng gọn (một dòng sơn 3 vòng),
+nút ▾ mở chi tiết; màn nhỏ mở ghi nguồn thì tạm ẩn thẻ.
+- **Giữ la bàn trong vùng trống:** đăng ký với bộ điều phối chung (mục 13): mức [vòng ngoài + tay nắm] → [tâm + tay nắm] → [tâm], co được
+  tới 50 % (`--la-ban-thu-nho` trên `.lb-dau`) nhưng không nhỏ tới mức vùng chạm tâm/tay nắm chồng nhau; hết cách thì thu gọn thẻ (trừ khi người dùng đã tự mở chi tiết).
+- Vùng kéo (tâm, tay nắm, dải dọc tia) là hình vô hình, bán kính tính lại theo cỡ la bàn và góc nghiêng (tới 60°) để luôn ≥ 44 px.
+- Chữ tên sơn lật theo góc xoay bản đồ (không lộn ngược). Nghiêng ≥ 75° hiện gợi ý giảm nghiêng (thẻ đọc số vẫn đúng).
+- Chạm giữ ~0,6 s lên bản đồ: đặt/dời la bàn (cơ chế chạm chung, mục 13).
+- Kéo tia ở 3D: hướng = phương vị Mercator từ tâm tới **điểm mặt đất** dưới ngón tay (chạm bầu trời/sát chân trời thì bỏ qua,
+  dùng `phanLoaiDiem` của P4).
+- Cửa kiểm thử: `window.__tianliyan.laBan` (`bat`, `tat`, `datTai`, `layLaBan`, `datLaBan`, `layKetQuaDoHuong`, `doLechHienTai`).
+- Kiểm: `npm test` (`src/la-ban/*.test.ts`), `node scripts/kiem-la-ban.mjs` (cần build; chụp `docs/anh/la-ban-*.png`),
+  `node scripts/kiem-la-ban-tranh-che.mjs` (375×700, 375×812, 812×375: đặt, ô cao độ, mở chi tiết, thông báo, đổi lớp, thả tâm, xoay),
+  `scripts/kiem-bo-cuc.mjs` (đã gồm `#khe-la-ban`, la bàn bật, thẻ mở chi tiết).
+
+## 12. Mặt cắt + độ dốc / hướng sườn (Q2, 02/12/2026)
+
+Ví dụ đời thường: mặt cắt là "nhát dao" cắt ngang quả núi để nhìn dáng; độ dốc/hướng sườn là "tô màu" từng ô đất theo độ nghiêng
+và hướng nhìn ra.
+
+**Phần chung đã thêm (báo GM):**
+
+| Chỗ | Thêm |
+|---|---|
+| `TrangThai` | `diaThe: 'tat' \| 'do-doc' \| 'huong-suon'` (mặc định `'tat'`, **được nhớ** – đã thêm vào `TRUONG_NHO`); `congCuCham: 'cao-do' \| 'mat-cat'` (mặc định `'cao-do'`, không nhớ) |
+| `ID_NGUON` | `diaThe: 'dia-the'` (raster), `matCat: 'mat-cat'` (GeoJSON) |
+| `THU_TU_LOP` | `dia-the` ngay trên `do-bong` (dưới đường, đồng mức, nước); `mat-cat-vien`, `mat-cat-duong` ngay dưới `ghi-nguon-fabdem` |
+| `index.html` | khe `#khe-mat-cat`, `#khe-chu-giai` trong `#khu-tren`, sau `#khe-cao-do` (khe chỉ chứa phần tử đang ẩn thì tự ẩn) |
+| `ban-do/tao-ban-do.ts` | `lopNgayTren` được `export` để mảng khác chèn lớp đúng thứ tự (dùng thay cho bản chép) |
+| `tim-kiem/cao-do-diem.ts` | 1 dòng: chạm bản đồ chỉ đo cao độ khi `congCuCham === 'cao-do'` (rê chuột vẫn hiện cao độ tại con trỏ) |
+| `giao-dien/token.css` | `--ban-do-mat-cat(-vien)`, `--ban-do-net-mat-cat(-vien)`, `--ban-do-do-mo-dia-the`, `--ban-do-do-doc-1..6`, `--ban-do-huong-{b,db,d,dn,n,tn,t,tb}`, `--mau-mat-cat(-vung,-thieu)` (có bản tối), `--cao-bieu-do-mat-cat`, `--net-bieu-do`, `--co-diem-bieu-do`, `--co-dau-mat-cat`, `--co-dau-con-tro`, `--co-o-mau` |
+| `vite.config.ts` | `worker.rolldownOptions.output.entryFileNames` → `assets/[name]-[hash].mjs`: worker phải đuôi `.mjs`, nếu không service worker PWA bỏ cài (coi `assets/*.js` là tệp trang chính phải trỏ tới) |
+| `main.ts` | 3 dòng gọi `khoiTaoMatCat`, `khoiTaoDiaThe`, `giuKhuTrenTrenKhuDuoi` (sau `khoiTaoTimKiem`) |
+
+**Chạm bản đồ dùng chung (`congCuCham`):** công cụ nào cần nhận cú chạm bản đồ (ví dụ Q1 đặt la bàn) thì thêm giá trị mới vào
+`CongCuCham`, đặt trạng thái khi bật công cụ và trong `map.on('click')` của mình kiểm `layTrangThai().congCuCham`. Một lúc chỉ một công cụ nhận chạm.
+
+**Mặt cắt – dữ liệu (`src/mat-cat/tinh-mat-cat.ts`, hàm thuần, có test):**
+
+```ts
+const mc: MatCat = await layMauMatCat(a, b, layO, maxzoom, kichThuocO);
+// a, b: [lng, lat]; layO: (z, x, y) => Promise<OCaoDo> (cùng kiểu với taoBoDocCaoDo)
+// mc.diem: { d /* m từ A */, lng, lat, caoDo /* m | null = không có dữ liệu */ }[]
+// mc.tongKhoangCach, mc.buoc (m), mc.z, mc.soDiemThieu, mc.loiTai
+thongKe(mc)  // { caoNhat, thapNhat, chenhCao, chenhAB } | null
+doanThieu(mc) // [từ, đến][] (m) các đoạn không có dữ liệu
+```
+
+- Điểm mẫu cách đều trên **đường tròn lớn** A–B (vòng 2; qua kinh tuyến 180° đi đường ngắn), đường vẽ trên bản đồ là chính các điểm này; bước = 1 điểm ảnh DEM tại vĩ độ giữa đoạn
+  (~18 m ở Việt Nam), tối đa `SO_DIEM_TOI_DA` = 1000 điểm (đoạn dài thì giãn bước). Đọc bằng đúng `taoBoDocCaoDo` (số khớp ô cao độ khi
+  chạm, **không nhân phóng đại**), mỗi ô xin một lần.
+- **Cho bản xuất (Q3, C5 – giấy phép):** app dùng `nguonDem.getDemTile` (có FABDEM ở Việt Nam). Bản xuất cần Copernicus thì gọi lại
+  `layMauMatCat` với `layO` chỉ đọc Mapterhorn (tự tải + giải mã terrarium); hàm không phụ thuộc nguồn.
+- Mặt cắt đang hiện: `layMatCatHienTai()` (`src/mat-cat/mat-cat.ts`) → `MatCat | null`.
+- Vẽ lại thành ảnh: `await veAnhMatCat(mc, rong, cao, tiLe)` (mặc định `ANH_MAT_CAT_MAC_DINH` = 800 × 300, ×2) → `Blob` PNG (màu/chữ đọc từ token lúc gọi, nền
+  `--mau-be-mat`). Chuỗi SVG thuần: `taoSvgMatCat(mc, rong, cao, mau, coChu, phongChu)` (`src/mat-cat/bieu-do.ts`).
+
+**Mặt cắt – giao diện:** nút "Mặt cắt" trong `#nhom-cong-cu` (màn nhỏ nằm trong "Công cụ ▾") bật `congCuCham = 'mat-cat'` → chạm A,
+chạm B → bảng trong `#khe-mat-cat`: dài, cao nhất, thấp nhất, chênh cao (cao nhất − thấp nhất), A → B; biểu đồ SVG (dải xám = không có dữ liệu,
+ghi hệ số phóng trục đứng). Rê chuột / chạm-kéo ngón tay / phím mũi tên trên biểu đồ → dấu chạy trên bản đồ (Marker, đúng ở 2D và 3D).
+Dấu A/B kéo được để chỉnh. Chạm tiếp sau khi có B = mặt cắt mới. Đóng (×) hoặc bấm lại nút = bỏ đường, dấu, trả chạm cho đo cao độ.
+
+**Độ dốc / hướng sườn (`src/do-doc/`):** công tắc "Độ dốc", "Hướng sườn" (loại trừ nhau) trong bảng "Lớp ▾"; chú giải trong
+`#khe-chu-giai`. Ô màu tạo qua giao thức `tly-dia-the://<do-doc|huong-suon>/{z}/{x}/{y}`: lấy ô từ `nguonDem.getDemTile` (cùng bộ đệm,
+không tải thêm), tính trong web worker (`worker-dia-the.ts`, ~20 ms/ô trên máy chủ; huỷ theo id: `{ huy: id }`, hàng đợi `hang-doi.ts`), trả `ImageBitmap`. Horn 3×3, mét/điểm ảnh theo
+vĩ độ **từng hàng**, viền ô lấy từ 8 ô kề (`themVien`, vòng 2); hàng đợi LIFO, ô bị huỷ không tính. Độ dốc 6 bậc nửa khoảng [5,10) [10,15) [15,20) [20,30)
+[30,40) ≥ 40°, dưới 5° không tô; hướng sườn 8 hướng (hướng xuống dốc, Bắc = [337,5°; 22,5°)), chỉ tô chỗ dốc ≥ 5°. Nhìn xa
+(zoom < 11) chú giải nhắc "dốc hiện thoải hơn thực tế".
+
+**Vùng trống:** dùng bộ điều phối chung (mục 13). Mặt cắt đăng ký A, B, con trỏ với mức ưu tiên [A, B, con trỏ] → [con trỏ, A] →
+[con trỏ, B] → [con trỏ]; hết cách thì tự thu gọn bảng (trừ khi người dùng đã tự bấm Gọn/Mở).
+
+**Khu trên không lấn khu dưới (`src/mat-cat/giu-khu-tren.ts`):** ở mọi cỡ màn, chiều cao tối đa của `#khu-tren` = đỉnh khối góc dưới
+(ghi nguồn, ghi chú, thước, mã commit) nằm cùng cột − `--khoang-2`; dài hơn thì khu trên tự cuộn. Màn nhỏ vẫn giữ trần cũ của P2 nếu thấp hơn.
+
+**Kiểm:** `npm test` (`tinh-mat-cat.test.ts`, `bieu-do.test.ts`, `tinh-do-doc.test.ts`); `node scripts/kiem-mat-cat.mjs` (cần build:
+mặt cắt Fansipan 2D/3D, rê biểu đồ, P4 không nhận chạm, độ dốc/hướng sườn Đà Lạt, 375 px, chụp `docs/anh/q2-*.png`);
+`scripts/kiem-bo-cuc.mjs` đã thêm bảng mặt cắt có kết quả + chú giải độ dốc vào ma trận.
+
+## 13. Phần chung sau tích hợp GĐ2 (Q1 + Q2, 02/12/2026)
+
+Ví dụ đời thường: hai người cùng làm trên một bàn – thay vì mỗi người tự đẩy bàn (giành nhau), có một người điều phối đẩy bàn một lần
+cho vừa cả hai.
+
+**Bộ điều phối vùng trống – `src/giao-dien/vung-trong.ts`:**
+```ts
+const bo = layBoGiu(map);            // một bộ cho mỗi bản đồ
+bo.dangKy({
+  hinh(f) { return [[...mức 0], [...mức 1], ...] | null },  // hình màn hình (đo MỚI mỗi lần), ở hệ số cỡ f; null = không giữ
+  trenMan() { ... },                  // đang trên màn? (người dùng tự kéo đi thì chỉ kéo lại sau sự kiện bắt buộc)
+  coToiThieu?() { ... }, datCo?(f) { ... },   // đối tượng co được (la bàn)
+  thuGon?(epBuoc) { ... return true },// thu gọn thẻ của mình; thường không thu cái người dùng đã tự mở, epBuoc thì thu cả cái đó
+  giaMuc?(m) { ... },                 // "giá" hạ xuống mức m (mặc định m): la bàn [0, 0,25, 1,5], mặt cắt [0, 1, 1, 2] (= số điểm bị bỏ)
+  soMucTron?: 2,                      // số mức đầu vẫn là giữ TRỌN công cụ (la bàn 2: còn tâm + tay nắm; mặc định 1)
+  neo?() { return [lng, lat] },       // điểm đại diện (tâm la bàn, giữa A–B) – 3D: đặt tâm bản đồ vào đây khi công cụ văng khỏi màn
+});
+bo.yeuCau(batBuoc?)                  // gộp trong một khung hình; batBuoc = sự kiện của app (đặt, thả, chọn điểm, dời con trỏ)
+bo.lanCuoi()                         // { dx, dy, muc, heSo, rieng? } | null (null = không vừa; muc = tổng mức đã hạ; rieng = chỉ giữ được một công cụ) – cho script kiểm (`window.__tianliyan.vungTrong()`)
+```
+- Lớp phủ đo bằng hình học (`layVatCan()`: thẻ con khu trên – phần đang thấy –, nút 4 góc, ghi nguồn, ghi chú, thước, mã bản), kể cả lớp `pointer-events:none`.
+- Tự tính lại khi: lớp phủ đổi cỡ (ResizeObserver trên khu trên, từng khe và thẻ con, nút góc), khu trên cuộn, `rotateend`/`pitchend`/`resize` (bắt buộc),
+  bản đồ yên (`idle`: địa hình 3D nạp xong; camera chưa đổi thì công cụ đã giữ lần trước vẫn được kéo về).
+- Thứ tự khi không vừa (`xepPhuongAn`, có test) – cam kết **luôn giữ TRỌN ít nhất một công cụ**: (a) mọi công cụ cùng trọn → (b) tự thu gọn thẻ
+  của công cụ (trừ thẻ người dùng đã tự mở), đo lại → (c) công cụ vừa thao tác trọn (cùng công cụ kia ở mức giảm, rồi đứng riêng) → công cụ kia
+  trọn → (d) các mức giảm. Trong mỗi phương án: co đối tượng (la bàn) trước khi bỏ phương án. 3D: phương án không vừa/giải dở thì đặt tâm vào chính
+  công cụ của nó rồi thử lại. Vẫn không có công cụ nào trọn: ép thu gọn thẻ của công cụ kia, rồi của công cụ đang dùng (về một dòng, bấm Mở lại được).
+  Màn thấp (≤ 31,25em): một thẻ mở một lúc – thao tác công cụ này thì thẻ công cụ kia thu gọn (thẻ la bàn gọn còn 1 dòng).
+  **Không bao giờ tự thu nhỏ (zoom out) bản đồ.**
+- Không dịch bản đồ khi: bản đồ đang chuyển động (đợi moveend), có con trỏ nhấn trên bản đồ (bắt ở pha capture, đợi nhả; mất focus cửa sổ = nhả).
+  Chỉ jumpTo khi tâm thật sự đổi; lượt do idle giữ nguyên phương án đang vừa, idle thất bại không thử lại → app rảnh không vẽ lại (kiem-ve-ranh.mjs).
+- Dịch: giải bằng phản hồi trong một khung hình (nhảy thử, đo lại thật, chọn lời giải có tổng quãng dịch ngắn nhất, vọt lố thì giảm nửa bước),
+  giữ trạng thái đã giải; đo lại sau một khung hình (tối đa 2 lượt). Mỗi yêu cầu mới đổi "thế hệ" → lượt cũ đang chờ bị bỏ (không dùng toạ độ cũ).
+- Hàm thuần `timDichChuyen(mucUuTien, vatCan, khung, le, daDich?)` (có test): các hình xét riêng (khe giữa hai đối tượng được có lớp phủ).
+
+**Chạm bản đồ – `src/giao-dien/cham-ban-do.ts`:** chạm/nhấp thường thuộc công cụ đang giữ `trangThai.congCuCham` ('cao-do' | 'mat-cat'),
+mỗi công cụ tự nghe `map.on('click')` và chỉ xử lý khi đúng tên mình. Chạm giữ: `ganChamGiu(map, khiGiu)` (la bàn) chạy ở mọi chế độ;
+chỉ cú click do chính lần giữ đó sinh ra (cùng `pointerId`, trong 300 ms, `detail > 0`) bị chặn; mọi `pointerdown`/`keydown` xoá cờ.
+Menu ngữ cảnh chỉ bị chặn lúc đang chạm giữ cảm ứng (MapLibre tự chặn chuột phải vì giữ chuột phải để xoay – có sẵn ở `main`).
+
+**Xếp lớp dấu:** dấu A, B, con trỏ mặt cắt (`z-index: 1`) nằm trên mặt la bàn (`z-index: 0`). Con trỏ là vòng rỗng lớn hơn dấu A/B.
+
+**Token thêm:** `--rong-thuoc-toi-da` (thước tỉ lệ 80 px, không đè ghi nguồn mở ở 375), `--net-dau-con-tro`; màn thấp (≤ 500 px cao)
+`--cao-bieu-do-mat-cat` = 96 px (`@media` cuối `token.css`).
+
+**Kiểm:** `node scripts/kiem-tranh-che-chung.mjs` (6 cỡ màn × 2D/3D 60° × chuỗi thao tác, la bàn + mặt cắt cùng bật).

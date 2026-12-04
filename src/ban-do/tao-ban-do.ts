@@ -7,7 +7,7 @@ import { ID_NGUON, OSM, THU_TU_LOP, type IdLop } from '../cau-hinh/nguon.ts';
 import { ganGhiNguonFabdem } from '../cao-do/ghi-nguon-fabdem.ts';
 import { nguonDem } from '../cao-do/nguon-dem.ts';
 import { NHAN_MAPLIBRE } from '../giao-dien/nhan-maplibre.ts';
-import { docToken } from '../giao-dien/token.ts';
+import { docToken, docTokenSo } from '../giao-dien/token.ts';
 import { apDungLop, khoiTaoLop } from '../lop/ap-dung-lop.ts';
 import { taoLop, taoNguon } from '../lop/cac-lop.ts';
 import { cauHinhEox, layCauHinhVeTinh, type CauHinhVeTinh } from '../lop/ve-tinh.ts';
@@ -54,7 +54,8 @@ export function taoBanDo(khung: HTMLElement): BanDo {
   });
   // La bàn sẵn tắt: dùng mũi tên chỉ Bắc của giao diện (src/giao-dien/chi-bac.ts, main.ts thêm vào).
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-  map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+  // Thước dài tối đa theo token: thước mặc định (100 px) chạm mép ghi nguồn khi mở ở màn 375 px (tích hợp GĐ2).
+  map.addControl(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: docTokenSo('--rong-thuoc-toi-da') }), 'bottom-left');
 
   map.once('load', () => {
     ganGhiNguonFabdem(map);
@@ -189,6 +190,6 @@ function ganVeTinh(map: BanDo, ch: CauHinhVeTinh) {
 }
 
 /** Id lớp đang có trên bản đồ nằm ngay trên `id` theo THU_TU_LOP (để addLayer chèn trước nó). */
-function lopNgayTren(map: BanDo, id: IdLop): string | undefined {
+export function lopNgayTren(map: BanDo, id: IdLop): string | undefined {
   return THU_TU_LOP.slice(THU_TU_LOP.indexOf(id) + 1).find((l) => map.getLayer(l));
 }

@@ -25,7 +25,7 @@ const LOP: readonly [KhoaLop, string][] = [
   ['khoiNha', 'Nhà 3D'],
 ];
 const CAC_KHOANG: readonly KhoangDongMuc[] = ['tu-dong', 5, 10, 20, 50];
-const MUI_TEN =
+export const MUI_TEN =
   '<svg class="bieu-tuong mui-ten" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor"/></svg>';
 
 const VONG_MAU: readonly CheDoMau[] = ['tu-dong', 'sang', 'toi'];
@@ -191,6 +191,7 @@ export function taoThanhCongCu(khung: HTMLElement, thongBao: HTMLElement, map: B
     truot.title = la3d ? 'Phóng đại độ cao địa hình 3D (không đổi số cao độ)' : 'Chỉ dùng ở chế độ 3D';
     chuMau.textContent = `Giao diện: ${TEN_MAU[t.cheDoMau]}`;
     nutMau.setAttribute('aria-label', `Giao diện: ${TEN_MAU[t.cheDoMau]} – bấm để đổi`);
+    nutMau.title = `Giao diện: ${TEN_MAU[t.cheDoMau]} – bấm để đổi`;
   };
   ve(layTrangThai());
   theoDoiDongMuc(() => ve(layTrangThai())); // khoảng đồng mức đổi theo zoom/địa hình → cập nhật chữ nút
