@@ -30,6 +30,9 @@ export function ganChamGiu(map: BanDo, khiGiu: (e: PointerEvent) => boolean): vo
   const vung = map.getCanvasContainer();
   vung.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || e.button > 0) return huyGiu(); // ngón thứ hai (chụm/xoay) hoặc chuột phải → huỷ
+    // Nhấn trên một DẤU (góc lô, A/B mặt cắt, tâm/tay nắm la bàn…) là cầm dấu đó để kéo – giữ lâu trước khi kéo không được
+    // thành "chạm giữ đặt la bàn".
+    if ((e.target as Element | null)?.closest?.('.maplibregl-marker')) return huyGiu();
     diemDau = { x: e.clientX, y: e.clientY, id: e.pointerId, camUng: e.pointerType === 'touch' };
     clearTimeout(hen);
     hen = setTimeout(() => {
