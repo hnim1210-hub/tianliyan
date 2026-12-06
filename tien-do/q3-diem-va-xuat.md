@@ -25,7 +25,8 @@
 Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / bài học), commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" ở Trạng thái và nhắn GM. Cần ảnh/ý tưởng thì báo GM.
 
 ## Trạng thái
-Đang làm (06/12/2026) – mã C4 + C5 đã viết, test đơn vị đạt; đang chạy script kiểm app thật + hồi quy.
+Đang làm (06/12/2026) – C4 + C5 xong, kiểm đạt (kiem-diem-khao-sat: tất cả; kiem-xuat 17/17; ca Esri 15/15); đang chạy hồi quy.
+**Chờ GM quyết:** thanh công cụ 2 dòng ở 800/920/1024 px (kiem-bo-cuc 3 lỗi, 85/88 ô khác đạt) do thêm nút Điểm, Xuất – đã nhắn GM 3 phương án (A gộp nút + biểu tượng ở tablet, B "Công cụ ▾" ở tablet, C chấp nhận 2 dòng).
 
 ## Đã xong
 - `src/diem-khao-sat/` (dữ liệu, kho, hiện trạng, giao diện), `src/xuat/` (style xuất, nguồn Copernicus, bản đồ phụ, la bàn ảnh, PNG, PDF,
