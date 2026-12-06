@@ -521,3 +521,10 @@ FABDEM) → bỏ + ghi chú. Ghi nguồn nằm trong dải riêng dưới ảnh 
 **Kiểm:** `npm test` (`du-lieu-diem.test.ts`, `style-xuat.test.ts`, `bao-cao-pdf.test.ts` – cần poppler để trích chữ PDF);
 `node scripts/kiem-diem-khao-sat.mjs`; `node scripts/kiem-xuat.mjs`; ca Esri: `VITE_ESRI_API_KEY=khoa-gia npm run build && XUAT_ESRI=1 node scripts/kiem-xuat.mjs`.
 Mẫu: `docs/mau-xuat/`.
+
+**Vòng 2 (06/12/2026):** bản đồ phụ có giao thức riêng – ảnh Esri `tly-anh-xuat://` (lỗi chỉ thuộc bản xuất, không đụng bộ đếm chuyển
+EOX của bản đồ đang xem) và `tly-chan-xuat://` (URL cấm bị đổi sang đây trong `transformRequest` → không ra mạng, bản xuất bị từ chối).
+Load + mỗi ảnh có hạn giờ (`HAN_CHO_VE_MS`); mọi nhánh lỗi dọn bản đồ phụ. Trạng thái xuất chụp một lần lúc bấm (`KhungXuat`).
+Kho điểm: phần hỏng → cất bản gốc `tianliyan:diem-khao-sat:hong[:thời điểm]`; không cất được → khoá ghi tới khi người dùng "Tải dữ liệu gốc".
+Thẻ Hồ sơ: hai phần gập/mở (`data-id="ho-so-diem"`, `"ho-so-xuat"`), mỗi lúc một phần.
+Cửa kiểm thử (chỉ script): `window.__tianliyanThuXuat = { hanChoMs?, nguonCam? }`.
