@@ -41,9 +41,9 @@ test('điểm hỏng: báo lỗi rõ từng loại', () => {
     [{ ...d, id: '' }, /mã/],
     [{ ...d, ten: '   ' }, /tên/],
     [{ ...d, ten: 'x'.repeat(200) }, /tên/],
-    [{ ...d, viTri: { lng: 200, lat: 10 } }, /toạ độ/],
-    [{ ...d, viTri: { lng: 10, lat: -91 } }, /toạ độ/],
-    [{ ...d, viTri: { lng: '10', lat: 10 } }, /toạ độ/],
+    [{ ...d, viTri: { lng: 200, lat: 10 } }, /tọa độ/],
+    [{ ...d, viTri: { lng: 10, lat: -91 } }, /tọa độ/],
+    [{ ...d, viTri: { lng: '10', lat: 10 } }, /tọa độ/],
     [{ ...d, caoDo: 'cao' }, /cao độ/],
     [{ ...d, taoLuc: 'hôm qua' }, /ngày/],
     [{ ...d, camera: { ...d.camera, pitch: 90 } }, /khung nhìn/],
@@ -84,7 +84,7 @@ test('tệp hỏng: báo lỗi rõ, từ chối cả tệp', () => {
     [JSON.stringify({ ...tot, phienBan: undefined }), /phiên bản/],
     [JSON.stringify({ ...tot, phienBan: 99 }), /mới hơn.*99/],
     [JSON.stringify({ ...tot, diem: 'x' }), /danh sách điểm/],
-    [JSON.stringify({ ...tot, diem: [diemMau('a'), { ...diemMau('b'), viTri: { lng: 500, lat: 0 } }] }), /Điểm thứ 2 "Đỉnh Fansipan" bị hỏng: toạ độ.*Không nhập gì cả/],
+    [JSON.stringify({ ...tot, diem: [diemMau('a'), { ...diemMau('b'), viTri: { lng: 500, lat: 0 } }] }), /Điểm thứ 2 "Đỉnh Fansipan" bị hỏng: tọa độ.*Không nhập gì cả/],
     [JSON.stringify({ ...tot, diem: [diemMau('a'), diemMau('a', 'Khác')] }), /trùng mã/],
   ];
   for (const [chuoi, mau] of ca) {
@@ -94,7 +94,7 @@ test('tệp hỏng: báo lỗi rõ, từ chối cả tệp', () => {
   }
 });
 
-test('nhập: phát hiện trùng theo mã hoặc tên + toạ độ; giữ / ghi đè', () => {
+test('nhập: phát hiện trùng theo mã hoặc tên + tọa độ; giữ / ghi đè', () => {
   const cu = [diemMau('a', 'Điểm A', 105, 21), diemMau('b', 'Điểm B', 106, 20)];
   const sua = { ...diemMau('a', 'Điểm A (sửa)', 105, 21), ghiChu: 'mới' };
   const cungCho = { ...diemMau('x', ' điểm b ', 106, 20), ghiChu: 'bản máy khác' }; // khác mã, cùng tên + chỗ
@@ -131,7 +131,7 @@ function khoGia(gioiHan = Infinity, banDau: Record<string, string> = {}): KhoLuu
 
 test('kho: ghi rồi đọc lại; kho trống = rỗng', () => {
   const kho = khoGia();
-  assert.deepEqual(docKho(kho), { du: KHO_RONG, canhBao: null });
+  assert.deepEqual(docKho(kho), { du: KHO_RONG, canhBao: null, khoaGhi: false, banGoc: null });
   const du = { ...KHO_RONG, diem: [diemMau()], doiSauSaoLuu: true };
   assert.deepEqual(ghiKho(kho, du), { ok: true, canhBaoDay: false });
   assert.deepEqual(docKho(kho).du, du);
@@ -157,10 +157,16 @@ test('kho hỏng: cất bản hỏng sang khóa riêng (không mất), mở rỗ
   assert.equal(kho.du[KHOA_HONG], '{hỏng');
   assert.equal(kho.du[KHOA_KHO], '{hỏng', 'chưa ghi đè khóa chính khi chỉ đọc');
 
-  const kho2 = khoGia(Infinity, { [KHOA_KHO]: JSON.stringify({ ...KHO_RONG, diem: [diemMau(), { id: 'x' }] }) });
+  assert.equal(kq.khoaGhi, false);
+
+  const goc2 = JSON.stringify({ ...KHO_RONG, diem: [diemMau(), { id: 'x' }] });
+  const kho2 = khoGia(Infinity, { [KHOA_KHO]: goc2, [KHOA_HONG]: 'bản hỏng cũ' });
   const kq2 = docKho(kho2);
   assert.equal(kq2.du.diem.length, 1);
   assert.match(kq2.canhBao!, /1 điểm/);
+  assert.equal(kq2.khoaGhi, false);
+  assert.equal(kho2.du[KHOA_HONG], 'bản hỏng cũ', 'không đè bản dự phòng cũ');
+  assert.ok(Object.entries(kho2.du).some(([k, v]) => k.startsWith(KHOA_HONG + ':') && v === goc2), 'bản gốc cất ở khóa dự phòng mới');
 });
 
 test('kho bị chặn (chế độ riêng tư): báo rõ, không vỡ', () => {
@@ -176,4 +182,36 @@ test('nhắc sao lưu: có điểm và chưa sao lưu / có thay đổi sau sao 
   assert.equal(canNhacSaoLuu({ ...KHO_RONG, diem: [diemMau()] }), true);
   assert.equal(canNhacSaoLuu({ ...KHO_RONG, diem: [diemMau()], lanSaoLuu: '2026-12-06T00:00:00Z' }), false);
   assert.equal(canNhacSaoLuu({ ...KHO_RONG, diem: [diemMau()], lanSaoLuu: '2026-12-06T00:00:00Z', doiSauSaoLuu: true }), true);
+});
+
+test('nhập: nhiều dòng trong tệp cùng trùng một điểm → chỉ dòng đầu dùng, dòng sau báo "thừa" (không lặng lẽ lấy dòng cuối)', async () => {
+  const { chuDongThua } = await import('./du-lieu-diem.ts');
+  const cu = [diemMau('a', 'Điểm A', 105, 21)];
+  const d1 = { ...diemMau('a', 'Điểm A', 105, 21), ghiChu: 'dòng 1' };
+  const d2 = { ...diemMau('x', 'Điểm A', 105, 21), ghiChu: 'dòng 2' }; // khác mã, cùng tên + chỗ với điểm đang có
+  const m1 = diemMau('m1', 'Mới', 106, 20);
+  const m2 = { ...diemMau('m2', 'mới ', 106, 20), ghiChu: 'lặp' }; // lặp điểm mới trong cùng tệp
+  const pl = phanLoaiNhap(cu, [d1, d2, m1, m2]);
+  assert.deepEqual(pl.trung.map(([, t]) => t.ghiChu), ['dòng 1']);
+  assert.deepEqual(pl.thua.map((d) => d.id), ['x', 'm2']);
+  assert.deepEqual(pl.moi.map((d) => d.id), ['m1']);
+  const de = gopNhap(cu, pl, 'ghi-de');
+  assert.deepEqual(de.map((d) => [d.id, d.ghiChu]), [['a', 'dòng 1'], ['m1', m1.ghiChu]]);
+  assert.match(chuDongThua(pl), /2 dòng .*chỉ dòng đầu được dùng/);
+  assert.equal(chuDongThua(phanLoaiNhap(cu, [m1])), '');
+});
+
+test('kho hỏng mà KHÔNG cất được bản gốc → khoá ghi, trả bản gốc để người dùng tải về', () => {
+  for (const goc of ['{hỏng', JSON.stringify({ ...KHO_RONG, diem: [diemMau(), { id: 'x' }] })]) {
+    const kho = khoGia(Infinity, { [KHOA_KHO]: goc });
+    const setGoc = kho.setItem;
+    kho.setItem = (k, v) => { if (k.startsWith(KHOA_HONG)) throw new Error('QuotaExceededError'); setGoc(k, v); };
+    const kq = docKho(kho);
+    assert.equal(kq.khoaGhi, true);
+    assert.equal(kq.banGoc, goc);
+    assert.match(kq.canhBao!, /KHOÁ GHI.*Tải dữ liệu gốc/);
+    assert.equal(kho.du[KHOA_KHO], goc, 'kho chính giữ nguyên');
+  }
+  const chan: KhoLuu = { getItem: () => { throw new Error('SecurityError'); }, setItem: () => {} };
+  assert.equal(docKho(chan).khoaGhi, true);
 });

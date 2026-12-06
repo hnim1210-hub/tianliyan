@@ -12,7 +12,7 @@ import { layMauMatCat, thongKe, type MatCat } from '../mat-cat/tinh-mat-cat.ts';
 import { layTrangThai } from '../trang-thai/trang-thai.ts';
 import { ghepPng } from './anh-png.ts';
 import { taoPdf, type AnhPdf } from './bao-cao-pdf.ts';
-import { laAnhTrong, LoiXuat, taoBanDoXuat, type CheDoAnh, type LopPhu } from './chup-ban-do.ts';
+import { laAnhTrong, LoiXuat, taoBanDoXuat, type CheDoAnh, type KhungXuat, type LopPhu } from './chup-ban-do.ts';
 import { chuanHoaNguonAnhEsri, dongGhiNguon, dongGiayPhep, urlThongTinEsri } from './ghi-nguon-xuat.ts';
 import { anhLaBan } from './la-ban-anh.ts';
 import { docCaoDoXuat, giaoThucXuat, layNguonXuat, layOXuat } from './nguon-xuat.ts';
@@ -65,14 +65,27 @@ interface ChuanBi {
   style: StyleSpecification;
   phu: LopPhu;
   matCatXuat: MatCat | null;
+  khung: KhungXuat;
+  /** Chế độ xem lúc bấm xuất (2D/3D, phóng đại). */
+  cheDo: '2d' | '3d';
+  phongDai: number;
 }
 
 /** Gom dữ liệu, kiểm nguồn, dựng style xuất (chung cho PNG và PDF). */
 async function chuanBi(map: BanDo, tt: ThongTinXuat, baoTien: BaoTien): Promise<ChuanBi> {
+  // Chụp TOÀN BỘ trạng thái một lần, đồng bộ, ngay lúc bấm (trước mọi lần chờ mạng): kéo bản đồ / đổi la bàn trong lúc xuất không làm
+  // bản xuất trộn hai khung.
   const luc = new Date();
   const ht = chupHienTrang(map);
-  const s = layTrangThai();
+  const s = { ...layTrangThai() };
   const song = map.getStyle();
+  const c = map.getCenter().wrap();
+  const k = map.getContainer();
+  const khung: KhungXuat = {
+    tam: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(),
+    rong: k.clientWidth, cao: k.clientHeight,
+  };
+  const choLaBan = anhLaBan(); // chép SVG la bàn ngay (đồng bộ trong hàm), chỉ phần giải mã ảnh chạy sau
 
   // Ảnh vệ tinh: chỉ Esri và chỉ khi đọc được ghi nguồn từ dữ liệu Esri; EOX bị bỏ (ghi chú trong bản xuất).
   let nguonAnhEsri: string | null = null;
@@ -93,7 +106,7 @@ async function chuanBi(map: BanDo, tt: ThongTinXuat, baoTien: BaoTien): Promise<
   ]);
   if (matCatXuat?.loiTai) throw new LoiXuat('Không tải được cao độ Copernicus dọc mặt cắt (lỗi mạng) – chưa xuất. Thử lại sau.');
 
-  const laBan = await anhLaBan();
+  const laBan = await choLaBan;
   const osm = song.layers.some(
     (l) => 'source' in l && l.source === ID_NGUON.osm && (l.layout as { visibility?: string } | undefined)?.visibility !== 'none',
   );
@@ -139,12 +152,13 @@ async function chuanBi(map: BanDo, tt: ThongTinXuat, baoTien: BaoTien): Promise<
     giayPhep: dongGiayPhep({ osm, nguonAnhEsri }),
     boQua,
   };
-  return { nd, style, phu, matCatXuat };
+  return { nd, style, phu, matCatXuat, khung, cheDo: s.cheDo, phongDai: s.phongDai };
 }
 
-async function veCacAnh(map: BanDo, style: StyleSpecification, phu: LopPhu, cheDo: CheDoAnh[], baoTien: BaoTien) {
+async function veCacAnh(cb: ChuanBi, cheDo: CheDoAnh[], baoTien: BaoTien) {
   const tiLe = docTokenSo('--xuat-anh-mat-do');
-  const bdx = await taoBanDoXuat(map, style, tiLe);
+  const bdx = await taoBanDoXuat(cb.khung, cb.style, tiLe);
+  const phu = cb.phu;
   try {
     const kq: HTMLCanvasElement[] = [];
     for (const ch of cheDo) {
@@ -153,23 +167,21 @@ async function veCacAnh(map: BanDo, style: StyleSpecification, phu: LopPhu, cheD
       if (laAnhTrong(c)) throw new LoiXuat('Ảnh bản đồ bị trống (trình duyệt chưa vẽ xong) – chưa xuất. Thử lại.');
       kq.push(c);
     }
-    return { anh: kq, tiLe: kq[0].width / Math.max(1, map.getContainer().clientWidth) };
+    return { anh: kq, tiLe: kq[0].width / Math.max(1, cb.khung.rong) };
   } finally {
     bdx.huy();
   }
 }
 
-const cheDoHienTai = (map: BanDo): CheDoAnh => {
-  const s = layTrangThai();
-  return s.cheDo === '3d'
-    ? { cheDo: '3d', nghieng: map.getPitch(), phongDai: s.phongDai }
-    : { cheDo: '2d', nghieng: 0, phongDai: s.phongDai };
-};
+/** Chế độ ảnh của khung lúc bấm xuất (PNG = đúng điều đang xem). */
+const cheDoLucBam = (cb: ChuanBi): CheDoAnh =>
+  cb.cheDo === '3d' ? { cheDo: '3d', nghieng: cb.khung.pitch, phongDai: cb.phongDai } : { cheDo: '2d', nghieng: 0, phongDai: cb.phongDai };
 
-/** Ảnh PNG: khung bản đồ hiện tại (đúng chế độ 2D/3D đang xem) + la bàn + lô + toạ độ + ghi nguồn. */
+/** Ảnh PNG: khung bản đồ hiện tại (đúng chế độ 2D/3D đang xem) + la bàn + lô + tọa độ + ghi nguồn. */
 export async function xuatPng(map: BanDo, tt: ThongTinXuat, baoTien: BaoTien = () => {}): Promise<KetQuaXuat> {
-  const { nd, style, phu } = await chuanBi(map, tt, baoTien);
-  const { anh, tiLe } = await veCacAnh(map, style, phu, [cheDoHienTai(map)], baoTien);
+  const cb = await chuanBi(map, tt, baoTien);
+  const nd = cb.nd;
+  const { anh, tiLe } = await veCacAnh(cb, [cheDoLucBam(cb)], baoTien);
   baoTien('Đang ghép ảnh…');
   const blob = await ghepPng(anh[0], tiLe, tomTatPng(nd), nd.ghiNguon, nd.boQua.map((b) => CHU_BO_QUA[b]), {
     nen: docToken('--xuat-giay'),
@@ -203,17 +215,17 @@ function napPhong() {
 
 const sangAnhPdf = async (b: Blob, loai: AnhPdf['loai']): Promise<AnhPdf> => ({ bytes: new Uint8Array(await b.arrayBuffer()), loai });
 
-/** Báo cáo PDF A4: ảnh 2D + 3D, toạ độ, cao độ, hướng 3 vòng, lô + tâm lô, mặt cắt, ghi chú, ghi nguồn + giấy phép. */
+/** Báo cáo PDF A4: ảnh 2D + 3D, tọa độ, cao độ, hướng 3 vòng, lô + tâm lô, mặt cắt, ghi chú, ghi nguồn + giấy phép. */
 export async function xuatPdf(map: BanDo, tt: ThongTinXuat, baoTien: BaoTien = () => {}): Promise<KetQuaXuat> {
   const phongCho = napPhong();
-  const { nd, style, phu, matCatXuat } = await chuanBi(map, tt, baoTien);
-  const s = layTrangThai();
-  const nghieng3d = s.cheDo === '3d' && map.getPitch() >= 30 ? map.getPitch() : NGHIENG_ANH_3D;
+  const cb = await chuanBi(map, tt, baoTien);
+  const { nd, matCatXuat } = cb;
+  const nghieng3d = cb.cheDo === '3d' && cb.khung.pitch >= 30 ? cb.khung.pitch : NGHIENG_ANH_3D;
+  // Ảnh PDF đặt tâm vào vị trí chính (tâm la bàn / tâm lô): la bàn, lô không bị khung ảnh cắt.
+  const tam: [number, number] = [nd.viTri.lng, nd.viTri.lat];
   const { anh } = await veCacAnh(
-    map,
-    style,
-    phu,
-    [{ cheDo: '2d', nghieng: 0, phongDai: s.phongDai }, { cheDo: '3d', nghieng: nghieng3d, phongDai: s.phongDai }],
+    cb,
+    [{ cheDo: '2d', nghieng: 0, phongDai: cb.phongDai, tam }, { cheDo: '3d', nghieng: nghieng3d, phongDai: cb.phongDai, tam }],
     baoTien,
   );
   baoTien('Đang soạn PDF…');

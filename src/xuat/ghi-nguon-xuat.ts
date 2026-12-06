@@ -9,6 +9,9 @@ export const GHI_NGUON_COPERNICUS =
 export const GHI_NGUON_MAPTERHORN = 'Cao độ, đồng mức, đổ bóng, 3D, mặt cắt: Copernicus GLO-30 qua Mapterhorn (mapterhorn.com/attribution)';
 export const GHI_NGUON_OSM = '© OpenStreetMap contributors (ODbL) · ô bản đồ: OpenFreeMap';
 export const POWERED_BY_ESRI = 'Powered by Esri';
+/** Câu miễn trừ trách nhiệm của giấy phép Copernicus DEM (điều 6c) – in nguyên văn trong PDF. */
+export const MIEN_TRU_COPERNICUS =
+  'The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.';
 
 export interface NguonDangDung {
   /** Bản xuất có lớp/số liệu từ OpenStreetMap (nước, đường, khối nhà). */
@@ -39,6 +42,7 @@ export function dongGhiNguon(n: NguonDangDung): string[] {
 export function dongGiayPhep(n: NguonDangDung): string[] {
   const dong = [
     'Copernicus DEM GLO-30: giấy phép COPERNICUS full, free and open (cho phép dùng thương mại, phải ghi nguồn như trên).',
+    MIEN_TRU_COPERNICUS,
   ];
   if (n.osm) dong.push('Dữ liệu OpenStreetMap: Open Database License (ODbL) 1.0 – openstreetmap.org/copyright.');
   if (n.nguonAnhEsri)

@@ -114,6 +114,9 @@ export async function taoPdf(v: DauVaoPdf): Promise<Uint8Array> {
     khoang(4);
   };
   const cotNhan = 150;
+  /** Chiều cao một hàng nhãn – giá trị (pt). */
+  const caoHang = (nhan: string, giaTri: string) =>
+    Math.max(ngatDong(nhan, thuong, k.coChu, cotNhan - 8).length, ngatDong(giaTri, thuong, k.coChu, rongND - cotNhan).length) * k.coChu * DONG;
   const hang = (nhan: string, giaTri: string) => {
     const dongNhan = ngatDong(nhan, thuong, k.coChu, cotNhan - 8);
     const dongGt = ngatDong(giaTri, thuong, k.coChu, rongND - cotNhan);
@@ -169,12 +172,17 @@ export async function taoPdf(v: DauVaoPdf): Promise<Uint8Array> {
   veAnh(a3, A4[1] * 0.42, chuThichAnh);
 
   // --- Lô đất, mặt cắt
+  const CHU_MAT_CAT = ['Trục đứng phóng đại để thấy dáng đất; dải xám = không có dữ liệu.'];
   for (const m of sau) {
-    tieuDeMuc(m.tieuDe);
+    const laMatCat = m.tieuDe.startsWith('Mặt cắt');
+    const anhMc = laMatCat && v.anhMatCat ? await nhung(v.anhMatCat) : null;
+    // Mặt cắt: tiêu đề + số liệu + biểu đồ đi liền một khối (không tách trang). Lô đất nhiều góc thì để tự sang trang.
+    const giu = laMatCat ? m.dong.reduce((t, [a, b]) => t + caoHang(a, b), 0) + (anhMc ? coAnh(anhMc, A4[1] * 0.3, CHU_MAT_CAT).tong + 4 : 0) : 0;
+    tieuDeMuc(m.tieuDe, giu);
     for (const [a, b] of m.dong) hang(a, b);
-    if (m.tieuDe.startsWith('Mặt cắt') && v.anhMatCat) {
+    if (anhMc) {
       khoang(4);
-      veAnh(await nhung(v.anhMatCat), A4[1] * 0.3, ['Trục đứng phóng đại để thấy dáng đất; dải xám = không có dữ liệu.']);
+      veAnh(anhMc, A4[1] * 0.3, CHU_MAT_CAT);
     }
   }
 

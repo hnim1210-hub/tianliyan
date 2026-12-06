@@ -35,11 +35,22 @@
   padding-top: var(--khoang-2);
   border-top: var(--vien-mong) solid var(--mau-vien);
 }
+.q3-than {
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-2);
+}
+/* Nút tiêu đề phần (gập/mở): cả hàng, mũi tên bên phải (xoay khi mở – dùng chung .nut-thu-gon). */
+.q3-nut-phan {
+  width: 100%;
+  justify-content: space-between;
+  border: var(--vien-mong) solid var(--mau-vien);
+  border-radius: var(--bo-goc);
+}
 .q3-tieu-de-phan {
-  margin: 0;
   font-size: var(--co-chu);
   font-weight: var(--dam-chu-nut);
-  color: var(--mau-nhan);
+  /* Màu theo nút (quy ước chung: nút đang mở nền nhấn, chữ --mau-nhan-chu). */
 }
 .q3-dau > .nut {
   flex: none;

@@ -30,17 +30,48 @@ export interface KetQuaDocKho {
   du: DuLieuKho;
   /** Có điểm hỏng bị bỏ / kho hỏng (để báo người dùng). */
   canhBao: string | null;
+  /**
+   * Khoá ghi: dữ liệu trên máy có phần không đọc được mà KHÔNG cất được bản gốc sang khóa dự phòng (hoặc bộ nhớ bị chặn) → lần lưu
+   * sau sẽ ghi đè mất bản gốc. Giao diện phải chặn ghi tới khi người dùng tải bản gốc về máy (`banGoc`).
+   */
+  khoaGhi: boolean;
+  /** Chuỗi gốc trong kho (khi có phần hỏng) – để người dùng tải về giữ. */
+  banGoc: string | null;
 }
 
-/** Đọc kho. Điểm hỏng bị bỏ (báo số lượng); cả kho hỏng thì cất bản hỏng sang KHOA_HONG và mở kho rỗng. */
+/** Cất bản gốc sang khóa dự phòng (không đè bản dự phòng cũ khác nội dung). Được → true. */
+function catBanGoc(kho: KhoLuu, chuoi: string): boolean {
+  try {
+    let khoa = KHOA_HONG;
+    const cu = kho.getItem(khoa);
+    if (cu !== null && cu !== chuoi) khoa = `${KHOA_HONG}:${Date.now()}`;
+    kho.setItem(khoa, chuoi);
+    return kho.getItem(khoa) === chuoi;
+  } catch {
+    return false;
+  }
+}
+
+const CHU_KHOA_GHI =
+  ' Chưa cất được bản gốc nên tạm KHOÁ GHI để không mất dữ liệu – hãy bấm "Tải dữ liệu gốc" để giữ bản gốc trên máy, rồi mới lưu tiếp.';
+
+/**
+ * Đọc kho. Điểm hỏng bị bỏ (báo số lượng); cả kho hỏng thì mở kho rỗng. Mọi trường hợp có phần không đọc được: cất bản gốc sang
+ * KHOA_HONG trước; cất không được → khoaGhi (lần lưu sau sẽ đè mất bản gốc).
+ */
 export function docKho(kho: KhoLuu): KetQuaDocKho {
   let chuoi: string | null;
   try {
     chuoi = kho.getItem(KHOA_KHO);
   } catch {
-    return { du: { ...KHO_RONG, diem: [] }, canhBao: 'Trình duyệt chặn bộ nhớ trên máy – điểm khảo sát sẽ không được lưu.' };
+    return {
+      du: { ...KHO_RONG, diem: [] },
+      canhBao: 'Trình duyệt chặn bộ nhớ trên máy – điểm khảo sát sẽ không được lưu.',
+      khoaGhi: true,
+      banGoc: null,
+    };
   }
-  if (chuoi === null) return { du: { ...KHO_RONG, diem: [] }, canhBao: null };
+  if (chuoi === null) return { du: { ...KHO_RONG, diem: [] }, canhBao: null, khoaGhi: false, banGoc: null };
   let tho: unknown;
   try {
     tho = JSON.parse(chuoi);
@@ -49,12 +80,13 @@ export function docKho(kho: KhoLuu): KetQuaDocKho {
   }
   const t = tho as Partial<DuLieuKho> | null;
   if (!t || typeof t !== 'object' || !Array.isArray(t.diem) || t.phienBan !== PHIEN_BAN_DIEM) {
-    try {
-      kho.setItem(KHOA_HONG, chuoi);
-    } catch {
-      /* không cất được thì thôi – vẫn không ghi đè khóa chính cho tới lần lưu sau */
-    }
-    return { du: { ...KHO_RONG, diem: [] }, canhBao: 'Dữ liệu điểm khảo sát trên máy bị hỏng – đã cất riêng, danh sách mở rỗng.' };
+    const cat = catBanGoc(kho, chuoi);
+    return {
+      du: { ...KHO_RONG, diem: [] },
+      canhBao: 'Dữ liệu điểm khảo sát trên máy bị hỏng (hoặc do bản app khác tạo)' + (cat ? ' – đã cất bản gốc riêng, danh sách mở rỗng.' : '.' + CHU_KHOA_GHI),
+      khoaGhi: !cat,
+      banGoc: chuoi,
+    };
   }
   const diem: DiemKhaoSat[] = [];
   let hong = 0;
@@ -63,6 +95,7 @@ export function docKho(kho: KhoLuu): KetQuaDocKho {
     if (typeof k === 'string') hong++;
     else diem.push(k);
   }
+  const cat = hong ? catBanGoc(kho, chuoi) : true;
   return {
     du: {
       phienBan: PHIEN_BAN_DIEM,
@@ -70,7 +103,9 @@ export function docKho(kho: KhoLuu): KetQuaDocKho {
       lanSaoLuu: typeof t.lanSaoLuu === 'string' ? t.lanSaoLuu : null,
       doiSauSaoLuu: t.doiSauSaoLuu === true || hong > 0,
     },
-    canhBao: hong ? `${hong} điểm trên máy bị hỏng nên không hiện.` : null,
+    canhBao: hong ? `${hong} điểm trên máy bị hỏng nên không hiện` + (cat ? ' (đã cất bản gốc riêng).' : '.' + CHU_KHOA_GHI) : null,
+    khoaGhi: !cat,
+    banGoc: hong ? chuoi : null,
   };
 }
 

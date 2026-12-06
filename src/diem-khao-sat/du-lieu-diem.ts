@@ -1,5 +1,5 @@
 // Dữ liệu điểm khảo sát (GOAL C4) – hàm thuần, có test: kiểu dữ liệu, kiểm dữ liệu hỏng, tệp JSON có số phiên bản, gộp khi nhập.
-// Ví dụ đời thường: sổ ghi chép thực địa – mỗi trang một điểm (tên, ghi chú, toạ độ, cao độ, hướng la bàn, lô đất, mặt cắt);
+// Ví dụ đời thường: sổ ghi chép thực địa – mỗi trang một điểm (tên, ghi chú, tọa độ, cao độ, hướng la bàn, lô đất, mặt cắt);
 // chép sổ ra tệp để cất giữ, chép tệp vào sổ thì trang hỏng bị từ chối nguyên tệp, trang trùng thì hỏi giữ hay thay.
 import type { KetQuaDoHuong } from '../la-ban/do-huong.ts';
 import { DANH_SACH_SON, type TenSon } from '../la-ban/son.ts';
@@ -110,7 +110,7 @@ export function kiemDiem(tho: unknown): DiemKhaoSat | string {
   if (!laChuoi(d.ten, DO_DAI_TEN_TOI_DA) || !d.ten.trim()) return 'tên rỗng hoặc quá dài';
   if (!laChuoi(d.ghiChu, DO_DAI_GHI_CHU_TOI_DA)) return 'ghi chú hỏng hoặc quá dài';
   if (!laNgay(d.taoLuc) || !laNgay(d.suaLuc)) return 'ngày tạo/sửa hỏng';
-  if (!laObj(d.viTri) || !laLng(d.viTri.lng) || !laLat(d.viTri.lat)) return 'toạ độ hỏng hoặc ngoài phạm vi';
+  if (!laObj(d.viTri) || !laLng(d.viTri.lng) || !laLat(d.viTri.lat)) return 'tọa độ hỏng hoặc ngoài phạm vi';
   if (d.nguonViTri !== 'la-ban' && d.nguonViTri !== 'tam-lo' && d.nguonViTri !== 'tam-ban-do') return 'nguồn vị trí hỏng';
   if (!laSoHoacNull(d.caoDo)) return 'cao độ hỏng';
   const c = d.camera;
@@ -174,7 +174,7 @@ export function docTep(chuoi: string): KetQuaDocTep {
 }
 
 // ---------------- Nhập: phát hiện trùng, gộp ----------------
-/** Hai điểm cùng tên (không phân biệt hoa thường, khoảng trắng hai đầu) và cùng toạ độ (≤ 1e-6° ≈ 0,1 m). */
+/** Hai điểm cùng tên (không phân biệt hoa thường, khoảng trắng hai đầu) và cùng tọa độ (≤ 1e-6° ≈ 0,1 m). */
 const cungTenCungCho = (a: DiemKhaoSat, b: DiemKhaoSat) =>
   a.ten.trim().toLowerCase() === b.ten.trim().toLowerCase() &&
   Math.abs(a.viTri.lng - b.viTri.lng) <= 1e-6 &&
@@ -183,19 +183,38 @@ const cungTenCungCho = (a: DiemKhaoSat, b: DiemKhaoSat) =>
 export interface PhanLoaiNhap {
   /** Điểm mới hoàn toàn. */
   moi: DiemKhaoSat[];
-  /** Cặp trùng: [điểm đang có, điểm trong tệp]. */
+  /** Cặp trùng: [điểm đang có, điểm trong tệp] – mỗi điểm đang có nhiều nhất một cặp (dòng đầu tiên trong tệp). */
   trung: [DiemKhaoSat, DiemKhaoSat][];
+  /** Dòng thừa trong tệp: trùng một điểm (đang có, hoặc mới) mà một dòng TRƯỚC trong tệp đã trùng → không nhập, báo rõ cho người dùng. */
+  thua: DiemKhaoSat[];
 }
 
-/** Trùng = cùng mã (id), hoặc cùng tên + cùng toạ độ. */
+/**
+ * Trùng = cùng mã (id), hoặc cùng tên + cùng tọa độ. Nhiều dòng trong tệp cùng trùng một điểm: chỉ dòng ĐẦU được dùng (giữ/ghi đè),
+ * các dòng sau vào `thua` (không lặng lẽ lấy dòng cuối).
+ */
 export function phanLoaiNhap(cu: readonly DiemKhaoSat[], tep: readonly DiemKhaoSat[]): PhanLoaiNhap {
-  const kq: PhanLoaiNhap = { moi: [], trung: [] };
+  const kq: PhanLoaiNhap = { moi: [], trung: [], thua: [] };
+  const daDung = new Set<string>();
   for (const d of tep) {
     const c = cu.find((x) => x.id === d.id) ?? cu.find((x) => cungTenCungCho(x, d));
-    if (c) kq.trung.push([c, d]);
+    if (c) {
+      if (daDung.has(c.id)) kq.thua.push(d);
+      else {
+        daDung.add(c.id);
+        kq.trung.push([c, d]);
+      }
+    } else if (kq.moi.some((x) => cungTenCungCho(x, d))) kq.thua.push(d);
     else kq.moi.push(d);
   }
   return kq;
+}
+
+/** Câu báo dòng thừa (rỗng nếu không có). */
+export function chuDongThua(pl: PhanLoaiNhap): string {
+  if (!pl.thua.length) return '';
+  const ten = [...new Set(pl.thua.map((d) => `"${d.ten}"`))].slice(0, 3).join(', ');
+  return `${pl.thua.length} dòng trong tệp lặp lại cùng một điểm (${ten}) – chỉ dòng đầu được dùng, các dòng lặp bỏ qua.`;
 }
 
 /** Gộp sau khi người dùng chọn: 'giu' = giữ bản đang có cho điểm trùng; 'ghi-de' = thay bằng bản trong tệp (giữ vị trí trong danh sách). */
@@ -215,5 +234,5 @@ export function taoMaDiem(): string {
   return globalThis.crypto?.randomUUID?.() ?? `d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-/** Làm tròn số để tệp gọn (toạ độ 7 chữ số ≈ 1 cm, mét 1 chữ số). */
+/** Làm tròn số để tệp gọn (tọa độ 7 chữ số ≈ 1 cm, mét 1 chữ số). */
 export const lamTron = (v: number, so: number) => Math.round(v * 10 ** so) / 10 ** so;

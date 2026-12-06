@@ -54,8 +54,11 @@ test('nội dung: đủ mục vị trí, hướng 3 vòng (loại bắc, độ l
   const chu = JSON.stringify(muc);
   for (const can of ['Địa bàn chính châm', 'Nhân bàn trung châm', 'Thiên bàn phùng châm', 'bắc từ', 'WMM2025', '06/12/2026', 'Tâm lô', 'Chênh cao', '3 110 m'])
     assert.ok(chu.includes(can), `thiếu "${can}"`);
-  // Không có la bàn / lô / mặt cắt → chỉ còn mục vị trí.
-  assert.deepEqual(mucThongTin(noiDung({ huong: null, loDat: null, matCat: null, caoDo: null })).map((m) => m.tieuDe), ['Vị trí']);
+  // Không có la bàn / lô / mặt cắt → mục vị trí + "Chưa đo hướng" (không bỏ trống hướng).
+  const it = mucThongTin(noiDung({ huong: null, loDat: null, matCat: null, caoDo: null }));
+  assert.deepEqual(it.map((m) => m.tieuDe), ['Vị trí', 'Hướng la bàn (Tam Hợp)']);
+  assert.match(JSON.stringify(it[1]), /Chưa đo hướng/);
+  assert.match(tomTatPng(noiDung({ huong: null })).join(' '), /chưa đo hướng/);
   assert.equal(toaDo6(-8.5, -0.0000001), '8.500000°S, 0.000000°E');
   assert.equal(tomTatPng(noiDung()).length, 3);
 });
@@ -83,7 +86,8 @@ test('PDF A4: nhúng phông, chữ tiếng Việt đủ dấu trích lại đư�
     'Báo cáo khảo sát địa hình', 'Đỉnh Fansipan – thế Tọa Cấn', 'Long mạch từ Tây Bắc, nước tụ trước mặt.',
     'Địa bàn chính châm', 'Nhân bàn trung châm', 'Thiên bàn phùng châm', 'Độ lệch từ', 'WMM2025', 'Tâm lô',
     'Mặt cắt địa hình', 'Bản đồ 2D', 'Bản đồ 3D', 'Powered by Esri', '© OpenStreetMap contributors',
-    'Lớp độ dốc / hướng sườn không có trong bản xuất',
+    'Lớp độ dốc / hướng sườn không có trong bản xuất', 'Tọa độ (WGS84)',
+    'do not incur any liability for any use of the Copernicus WorldDEM-30',
   ])
     assert.ok(gon.includes(can), `PDF thiếu chữ "${can}"`);
   assert.ok(gon.includes(GHI_NGUON_COPERNICUS.slice(0, 60)), 'PDF thiếu câu ghi nguồn Copernicus');

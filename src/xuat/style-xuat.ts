@@ -22,6 +22,20 @@ export function timUrlCam(style: unknown): string[] {
 /** Một URL ô (mạng) có bị cấm trong bản xuất không (dùng trong transformRequest của bản đồ xuất). */
 export const laUrlCam = (url: string): boolean => URL_CAM_XUAT.some((u) => url.includes(u));
 
+/** Giao thức ảnh vệ tinh riêng của bản xuất (không dùng chung `tly-esri` + bộ đếm lỗi của bản đồ đang xem). */
+export const GIAO_THUC_ANH_XUAT = 'tly-anh-xuat';
+/** Giao thức luôn báo lỗi: URL cấm bị đổi sang đây → không tải, bản xuất bị từ chối. */
+export const GIAO_THUC_CHAN_XUAT = 'tly-chan-xuat';
+/** Giao thức ảnh Esri của bản đồ đang xem (ban-do/tao-ban-do.ts). */
+const GIAO_THUC_ESRI_SONG = 'tly-esri';
+
+/** transformRequest của bản đồ xuất: URL cấm → ghi lại + đổi sang giao thức chặn (không tải). */
+export function bienDoiYeuCauXuat(url: string, ghiCam: (u: string) => void): { url: string } {
+  if (!laUrlCam(url)) return { url };
+  ghiCam(url);
+  return { url: `${GIAO_THUC_CHAN_XUAT}://${encodeURIComponent(url)}` };
+}
+
 export interface TuyChonStyleXuat {
   /** Tiền tố giao thức DEM của bản đồ thật và của nguồn xuất (`…-shared`, `…-contour`). */
   giaoThucSong: { dem: string; dongMuc: string };
@@ -61,7 +75,11 @@ export function taoStyleXuat(song: StyleSpecification, tc: TuyChonStyleXuat): { 
     const n = nguon as SourceSpecification & { tiles?: string[]; url?: string };
     if (n.tiles)
       n.tiles = n.tiles.map((t) =>
-        doiTienTo(doiTienTo(t, tc.giaoThucSong.dem, tc.giaoThucXuat.dem), tc.giaoThucSong.dongMuc, tc.giaoThucXuat.dongMuc),
+        doiTienTo(
+          doiTienTo(doiTienTo(t, tc.giaoThucSong.dem, tc.giaoThucXuat.dem), tc.giaoThucSong.dongMuc, tc.giaoThucXuat.dongMuc),
+          GIAO_THUC_ESRI_SONG,
+          GIAO_THUC_ANH_XUAT,
+        ),
       );
     if (id === ID_NGUON.veTinh && !tc.giuVeTinh) boNguon(id, 've-tinh-eox');
     else if (id === ID_NGUON.diaThe) boNguon(id, 'dia-the');

@@ -27,12 +27,14 @@ mkdirSync('docs/anh', { recursive: true });
 const tat = await batMayChu();
 const b = await moTrinhDuyet();
 let loi = 0;
-/** Mở thẻ Hồ sơ (màn nhỏ / tablet: mở "Công cụ ▾" trước). */
-async function moHoSo(p) {
-  if (await p.isVisible('#khe-ho-so .q3-the')) return;
-  const g = p.locator('[data-id="cong-cu"]');
-  if ((await g.isVisible()) && (await g.getAttribute('aria-expanded')) !== 'true') await g.click();
-  await p.click('[data-id=ho-so]');
+/** Mở thẻ Hồ sơ (màn nhỏ / tablet: mở "Công cụ ▾" trước) và mở phần cần dùng ('diem' | 'xuat'). */
+async function moHoSo(p, phan = 'diem') {
+  if (!(await p.isVisible('#khe-ho-so .q3-the'))) {
+    const g = p.locator('[data-id="cong-cu"]');
+    if ((await g.isVisible()) && (await g.getAttribute('aria-expanded')) !== 'true') await g.click();
+    await p.click('[data-id=ho-so]');
+  }
+  if ((await p.getAttribute(`[data-id=ho-so-${phan}]`, 'aria-expanded')) !== 'true') await p.click(`[data-id=ho-so-${phan}]`);
 }
 const kiem = (dk, ten) => { if (!dk) loi++; console.log(`${dk ? 'ĐẠT' : 'LỖI'}  ${ten}`); };
 
@@ -70,7 +72,7 @@ async function xuat(p, yeuCau, loai, luuVao) {
   await p.click(`[data-id=xuat-${loai}]`);
   await p.waitForFunction(() => {
     const t = document.querySelector('.xu-tin')?.textContent ?? '';
-    return /^Xong|chưa xuất|Không xuất|không được phép|Thiếu|Không đọc được|Không tải được/.test(t);
+    return /^Xong|chưa xuất|Không xuất|không được phép|Thiếu|Không đọc được|Không tải được|quá lâu|đã chặn/.test(t);
   }, null, { timeout: 600000 });
   const tin = await p.textContent('.xu-tin');
   const ok = await p.isVisible('[data-id=xuat-tai]');
@@ -118,7 +120,7 @@ function chuPdf(tep) {
   await datHienTrang(p);
   const nguonVeTinh = await p.evaluate(() => window.__tianliyan.layTrangThai().nguonVeTinh);
   kiem(nguonVeTinh === (ESRI ? 'esri' : 'eox'), `ảnh vệ tinh đang dùng ${nguonVeTinh} (mong đợi ${ESRI ? 'esri' : 'eox'})`);
-  await moHoSo(p);
+  await moHoSo(p, 'xuat');
   await p.fill('[data-id=xuat-ten]', 'Đỉnh Fansipan – mẫu báo cáo');
   await p.fill('[data-id=xuat-ghi-chu]', 'Long mạch từ Tây Bắc xuống, thế Tọa Cấn hướng Khôn.\nGhi chú mẫu có dấu tiếng Việt: ằ ẳ ẵ ặ ẫ ậ ể ễ ệ ỗ ộ ở ỡ ợ ữ ự ỷ ỹ.');
   await p.screenshot({ path: `docs/anh/q3-xuat-the-1280${ESRI ? '-esri' : ''}.png` });
@@ -137,10 +139,10 @@ function chuPdf(tep) {
     kiem(/Page size:\s+595\.28 x 841\.89 pts \(A4\)/.test(info), 'PDF khổ A4');
     kiem(/NotoSans-Regular\S*\s+CID TrueType\s+Identity-H\s+yes/.test(fonts) && /NotoSans-Bold\S*\s+CID TrueType\s+Identity-H\s+yes/.test(fonts), 'PDF nhúng phông Noto Sans (thường + đậm)');
     const can = ['Báo cáo khảo sát địa hình', 'Đỉnh Fansipan – mẫu báo cáo', 'Long mạch từ Tây Bắc xuống, thế Tọa Cấn hướng Khôn.',
-      'ằ ẳ ẵ ặ ẫ ậ ể ễ ệ ỗ ộ ở ỡ ợ ữ ự ỷ ỹ', 'Toạ độ (WGS84)', 'Cao độ', 'Copernicus GLO-30',
+      'ằ ẳ ẵ ặ ẫ ậ ể ễ ệ ỗ ộ ở ỡ ợ ữ ự ỷ ỹ', 'Tọa độ (WGS84)', 'Cao độ', 'Copernicus GLO-30',
       'Địa bàn chính châm', 'Nhân bàn trung châm', 'Thiên bàn phùng châm', 'theo bắc từ', 'Độ lệch từ', 'WMM2025',
       'Lô đất', 'Tâm lô', 'Góc 4', 'Mặt cắt địa hình', 'Chênh cao', 'Bản đồ 2D', 'Bản đồ 3D', COPERNICUS, '© OpenStreetMap contributors',
-      'Lớp độ dốc / hướng sườn không có trong bản xuất'];
+      'Lớp độ dốc / hướng sườn không có trong bản xuất', 'do not incur any liability for any use of the Copernicus WorldDEM-30'];
     if (ESRI) can.push(`Powered by Esri · ${NGUON_ANH}`);
     else can.push('Ảnh vệ tinh dự phòng (EOX');
     const thieu = can.filter((c) => !chu.includes(c));
@@ -167,6 +169,19 @@ function chuPdf(tep) {
   await p.screenshot({ path: `docs/anh/q3-xuat-xong-1280${ESRI ? '-esri' : ''}.png` });
 
   if (ESRI) {
+    // Ô ảnh của BẢN XUẤT lỗi (404 hết) → bản xuất báo thiếu ảnh, còn bản đồ đang xem vẫn Esri, không tải EOX.
+    await p.unroute('https://ibasemaps-api.arcgis.com/**');
+    await p.route('https://ibasemaps-api.arcgis.com/**', (r) => r.request().url().includes('/tile/')
+      ? r.fulfill({ status: 404, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: 'x' })
+      : r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ copyrightText: `Source: ${NGUON_ANH}` }) }));
+    const truocEox = yeuCau.filter((u) => /tiles\.maps\.eox\.at/.test(u)).length;
+    const o404 = await xuat(p, yeuCau, 'png', null);
+    await p.waitForTimeout(1500);
+    const nguonSau = await p.evaluate(() => window.__tianliyan.layTrangThai().nguonVeTinh);
+    kiem(!o404.ok && /ảnh vệ tinh/.test(o404.tin), `ô ảnh xuất lỗi 404 → báo thiếu ảnh, không có tệp: "${o404.tin}"`);
+    kiem(nguonSau === 'esri' && yeuCau.filter((u) => /tiles\.maps\.eox\.at/.test(u)).length === truocEox, `ô xuất lỗi KHÔNG làm bản đồ đang xem chuyển EOX (nguồn = ${nguonSau})`);
+    await p.unroute('https://ibasemaps-api.arcgis.com/**');
+    await giaEsri(p);
     // Esri không trả ghi nguồn → không xuất (báo lỗi rõ).
     await p.unroute('https://ibasemaps-api.arcgis.com/**');
     await giaEsri(p, { thongTin: false });
@@ -182,16 +197,36 @@ if (!ESRI) {
     const { p, ctx, yeuCau } = await moTrang(1024, 768, '#13/11.94/108.44/0/0');
     await choBanDoXong(p).catch(() => {});
     await p.route('https://tiles.mapterhorn.com/**', (r) => r.abort('failed'));
-    await moHoSo(p);
+    await moHoSo(p, 'xuat');
     const k = await xuat(p, yeuCau, 'png', null);
     kiem(!k.ok && /Thiếu dữ liệu|Không tải được|chưa xuất/.test(k.tin), `chặn Mapterhorn → báo lỗi rõ, không có nút Tải về: "${k.tin}"`);
+    await ctx.close();
+  }
+  // ---------------- Ca 3b: hàng rào chặn yêu cầu cấm; hết giờ tải bản đồ phụ ----------------
+  {
+    const { p, ctx, yeuCau } = await moTrang(1024, 768, '#13/11.94/108.44/0/0');
+    await choBanDoXong(p).catch(() => {});
+    await moHoSo(p, 'xuat');
+    // Nguồn EOX lọt vào bản đồ phụ (qua cửa kiểm thử) → yêu cầu bị chặn (không ra mạng) và bản xuất bị từ chối.
+    await p.evaluate((u) => { window.__tianliyanThuXuat = { nguonCam: u }; }, 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg');
+    const dau = yeuCau.length;
+    const k = await xuat(p, yeuCau, 'png', null);
+    const raMang = yeuCau.slice(dau).filter((u) => /tiles\.maps\.eox\.at/.test(u)).length;
+    kiem(!k.ok && /không được phép|đã chặn/.test(k.tin) && raMang === 0, `nguồn cấm lọt vào bản xuất → chặn (0 yêu cầu ra mạng), từ chối: "${k.tin}"`);
+    kiem((await p.locator('.xuat-khung-an').count()) === 0, 'bị từ chối → bản đồ phụ đã dọn');
+    // Hết giờ: treo yêu cầu OpenFreeMap (tilejson) + hạn chờ 4 s → báo "quá lâu", dọn bản đồ phụ.
+    await p.evaluate(() => { window.__tianliyanThuXuat = { hanChoMs: 4000 }; });
+    await p.route('https://tiles.openfreemap.org/**', () => {}); // không bao giờ trả lời
+    const h = await xuat(p, yeuCau, 'png', null);
+    kiem(!h.ok && /quá lâu/.test(h.tin), `tải bản đồ phụ quá hạn → báo lỗi rõ: "${h.tin}"`);
+    kiem((await p.locator('.xuat-khung-an').count()) === 0, 'quá hạn → bản đồ phụ đã dọn');
     await ctx.close();
   }
   // ---------------- Ca 4: 375×812 ----------------
   {
     const { p, ctx, yeuCau } = await moTrang(375, 812, '#13/21.03/105.85/0/0');
     await choBanDoXong(p).catch(() => {});
-    await moHoSo(p);
+    await moHoSo(p, 'xuat');
     await p.waitForTimeout(400);
     const bc = await p.evaluate(() => {
       const the = document.querySelector('#khe-ho-so .q3-the').getBoundingClientRect();

@@ -1,5 +1,5 @@
 // Công cụ HỒ SƠ (GOAL C4 + C5, người dùng duyệt gộp 06/12/2026): nút "Hồ sơ" trong nhóm công cụ → một thẻ hai phần:
-//  1. Điểm khảo sát: lưu điểm hiện tại (tên, ghi chú; tự kèm toạ độ, cao độ, la bàn, lô đất, mặt cắt, khung nhìn) · danh sách điểm
+//  1. Điểm khảo sát: lưu điểm hiện tại (tên, ghi chú; tự kèm tọa độ, cao độ, la bàn, lô đất, mặt cắt, khung nhìn) · danh sách điểm
 //     (bay tới – khôi phục la bàn/lô/mặt cắt, sửa, xoá có hỏi lại) · xuất/nhập tệp JSON · nhắc sao lưu. Lưu trên máy (kho-diem.ts).
 //  2. Xuất ảnh PNG / báo cáo PDF (xuat/xuat.ts).
 // Ví dụ đời thường: sổ tay thực địa – mỗi trang một điểm; lật lại trang nào thì bản đồ quay về đúng chỗ, đúng la bàn, đúng lô.
@@ -11,8 +11,9 @@ import { moMatCat } from '../mat-cat/mat-cat.ts';
 import { dinhDangSoCaoDo } from '../tim-kiem/doc-moi-nhat.ts';
 import { datTrangThai } from '../trang-thai/trang-thai.ts';
 import { taiVe } from '../xuat/luu-tep.ts';
-import { taoNut, taoPhanXuat } from '../xuat/xuat.ts';
+import { taoNut, taoPhanGap, taoPhanXuat } from '../xuat/xuat.ts';
 import {
+  chuDongThua,
   docTep,
   gopNhap,
   kiemDiem,
@@ -65,6 +66,8 @@ function phanKem(d: Pick<DiemKhaoSat, 'huong' | 'loDat' | 'matCat'>): string {
 export function khoiTaoHoSo(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElement, laBan: LaBanChoDiem): void {
   const doc = docKho(khoMay);
   let du: DuLieuKho = doc.du;
+  /** Kho có phần hỏng chưa cất được bản gốc: chặn ghi tới khi người dùng tải bản gốc (kho-diem.ts). */
+  let khoaGhi = doc.khoaGhi;
 
   // --- Nút
   const nhomNut = tao('div', 'nhom');
@@ -84,9 +87,9 @@ export function khoiTaoHoSo(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElemen
   const nutDong = taoNut('×', 'ho-so-dong', () => dong());
   nutDong.setAttribute('aria-label', 'Đóng thẻ hồ sơ');
   dau.append(tao('strong', 'q3-tieu-de', 'Hồ sơ khảo sát'), nutDong);
-  const phanDiem = tao('section', 'q3-phan');
-  phanDiem.setAttribute('aria-label', 'Điểm khảo sát');
-  const tieuDe = tao('h3', 'q3-tieu-de-phan');
+  // Hai phần gập/mở, mỗi lúc mở MỘT phần (thẻ gọn, điện thoại không phải cuộn dài).
+  const phanDiem = taoPhanGap('ho-so-diem', 'Điểm khảo sát');
+  const tieuDe = phanDiem.chu;
 
   const oTen = tao('input', 'o-nhap');
   oTen.type = 'text';
@@ -139,9 +142,27 @@ export function khoiTaoHoSo(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElemen
   );
   hangHoiNhap.append(chuHoiNhap, hangNutHoi);
 
-  phanDiem.append(tieuDe, oTen, oGhiChu, chuViTri, hangLuu, tin, hangHoiNhap, hangNhac, ds, hangTep);
+  const hangGoc = tao('div', 'q3-hang-nut');
+  const nutTaiGoc = taoNut('Tải dữ liệu gốc', 'diem-tai-goc', () => {
+    if (!doc.banGoc) return;
+    taiVe(new Blob([doc.banGoc], { type: 'application/json' }), `tianliyan-diem-khao-sat-ban-goc-${new Date().toISOString().slice(0, 10)}.json`);
+    khoaGhi = false;
+    hangGoc.hidden = true;
+    datTin('Đã tải bản gốc về máy – có thể lưu tiếp (bản gốc vẫn giữ trong tệp vừa tải).');
+  });
+  hangGoc.append(nutTaiGoc);
+  hangGoc.hidden = !(doc.khoaGhi && doc.banGoc);
+  phanDiem.than.append(oTen, oGhiChu, chuViTri, hangLuu, tin, hangGoc, hangHoiNhap, hangNhac, ds, hangTep);
   const xuat = taoPhanXuat(map, () => cuonToiTrongKhuTren(the));
-  the.append(dau, phanDiem, xuat.phan);
+  xuat.gap.datMo(false);
+  for (const [nay, kia] of [[phanDiem, xuat.gap], [xuat.gap, phanDiem]] as const)
+    nay.nut.addEventListener('click', () => {
+      const mo = !nay.dangMo();
+      nay.datMo(mo);
+      if (mo) kia.datMo(false);
+      requestAnimationFrame(() => cuonToiTrongKhuTren(the));
+    });
+  the.append(dau, phanDiem.phan, xuat.gap.phan);
   khe.append(the);
 
   // --- Mở / đóng
@@ -173,6 +194,15 @@ export function khoiTaoHoSo(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElemen
 
   // --- Ghi kho: lỗi thì giữ nguyên dữ liệu đang có (trong bộ nhớ và trên máy)
   function ghi(moi: DuLieuKho): boolean {
+    if (khoaGhi) {
+      datTin(
+        doc.banGoc
+          ? 'Chưa lưu: dữ liệu cũ trên máy hỏng và chưa cất được bản gốc – bấm "Tải dữ liệu gốc" trước để không mất dữ liệu.'
+          : 'Chưa lưu: trình duyệt chặn bộ nhớ trên máy (chế độ riêng tư?).',
+        true,
+      );
+      return false;
+    }
     const kq = ghiKho(khoMay, moi);
     if (!kq.ok) {
       datTin(kq.loi, true);
@@ -342,10 +372,13 @@ export function khoiTaoHoSo(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElemen
     const kq = docTep(await tep.text());
     if (!kq.ok) return datTin(`Không nhập: ${kq.loi} Dữ liệu đang có giữ nguyên.`, true);
     const pl = phanLoaiNhap(du.diem, kq.diem);
-    if (!pl.trung.length) return xongNhapVoi(pl, 'giu');
+    if (!pl.trung.length && !pl.thua.length) return xongNhapVoi(pl, 'giu');
     choNhap = pl;
     const ten = pl.trung.slice(0, 3).map(([c]) => `"${c.ten}"`).join(', ') + (pl.trung.length > 3 ? '…' : '');
-    chuHoiNhap.textContent = `Tệp có ${pl.trung.length} điểm trùng (${ten}) và ${pl.moi.length} điểm mới. Điểm trùng: giữ bản đang có hay ghi đè bằng bản trong tệp?`;
+    chuHoiNhap.textContent =
+      `Tệp có ${pl.trung.length} điểm trùng${pl.trung.length ? ` (${ten})` : ''} và ${pl.moi.length} điểm mới. ` +
+      (chuDongThua(pl) ? chuDongThua(pl) + ' ' : '') +
+      (pl.trung.length ? 'Điểm trùng: giữ bản đang có hay ghi đè bằng bản trong tệp?' : 'Nhập các điểm mới?');
     hangHoiNhap.hidden = false;
     requestAnimationFrame(() => {
       hangNutHoi.querySelector<HTMLButtonElement>('button')?.focus();
@@ -363,7 +396,8 @@ export function khoiTaoHoSo(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElemen
     if (ghi(thayDiem(gopNhap(du.diem, pl, chon))))
       datTin(
         `Đã nhập ${pl.moi.length} điểm mới` +
-          (pl.trung.length ? `; ${pl.trung.length} điểm trùng ${chon === 'ghi-de' ? 'đã ghi đè' : 'giữ bản đang có'}` : '') + '.',
+          (pl.trung.length ? `; ${pl.trung.length} điểm trùng ${chon === 'ghi-de' ? 'đã ghi đè' : 'giữ bản đang có'}` : '') +
+          (pl.thua.length ? `; bỏ qua ${pl.thua.length} dòng lặp` : '') + '.',
       );
   }
 

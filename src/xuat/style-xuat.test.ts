@@ -152,3 +152,25 @@ test('URL thông tin Esri suy từ mẫu ô ảnh (giữ token)', async () => {
   assert.equal(urlThongTinEsri('https://x.com/MapServer/tile/{z}/{y}/{x}'), 'https://x.com/MapServer?f=json');
   assert.equal(urlThongTinEsri(EOX.url), null);
 });
+
+test('ảnh Esri trong bản xuất dùng giao thức RIÊNG (không chung bộ đếm lỗi / chuyển EOX của bản đồ đang xem)', async () => {
+  const { GIAO_THUC_ANH_XUAT } = await import('./style-xuat.ts');
+  const { style } = taoStyleXuat(styleSong('esri'), tc(true));
+  const o = (style.sources['ve-tinh'] as { tiles: string[] }).tiles[0];
+  assert.ok(o.startsWith(`${GIAO_THUC_ANH_XUAT}://https://ibasemaps-api.arcgis.com/`), o);
+  assert.ok(!JSON.stringify(style).includes('tly-esri://'));
+});
+
+test('hàng rào yêu cầu: URL cấm bị CHẶN (đổi sang giao thức luôn lỗi) và được ghi lại; URL được phép đi thẳng', async () => {
+  const { bienDoiYeuCauXuat, GIAO_THUC_CHAN_XUAT } = await import('./style-xuat.ts');
+  const ghi: string[] = [];
+  const eox = EOX.url.replace('{z}/{y}/{x}', '1/2/3');
+  const r = bienDoiYeuCauXuat(eox, (u) => ghi.push(u));
+  assert.ok(r.url.startsWith(`${GIAO_THUC_CHAN_XUAT}://`) && !r.url.startsWith('https:'));
+  assert.deepEqual(ghi, [eox]);
+  const f = `${FABDEM.goc}/12/1/2.webp`;
+  assert.ok(bienDoiYeuCauXuat(`tly-anh-xuat://${f}`, (u) => ghi.push(u)).url.startsWith(`${GIAO_THUC_CHAN_XUAT}://`));
+  const ok = 'https://tiles.mapterhorn.com/12/1/2.webp';
+  assert.deepEqual(bienDoiYeuCauXuat(ok, (u) => ghi.push(u)), { url: ok });
+  assert.equal(ghi.length, 2);
+});

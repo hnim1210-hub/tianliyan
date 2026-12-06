@@ -5,10 +5,10 @@
 // - Kiểm chặn cuối: yêu cầu mạng nào tới FABDEM/EOX (transformRequest) → báo lỗi, không xuất.
 // Ví dụ đời thường: máy ảnh thứ hai dựng ngay sau lưng người xem, cùng góc chụp, nhưng lắp ống kính "chỉ được phép in".
 import * as maplibregl from 'maplibre-gl';
-import type { Map as BanDo, StyleSpecification } from 'maplibre-gl';
+import type { StyleSpecification } from 'maplibre-gl';
 import { ID_NGUON } from '../cau-hinh/nguon.ts';
 import type { AnhLaBan } from './la-ban-anh.ts';
-import { laUrlCam, timUrlCam } from './style-xuat.ts';
+import { GIAO_THUC_ANH_XUAT, GIAO_THUC_CHAN_XUAT, bienDoiYeuCauXuat, timUrlCam } from './style-xuat.ts';
 
 type Goc = [number, number];
 
@@ -62,24 +62,61 @@ export interface CheDoAnh {
   cheDo: '2d' | '3d';
   nghieng: number;
   phongDai: number;
+  /** Tâm ảnh (mặc định: tâm khung chụp lúc bấm xuất). PDF đặt vào vị trí chính để la bàn/lô không bị khung ảnh cắt. */
+  tam?: Goc;
+}
+
+/** Khung nhìn chụp MỘT LẦN lúc bấm xuất (người dùng kéo bản đồ trong lúc xuất không làm lệch bản xuất). */
+export interface KhungXuat {
+  tam: Goc;
+  zoom: number;
+  bearing: number;
+  pitch: number;
+  /** Cỡ khung bản đồ (CSS px). */
+  rong: number;
+  cao: number;
 }
 
 export interface BanDoXuat {
   /** Vẽ một ảnh theo chế độ (kèm lớp vẽ chồng), trả khung vẽ 2D đã chép điểm ảnh. */
   chup(ch: CheDoAnh, phu: LopPhu): Promise<HTMLCanvasElement>;
-  /** Huỷ bản đồ phụ (giải phóng ngữ cảnh WebGL). */
+  /** Huỷ bản đồ phụ (giải phóng ngữ cảnh WebGL). Gọi nhiều lần không sao. */
   huy(): void;
 }
 
+/** Cửa kiểm thử (chỉ script kiểm dùng): hạn chờ ngắn, chèn nguồn cấm để thử hàng rào chặn. */
+interface ThuXuat {
+  hanChoMs?: number;
+  nguonCam?: string;
+}
+const thu = (): ThuXuat => (window as unknown as { __tianliyanThuXuat?: ThuXuat }).__tianliyanThuXuat ?? {};
+
+/** Promise có hạn giờ: quá hạn → LoiXuat. */
+function coHan<T>(p: Promise<T>, ms: number, chu: string): Promise<T> {
+  let hen: ReturnType<typeof setTimeout>;
+  return Promise.race([p, new Promise<T>((_, hong) => (hen = setTimeout(() => hong(new LoiXuat(chu)), ms)))]).finally(() => clearTimeout(hen));
+}
+
+const CHU_QUA_LAU = 'Bản đồ xuất vẽ quá lâu (mạng chậm?) – chưa xuất. Thử lại sau.';
+
 /**
- * Tạo bản đồ phụ cùng tâm, zoom, hướng với bản đồ thật, cùng cỡ khung (CSS px).
+ * Tạo bản đồ phụ theo khung đã chụp lúc bấm xuất, cùng cỡ khung (CSS px).
+ * Mọi nhánh lỗi (hết giờ, lỗi tải lúc khởi động, nguồn cấm) đều dọn bản đồ phụ trước khi ném LoiXuat.
  * @param tiLe mật độ điểm ảnh (tự giảm để cạnh dài ≤ CANH_TOI_DA)
  */
-export async function taoBanDoXuat(song: BanDo, style: StyleSpecification, tiLe = 2): Promise<BanDoXuat> {
-  const cam = timUrlCam(style);
+export async function taoBanDoXuat(kx: KhungXuat, styleVao: StyleSpecification, tiLe = 2): Promise<BanDoXuat> {
+  const cam = timUrlCam(styleVao);
   if (cam.length) throw new LoiXuat(`Bản xuất còn nguồn không được phép (${cam.join(', ')}) – đã dừng.`);
-  const khungSong = song.getContainer();
-  const rong = Math.max(1, khungSong.clientWidth), cao = Math.max(1, khungSong.clientHeight);
+  dangKyGiaoThucXuat();
+  const t = thu();
+  const hanCho = t.hanChoMs ?? HAN_CHO_VE_MS;
+  const style = structuredClone(styleVao);
+  if (t.nguonCam) {
+    // Chỉ để thử hàng rào: nguồn cấm lọt vào style (sau bước kiểm timUrlCam) phải bị chặn ở yêu cầu mạng.
+    style.sources['thu-nguon-cam'] = { type: 'raster', tiles: [t.nguonCam], tileSize: 256 };
+    style.layers.push({ id: 'thu-nguon-cam', type: 'raster', source: 'thu-nguon-cam' });
+  }
+  const rong = Math.max(1, kx.rong), cao = Math.max(1, kx.cao);
   const pr = Math.min(tiLe, CANH_TOI_DA / Math.max(rong, cao));
 
   const khung = document.createElement('div');
@@ -91,13 +128,13 @@ export async function taoBanDoXuat(song: BanDo, style: StyleSpecification, tiLe 
 
   const loi: string[] = [];
   const urlCam: string[] = [];
-  const c = song.getCenter();
+  let daHuy = false;
   const map = new maplibregl.Map({
     container: khung,
     style,
-    center: [c.lng, c.lat],
-    zoom: song.getZoom(),
-    bearing: song.getBearing(),
+    center: kx.tam,
+    zoom: kx.zoom,
+    bearing: kx.bearing,
     pitch: 0,
     maxPitch: 85,
     interactive: false,
@@ -105,52 +142,61 @@ export async function taoBanDoXuat(song: BanDo, style: StyleSpecification, tiLe 
     fadeDuration: 0,
     pixelRatio: pr,
     canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true },
-    transformRequest: (url) => {
-      if (laUrlCam(url)) urlCam.push(url);
-      return { url };
-    },
+    // Hàng rào cuối: URL cấm (FABDEM, EOX) bị CHẶN – đổi sang giao thức luôn báo lỗi, không tải – và bản xuất bị từ chối.
+    transformRequest: (url) => bienDoiYeuCauXuat(url, (u) => urlCam.push(u)),
   });
+  const huy = () => {
+    if (daHuy) return;
+    daHuy = true;
+    map.remove();
+    khung.remove();
+  };
   map.on('error', (ev) => {
     const e = ev as unknown as { error?: Error; sourceId?: string };
     if (e.error?.name === 'AbortError') return;
     console.warn('Bản đồ xuất lỗi:', e.sourceId ?? '', e.error?.message ?? e.error);
     loi.push(e.sourceId ? (TEN_NGUON[e.sourceId] ?? e.sourceId) : (e.error?.message ?? 'lỗi bản đồ'));
   });
+  const kiemLoi = () => {
+    if (urlCam.length) throw new LoiXuat('Bản xuất định tải dữ liệu không được phép (FABDEM/EOX) – đã chặn, không xuất.');
+    if (loi.length) throw new LoiXuat(`Thiếu dữ liệu: không tải được ${[...new Set(loi)].join(', ')} – chưa xuất. Kiểm tra mạng rồi thử lại.`);
+  };
 
   const choVeXong = () =>
-    new Promise<void>((xong, hong) => {
-      const hen = setTimeout(() => hong(new LoiXuat('Bản đồ xuất vẽ quá lâu (mạng chậm?) – chưa xuất. Thử lại sau.')), HAN_CHO_VE_MS);
-      const kiem = () => {
-        if (map.loaded() && map.areTilesLoaded() && !map.isMoving()) {
-          clearTimeout(hen);
-          xong();
-        } else map.once('idle', kiem);
-      };
-      map.once('idle', kiem);
-      map.triggerRepaint();
-    });
+    coHan(
+      new Promise<void>((xong) => {
+        const kiem = () => {
+          if (daHuy) return;
+          if (map.loaded() && map.areTilesLoaded() && !map.isMoving()) xong();
+          else map.once('idle', kiem);
+        };
+        map.once('idle', kiem);
+        map.triggerRepaint();
+      }),
+      hanCho,
+      CHU_QUA_LAU,
+    );
 
   try {
-    await new Promise<void>((xong) => (map.loaded() ? xong() : map.once('load', () => xong())));
+    await coHan(new Promise<void>((xong) => (map.loaded() ? xong() : map.once('load', () => xong()))), hanCho, CHU_QUA_LAU);
   } catch (e) {
-    map.remove();
-    khung.remove();
+    huy();
     throw e;
   }
 
   return {
     async chup(ch, phu) {
-      loi.length = 0;
-      if (ch.cheDo === '3d') {
-        map.setTerrain({ source: ID_NGUON.diaHinh, exaggeration: ch.phongDai });
-        map.jumpTo({ pitch: ch.nghieng });
-      } else {
-        map.setTerrain(null);
-        map.jumpTo({ pitch: 0 });
+      try {
+        if (ch.cheDo === '3d') map.setTerrain({ source: ID_NGUON.diaHinh, exaggeration: ch.phongDai });
+        else map.setTerrain(null);
+        map.jumpTo({ center: ch.tam ?? kx.tam, pitch: ch.cheDo === '3d' ? ch.nghieng : 0 });
+        await choVeXong();
+        // Lỗi tích luỹ từ lúc khởi động tới giờ (kể cả lỗi trước lần chụp đầu) đều chặn xuất.
+        kiemLoi();
+      } catch (e) {
+        huy();
+        throw e;
       }
-      await choVeXong();
-      if (urlCam.length) throw new LoiXuat('Bản xuất định tải dữ liệu không được phép (FABDEM/EOX) – đã dừng, không xuất.');
-      if (loi.length) throw new LoiXuat(`Thiếu dữ liệu: không tải được ${[...new Set(loi)].join(', ')} – chưa xuất. Kiểm tra mạng rồi thử lại.`);
       const nguon = map.getCanvas();
       const ra = document.createElement('canvas');
       ra.width = nguon.width;
@@ -160,14 +206,28 @@ export async function taoBanDoXuat(song: BanDo, style: StyleSpecification, tiLe 
       veLopPhu(ctx, map, pr, phu);
       return ra;
     },
-    huy() {
-      map.remove();
-      khung.remove();
-    },
+    huy,
   };
 }
 
-/** Vẽ la bàn + dấu lên ảnh (toạ độ màn hình lấy từ chính bản đồ phụ, có địa hình 3D). */
+let daDangKy = false;
+/** Giao thức riêng của bản xuất (KHÔNG dùng chung với bản đồ đang xem): ảnh Esri tải qua `tly-anh-xuat://` (mọi lỗi HTTP, kể cả
+ *  404, và phản hồi không phải ảnh → lỗi của bản đồ phụ, không đụng bộ đếm chuyển EOX của bản đồ thật); URL cấm → `tly-chan-xuat://`. */
+function dangKyGiaoThucXuat() {
+  if (daDangKy) return;
+  daDangKy = true;
+  maplibregl.addProtocol(GIAO_THUC_ANH_XUAT, async (ts: { url: string }, huy: AbortController) => {
+    const r = await fetch(ts.url.slice(GIAO_THUC_ANH_XUAT.length + 3), { signal: huy.signal });
+    if (!r.ok) throw new Error(`Ô ảnh vệ tinh lỗi HTTP ${r.status}`);
+    if (!/^image\//i.test(r.headers.get('content-type') ?? '')) throw new Error('Ô ảnh vệ tinh không phải ảnh');
+    return { data: await r.arrayBuffer() };
+  });
+  maplibregl.addProtocol(GIAO_THUC_CHAN_XUAT, async () => {
+    throw new Error('Đã chặn: nguồn không được phép trong bản xuất');
+  });
+}
+
+/** Vẽ la bàn + dấu lên ảnh (tọa độ màn hình lấy từ chính bản đồ phụ, có địa hình 3D). */
 function veLopPhu(ctx: CanvasRenderingContext2D, map: maplibregl.Map, pr: number, phu: LopPhu) {
   const m = phu.mau;
   const diem = (p: Goc | { lng: number; lat: number }) => map.project(p as maplibregl.LngLatLike).mult(pr);

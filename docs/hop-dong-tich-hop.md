@@ -487,7 +487,7 @@ phép thương mại).
 
 | File | Việc |
 |---|---|
-| `src/diem-khao-sat/du-lieu-diem.ts` | Kiểu `DiemKhaoSat`, `kiemDiem` (dữ liệu hỏng → câu lỗi), tệp JSON `{ ungDung: 'tianliyan', loai: 'diem-khao-sat', phienBan: 1, xuatLuc, diem }` (`taoTep`, `docTep` – tất cả hoặc không), `phanLoaiNhap` (trùng = cùng `id` hoặc cùng tên + toạ độ ≤ 1e-6°), `gopNhap('giu' \| 'ghi-de')` |
+| `src/diem-khao-sat/du-lieu-diem.ts` | Kiểu `DiemKhaoSat`, `kiemDiem` (dữ liệu hỏng → câu lỗi), tệp JSON `{ ungDung: 'tianliyan', loai: 'diem-khao-sat', phienBan: 1, xuatLuc, diem }` (`taoTep`, `docTep` – tất cả hoặc không), `phanLoaiNhap` (trùng = cùng `id` hoặc cùng tên + tọa độ ≤ 1e-6°), `gopNhap('giu' \| 'ghi-de')` |
 | `src/diem-khao-sat/kho-diem.ts` | localStorage `tianliyan:diem-khao-sat:v1` (`docKho`, `ghiKho`: lỗi đầy/bị chặn → `{ ok: false }`, kho giữ nguyên; kho hỏng → cất sang `…:hong`), `canNhacSaoLuu` |
 | `src/diem-khao-sat/hien-trang.ts` | `chupHienTrang(map)` – dùng chung cho lưu điểm và xuất: vị trí chính = tâm la bàn → tâm lô → tâm bản đồ; la bàn (`layKetQuaDoHuong`), lô + tâm, mặt cắt đang hiện, khung nhìn |
 | `src/diem-khao-sat/diem-khao-sat.ts` (+ `.css`) | `khoiTaoHoSo(map, khe, nhom, laBan)`: nút **"Hồ sơ"** (`data-id="ho-so"`, trong `#nhom-phan-tich`), MỘT thẻ hai phần trong khe **`#khe-ho-so`**: (1) Điểm khảo sát – lưu, danh sách (bay tới / sửa / xoá có hỏi lại), xuất/nhập tệp, nhắc sao lưu; (2) Xuất |

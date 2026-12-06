@@ -24,7 +24,7 @@ export interface NoiDungXuat {
   boQua: BoQua[];
 }
 
-/** Toạ độ 6 chữ số lẻ (~0,1 m), quy ước N/S/E/W như ô tìm kiếm của app. */
+/** Tọa độ 6 chữ số lẻ (~0,1 m), quy ước N/S/E/W như ô tìm kiếm của app. */
 export function toaDo6(lat: number, lng: number): string {
   const am = (x: number) => x < 0 && Number(Math.abs(x).toFixed(6)) !== 0;
   return `${Math.abs(lat).toFixed(6)}°${am(lat) ? 'S' : 'N'}, ${Math.abs(lng).toFixed(6)}°${am(lng) ? 'W' : 'E'}`;
@@ -33,6 +33,8 @@ const ngayGio = (d: Date) =>
   `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} ` +
   `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const ngayViet = (iso: string) => iso.split('-').reverse().join('/');
+
+export const CHU_CHUA_DO_HUONG = 'Chưa đo hướng (chưa đặt la bàn)';
 
 export const CHU_BO_QUA: Record<BoQua, string> = {
   've-tinh-eox': 'Ảnh vệ tinh dự phòng (EOX, chỉ dùng phi thương mại) không được đưa vào bản xuất – bản xuất không có ảnh vệ tinh.',
@@ -50,13 +52,14 @@ export function mucThongTin(nd: NoiDungXuat): MucThongTin[] {
   muc.push({
     tieuDe: 'Vị trí',
     dong: [
-      ['Toạ độ (WGS84)', `${toaDo6(nd.viTri.lat, nd.viTri.lng)} (${nd.nguonViTri})`],
+      ['Tọa độ (WGS84)', `${toaDo6(nd.viTri.lat, nd.viTri.lng)} (${nd.nguonViTri})`],
       ['Cao độ', nd.caoDo === null ? 'không có dữ liệu' : `${dinhDangCao(nd.caoDo)} (Copernicus GLO-30, mặt trên cùng gồm nhà, cây)`],
       ['Thời điểm xuất', ngayGio(nd.luc)],
     ],
   });
   const h = nd.huong;
-  if (h)
+  if (!h) muc.push({ tieuDe: 'Hướng la bàn (Tam Hợp)', dong: [['Hướng', CHU_CHUA_DO_HUONG]] });
+  else
     muc.push({
       tieuDe: 'Hướng la bàn (Tam Hợp)',
       dong: [
@@ -98,7 +101,8 @@ export function tomTatPng(nd: NoiDungXuat): string[] {
     `${nd.ten ? nd.ten + ' · ' : ''}${toaDo6(nd.viTri.lat, nd.viTri.lng)} (${nd.nguonViTri}) · cao độ ${nd.caoDo === null ? 'không có dữ liệu' : dinhDangCao(nd.caoDo)} · ${ngayGio(nd.luc)}`,
   );
   const h = nd.huong;
-  if (h)
+  if (!h) d.push(`Hướng: ${CHU_CHUA_DO_HUONG.toLowerCase()}`);
+  else
     d.push(
       `Hướng ${h.gocHienThi} (${TEN_BAC[h.loaiBac]}, độ lệch ${dinhDangDoLech(h.doLech)}, ${h.phienBanWmm}, ${ngayViet(h.ngay)}) · ` +
         CAC_VONG.map((v) => `${TEN_VONG_NGAN[v]} ${h.son[v]}/tọa ${h.sonToa[v]}`).join(' · '),

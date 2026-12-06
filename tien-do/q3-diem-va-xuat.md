@@ -25,9 +25,24 @@
 Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / bài học), commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" ở Trạng thái và nhắn GM. Cần ảnh/ý tưởng thì báo GM.
 
 ## Trạng thái
-**ĐÃ XONG – chờ GM chấm** (06/12/2026).
+**Vòng 2 – đang sửa theo chấm vòng 1 của GM** (06/12/2026 ~09:00 UTC).
 
-### Kết quả tự kiểm (bản build cuối, nhánh claude/q3-diem-va-xuat)
+### Lỗi vòng 1 và cách sửa
+| # | Lỗi | Sửa |
+|---|---|---|
+| 1 (High) | Ô xuất dùng chung giao thức `tly-esri` + bộ đếm chuyển EOX của bản đồ đang xem | Bản xuất có giao thức riêng `tly-anh-xuat://` (style-xuat đổi tiền tố; mọi lỗi HTTP kể cả 404 / không phải ảnh = lỗi của bản đồ phụ). Kiểm: Esri giả 404 khi xuất → bản xuất báo thiếu ảnh, bản đồ đang xem vẫn Esri, 0 yêu cầu EOX |
+| 2 (High) | Hàng rào chỉ ghi URL cấm | `bienDoiYeuCauXuat`: URL cấm → `tly-chan-xuat://` (giao thức luôn lỗi, không ra mạng) + từ chối. Kiểm: chèn nguồn EOX qua cửa kiểm thử `window.__tianliyanThuXuat` → 0 yêu cầu EOX, báo "đã chặn" |
+| 3 (High) | Load bản đồ phụ không hạn giờ; xoá lỗi khởi động | Hạn giờ cho cả load và từng ảnh; lỗi tích luỹ từ lúc khởi động đều chặn xuất; mọi nhánh lỗi gọi `huy()` (dọn bản đồ phụ). Kiểm: treo OpenFreeMap + hạn 4 s → "quá lâu", `.xuat-khung-an` = 0 |
+| 4 (High) | Kho hỏng, cách ly thất bại → kho rỗng ghi đè bản gốc | `docKho` cất bản gốc (không đè bản dự phòng cũ) cả khi chỉ vài điểm hỏng; cất không được → `khoaGhi` + nút "Tải dữ liệu gốc"; tải xong mới mở khoá. Test + kiem-diem ca 6b |
+| 5 (Medium) | Style/điểm chụp trước, camera đọc sau | `chuanBi` chụp đồng bộ một lần lúc bấm: trạng thái, style, khung (`KhungXuat`), SVG la bàn |
+| 6 (Medium) | Nhiều dòng trùng một điểm → ghi đè lặng lẽ dòng cuối | `phanLoaiNhap` dùng dòng ĐẦU, dòng lặp vào `thua` (kể cả lặp điểm mới), báo trong câu hỏi + kết quả |
+| 7 (Medium) | Thiếu câu miễn trừ Copernicus | `MIEN_TRU_COPERNICUS` trong mục giấy phép PDF (test + kiem-xuat) |
+| 8 | La bàn 2D bị cắt; mặt cắt tách trang | Ảnh PDF đặt tâm vào vị trí chính; mặt cắt giữ tiêu đề + số liệu + biểu đồ một khối |
+| 9 | "Toạ" | Thống nhất "tọa" trong mã/sổ/hợp đồng Q3 |
+| 10 | Không la bàn bỏ trống | "Chưa đo hướng (chưa đặt la bàn)" trong PDF và PNG |
+| 11 | @375 ô tìm kiếm khuất, phần Xuất bị dải mờ cắt | Thẻ Hồ sơ hai phần gập/mở (mỗi lúc một phần, mặc định Điểm): thẻ ngắn, ô tìm kiếm hiện (ảnh q3-diem-375x812.png) |
+
+### Kết quả tự kiểm vòng 1 (trước khi sửa)
 | Kiểm | Kết quả |
 |---|---|
 | `npm run build`, `npm test` | sạch; 178 test đạt (gồm du-lieu-diem, style-xuat, bao-cao-pdf – trích chữ PDF bằng poppler) |

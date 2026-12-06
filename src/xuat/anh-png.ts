@@ -1,4 +1,4 @@
-// Ghép ảnh PNG xuất: ảnh bản đồ ở trên + dải chữ ở dưới (tóm tắt toạ độ, cao độ, hướng, lô; ghi nguồn đúng lớp đang có).
+// Ghép ảnh PNG xuất: ảnh bản đồ ở trên + dải chữ ở dưới (tóm tắt tọa độ, cao độ, hướng, lô; ghi nguồn đúng lớp đang có).
 // Ghi nguồn nằm trong dải riêng dưới ảnh nên không bao giờ bị che (GOAL C5 – điều khoản Esri).
 // Ví dụ đời thường: ảnh in có viền trắng phía dưới để ghi chú thích – chữ không đè lên ảnh.
 
