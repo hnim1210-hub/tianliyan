@@ -91,7 +91,7 @@ kiem((await p.inputValue('[data-id=xuat-ten]')) === 'Mộ tổ – đồi Cấn'
 await p.screenshot({ path: 'docs/anh/q3-diem-bay-toi-1280.png' });
 
 // ---------- 4. Sửa, xoá ----------
-await p.click('[data-id=diem]');
+if (!(await p.isVisible('#khe-diem .q3-the'))) await p.click('[data-id=diem]'); // thẻ vẫn mở sau "Bay tới" thì giữ
 await p.click('[data-id=diem-sua]');
 await p.fill('[data-id=diem-sua-ten]', 'Mộ tổ (đã sửa)');
 await p.click('[data-id=diem-sua-luu]');

@@ -113,6 +113,7 @@ export async function taoBanDoXuat(song: BanDo, style: StyleSpecification, tiLe 
   map.on('error', (ev) => {
     const e = ev as unknown as { error?: Error; sourceId?: string };
     if (e.error?.name === 'AbortError') return;
+    console.warn('Bản đồ xuất lỗi:', e.sourceId ?? '', e.error?.message ?? e.error);
     loi.push(e.sourceId ? (TEN_NGUON[e.sourceId] ?? e.sourceId) : (e.error?.message ?? 'lỗi bản đồ'));
   });
 
