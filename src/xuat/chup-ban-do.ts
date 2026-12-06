@@ -8,7 +8,7 @@ import * as maplibregl from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
 import { ID_NGUON } from '../cau-hinh/nguon.ts';
 import type { AnhLaBan } from './la-ban-anh.ts';
-import { GIAO_THUC_ANH_XUAT, GIAO_THUC_CHAN_XUAT, bienDoiYeuCauXuat, timUrlCam } from './style-xuat.ts';
+import { GIAO_THUC_ANH_XUAT, GIAO_THUC_CHAN_XUAT, bienDoiYeuCauXuat, laUrlCam, timUrlCam } from './style-xuat.ts';
 
 type Goc = [number, number];
 
@@ -84,12 +84,17 @@ export interface BanDoXuat {
   huy(): void;
 }
 
-/** Cửa kiểm thử (chỉ script kiểm dùng): hạn chờ ngắn, chèn nguồn cấm để thử hàng rào chặn. */
+/**
+ * Cửa kiểm thử (chỉ script kiểm dùng): hạn chờ ngắn, chèn nguồn cấm để thử hàng rào chặn. CHỈ có ở bản build kiểm thử
+ * (`VITE_CUA_KIEM_THU=1 npm run build`); bản phát hành bỏ qua hoàn toàn (không ai đổi được hạn giờ / chèn URL qua cửa sổ trình duyệt).
+ */
 interface ThuXuat {
   hanChoMs?: number;
   nguonCam?: string;
 }
-const thu = (): ThuXuat => (window as unknown as { __tianliyanThuXuat?: ThuXuat }).__tianliyanThuXuat ?? {};
+export const CO_CUA_THU_XUAT = import.meta.env.VITE_CUA_KIEM_THU === '1';
+const thu = (): ThuXuat =>
+  CO_CUA_THU_XUAT ? ((window as unknown as { __tianliyanThuXuat?: ThuXuat }).__tianliyanThuXuat ?? {}) : {};
 
 /** Promise có hạn giờ: quá hạn → LoiXuat. */
 function coHan<T>(p: Promise<T>, ms: number, chu: string): Promise<T> {
@@ -129,7 +134,9 @@ export async function taoBanDoXuat(kx: KhungXuat, styleVao: StyleSpecification, 
   const loi: string[] = [];
   const urlCam: string[] = [];
   let daHuy = false;
-  const map = new maplibregl.Map({
+  let map: maplibregl.Map;
+  try {
+    map = new maplibregl.Map({
     container: khung,
     style,
     center: kx.tam,
@@ -144,7 +151,12 @@ export async function taoBanDoXuat(kx: KhungXuat, styleVao: StyleSpecification, 
     canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true },
     // Hàng rào cuối: URL cấm (FABDEM, EOX) bị CHẶN – đổi sang giao thức luôn báo lỗi, không tải – và bản xuất bị từ chối.
     transformRequest: (url) => bienDoiYeuCauXuat(url, (u) => urlCam.push(u)),
-  });
+    });
+  } catch (e) {
+    // Tạo bản đồ lỗi ngay (không tạo được ngữ cảnh WebGL…): dọn khung ẩn, báo rõ.
+    khung.remove();
+    throw new LoiXuat(`Không tạo được bản đồ xuất (${(e as Error).message || 'lỗi WebGL'}) – thử tải lại trang.`);
+  }
   const huy = () => {
     if (daHuy) return;
     daHuy = true;
@@ -217,7 +229,11 @@ function dangKyGiaoThucXuat() {
   if (daDangKy) return;
   daDangKy = true;
   maplibregl.addProtocol(GIAO_THUC_ANH_XUAT, async (ts: { url: string }, huy: AbortController) => {
-    const r = await fetch(ts.url.slice(GIAO_THUC_ANH_XUAT.length + 3), { signal: huy.signal });
+    const url = ts.url.slice(GIAO_THUC_ANH_XUAT.length + 3);
+    if (laUrlCam(url)) throw new Error('Đã chặn: nguồn không được phép trong bản xuất');
+    // Không theo chuyển hướng (redirect): chuyển hướng có thể dẫn tới máy chủ không được phép → coi là lỗi, không tải.
+    const r = await fetch(url, { signal: huy.signal, redirect: 'error' });
+    if (laUrlCam(r.url)) throw new Error('Đã chặn: nguồn không được phép trong bản xuất');
     if (!r.ok) throw new Error(`Ô ảnh vệ tinh lỗi HTTP ${r.status}`);
     if (!/^image\//i.test(r.headers.get('content-type') ?? '')) throw new Error('Ô ảnh vệ tinh không phải ảnh');
     return { data: await r.arrayBuffer() };

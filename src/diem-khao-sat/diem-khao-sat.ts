@@ -13,6 +13,7 @@ import { datTrangThai } from '../trang-thai/trang-thai.ts';
 import { taiVe } from '../xuat/luu-tep.ts';
 import { taoNut, taoPhanGap, taoPhanXuat } from '../xuat/xuat.ts';
 import {
+  chuChongCheo,
   chuDongThua,
   docTep,
   gopNhap,
@@ -142,17 +143,25 @@ export function khoiTaoHoSo(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElemen
   );
   hangHoiNhap.append(chuHoiNhap, hangNutHoi);
 
+  // Khoá ghi: tải bản gốc về (có thể bị trình duyệt chặn / người dùng huỷ – trang không biết được) → chỉ MỞ KHOÁ khi người dùng xác nhận
+  // "Tôi đã lưu bản gốc" (nút này chỉ hiện sau khi đã bấm tải).
   const hangGoc = tao('div', 'q3-hang-nut');
+  const nutDaLuu = taoNut('Tôi đã lưu bản gốc', 'diem-da-luu-goc', () => {
+    khoaGhi = false;
+    hangGoc.hidden = true;
+    datTin('Đã mở khoá – có thể lưu điểm tiếp (bản gốc nằm trong tệp bạn đã tải).');
+  });
+  nutDaLuu.hidden = true;
   const nutTaiGoc = taoNut('Tải dữ liệu gốc', 'diem-tai-goc', () => {
     if (!doc.banGoc) return;
     taiVe(new Blob([doc.banGoc], { type: 'application/json' }), `tianliyan-diem-khao-sat-ban-goc-${new Date().toISOString().slice(0, 10)}.json`);
-    khoaGhi = false;
-    hangGoc.hidden = true;
-    datTin('Đã tải bản gốc về máy – có thể lưu tiếp (bản gốc vẫn giữ trong tệp vừa tải).');
+    nutDaLuu.hidden = false;
+    datTin('Kiểm tra tệp đã tải về máy, rồi bấm "Tôi đã lưu bản gốc" để mở khoá.', true);
   });
-  hangGoc.append(nutTaiGoc);
+  hangGoc.append(nutTaiGoc, nutDaLuu);
   hangGoc.hidden = !(doc.khoaGhi && doc.banGoc);
-  phanDiem.than.append(oTen, oGhiChu, chuViTri, hangLuu, tin, hangGoc, hangHoiNhap, hangNhac, ds, hangTep);
+  // Nút tệp (xuất / nhập) đặt TRÊN danh sách: danh sách dài không đẩy chúng xuống dưới dải mờ đáy khu trên.
+  phanDiem.than.append(oTen, oGhiChu, chuViTri, hangLuu, tin, hangGoc, hangHoiNhap, hangNhac, hangTep, ds);
   const xuat = taoPhanXuat(map, () => cuonToiTrongKhuTren(the));
   xuat.gap.datMo(false);
   for (const [nay, kia] of [[phanDiem, xuat.gap], [xuat.gap, phanDiem]] as const)
@@ -363,7 +372,8 @@ export function khoiTaoHoSo(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElemen
     if (ghi({ ...du, lanSaoLuu: luc.toISOString(), doiSauSaoLuu: false })) datTin(`Đã xuất ${du.diem.length} điểm ra tệp ${tenTepSaoLuu(luc)}.`);
   }
 
-  let choNhap: PhanLoaiNhap | null = null;
+  /** Điểm đọc từ tệp đang chờ người dùng chọn giữ / ghi đè. Lúc xác nhận phân loại LẠI theo danh sách hiện tại (có thể đã đổi). */
+  let choNhap: DiemKhaoSat[] | null = null;
   async function nhapTep() {
     const tep = oTep.files?.[0];
     oTep.value = ''; // chọn lại cùng tệp vẫn nhận sự kiện
@@ -372,12 +382,13 @@ export function khoiTaoHoSo(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElemen
     const kq = docTep(await tep.text());
     if (!kq.ok) return datTin(`Không nhập: ${kq.loi} Dữ liệu đang có giữ nguyên.`, true);
     const pl = phanLoaiNhap(du.diem, kq.diem);
-    if (!pl.trung.length && !pl.thua.length) return xongNhapVoi(pl, 'giu');
-    choNhap = pl;
+    if (!pl.trung.length && !pl.thua.length && !pl.chongCheo.length) return xongNhapVoi(pl, 'giu');
+    choNhap = kq.diem;
     const ten = pl.trung.slice(0, 3).map(([c]) => `"${c.ten}"`).join(', ') + (pl.trung.length > 3 ? '…' : '');
     chuHoiNhap.textContent =
       `Tệp có ${pl.trung.length} điểm trùng${pl.trung.length ? ` (${ten})` : ''} và ${pl.moi.length} điểm mới. ` +
       (chuDongThua(pl) ? chuDongThua(pl) + ' ' : '') +
+      (chuChongCheo(pl) ? chuChongCheo(pl) + ' ' : '') +
       (pl.trung.length ? 'Điểm trùng: giữ bản đang có hay ghi đè bằng bản trong tệp?' : 'Nhập các điểm mới?');
     hangHoiNhap.hidden = false;
     requestAnimationFrame(() => {
@@ -387,10 +398,10 @@ export function khoiTaoHoSo(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElemen
   }
   function xongNhap(chon: 'giu' | 'ghi-de' | null) {
     hangHoiNhap.hidden = true;
-    const pl = choNhap;
+    const tepDiem = choNhap;
     choNhap = null;
-    if (!pl || !chon) return datTin('Đã huỷ nhập tệp – dữ liệu giữ nguyên.');
-    xongNhapVoi(pl, chon);
+    if (!tepDiem || !chon) return datTin('Đã huỷ nhập tệp – dữ liệu giữ nguyên.');
+    xongNhapVoi(phanLoaiNhap(du.diem, tepDiem), chon);
   }
   function xongNhapVoi(pl: PhanLoaiNhap, chon: 'giu' | 'ghi-de') {
     if (ghi(thayDiem(gopNhap(du.diem, pl, chon))))

@@ -2,19 +2,19 @@
 // Module này được TẢI SAU (dynamic import từ xuat.ts) để pdf-lib + phông không làm chậm lần mở app.
 // Thiếu ảnh / thiếu ghi nguồn / dữ liệu không được phép → ném LoiXuat (câu tiếng Việt), không tạo tệp thiếu.
 // Ví dụ đời thường: thư ký soạn hồ sơ gửi khách – gom giấy tờ, kiểm từng con dấu bản quyền, thiếu một tờ thì không gửi.
-import type { Map as BanDo, StyleSpecification } from 'maplibre-gl';
+import type { StyleSpecification } from 'maplibre-gl';
 import { DEM, ID_NGUON } from '../cau-hinh/nguon.ts';
-import { chupHienTrang, TEN_NGUON_VI_TRI } from '../diem-khao-sat/hien-trang.ts';
+import { TEN_NGUON_VI_TRI } from '../diem-khao-sat/hien-trang.ts';
 import { docToken, docTokenSo } from '../giao-dien/token.ts';
 import { paintTheoAnh } from '../lop/cac-lop.ts';
 import { ANH_MAT_CAT_MAC_DINH, veAnhMatCat } from '../mat-cat/mat-cat.ts';
 import { layMauMatCat, thongKe, type MatCat } from '../mat-cat/tinh-mat-cat.ts';
-import { layTrangThai } from '../trang-thai/trang-thai.ts';
 import { ghepPng } from './anh-png.ts';
 import { taoPdf, type AnhPdf } from './bao-cao-pdf.ts';
 import { laAnhTrong, LoiXuat, taoBanDoXuat, type CheDoAnh, type KhungXuat, type LopPhu } from './chup-ban-do.ts';
 import { chuanHoaNguonAnhEsri, dongGhiNguon, dongGiayPhep, urlThongTinEsri } from './ghi-nguon-xuat.ts';
-import { anhLaBan } from './la-ban-anh.ts';
+import { veAnhLaBan } from './la-ban-anh.ts';
+import type { TrangThaiXuat } from './chup-trang-thai.ts';
 import { docCaoDoXuat, giaoThucXuat, layNguonXuat, layOXuat } from './nguon-xuat.ts';
 import { CHU_BO_QUA, tomTatPng, type NoiDungXuat } from './noi-dung-xuat.ts';
 import { taoStyleXuat } from './style-xuat.ts';
@@ -38,11 +38,13 @@ type BaoTien = (chu: string) => void;
 const NGHIENG_ANH_3D = 60;
 
 /** Đọc ghi nguồn ảnh từ dữ liệu Esri (copyrightText của dịch vụ ô ảnh đang dùng). Lỗi → null. */
+/** Hạn đọc ghi nguồn Esri (ms): quá hạn → coi như không đọc được (không xuất ảnh vệ tinh thiếu ghi nguồn). */
+const HAN_DOC_NGUON_ESRI_MS = 15_000;
 async function docNguonAnhEsri(mauO: string): Promise<string | null> {
   const url = urlThongTinEsri(mauO);
   if (!url) return null;
   try {
-    const r = await fetch(url);
+    const r = await fetch(url, { signal: AbortSignal.timeout(HAN_DOC_NGUON_ESRI_MS), redirect: 'error' });
     if (!r.ok) return null;
     return chuanHoaNguonAnhEsri((await r.json())?.copyrightText);
   } catch {
@@ -72,20 +74,12 @@ interface ChuanBi {
 }
 
 /** Gom dữ liệu, kiểm nguồn, dựng style xuất (chung cho PNG và PDF). */
-async function chuanBi(map: BanDo, tt: ThongTinXuat, baoTien: BaoTien): Promise<ChuanBi> {
-  // Chụp TOÀN BỘ trạng thái một lần, đồng bộ, ngay lúc bấm (trước mọi lần chờ mạng): kéo bản đồ / đổi la bàn trong lúc xuất không làm
-  // bản xuất trộn hai khung.
-  const luc = new Date();
-  const ht = chupHienTrang(map);
-  const s = { ...layTrangThai() };
-  const song = map.getStyle();
-  const c = map.getCenter().wrap();
-  const k = map.getContainer();
-  const khung: KhungXuat = {
-    tam: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(),
-    rong: k.clientWidth, cao: k.clientHeight,
-  };
-  const choLaBan = anhLaBan(); // chép SVG la bàn ngay (đồng bộ trong hàm), chỉ phần giải mã ảnh chạy sau
+async function chuanBi(ts: TrangThaiXuat, tt: ThongTinXuat, baoTien: BaoTien): Promise<ChuanBi> {
+  // Trạng thái đã chụp ĐỒNG BỘ lúc bấm (chup-trang-thai.ts, trước cả bước tải mã xuất): kéo bản đồ / đổi la bàn trong lúc xuất không
+  // làm bản xuất trộn hai khung.
+  const { luc, ht, s, song, khung } = ts;
+  const choLaBan = ts.laBan ? veAnhLaBan(ts.laBan) : Promise.resolve(null);
+  choLaBan.catch(() => {}); // lỗi được xử lý khi await bên dưới
 
   // Ảnh vệ tinh: chỉ Esri và chỉ khi đọc được ghi nguồn từ dữ liệu Esri; EOX bị bỏ (ghi chú trong bản xuất).
   let nguonAnhEsri: string | null = null;
@@ -106,7 +100,9 @@ async function chuanBi(map: BanDo, tt: ThongTinXuat, baoTien: BaoTien): Promise<
   ]);
   if (matCatXuat?.loiTai) throw new LoiXuat('Không tải được cao độ Copernicus dọc mặt cắt (lỗi mạng) – chưa xuất. Thử lại sau.');
 
-  const laBan = await choLaBan;
+  const laBan = await choLaBan.catch((e: Error) => {
+    throw new LoiXuat(`Không vẽ được la bàn cho bản xuất (${e.message}) – thử lại.`);
+  });
   const osm = song.layers.some(
     (l) => 'source' in l && l.source === ID_NGUON.osm && (l.layout as { visibility?: string } | undefined)?.visibility !== 'none',
   );
@@ -178,8 +174,8 @@ const cheDoLucBam = (cb: ChuanBi): CheDoAnh =>
   cb.cheDo === '3d' ? { cheDo: '3d', nghieng: cb.khung.pitch, phongDai: cb.phongDai } : { cheDo: '2d', nghieng: 0, phongDai: cb.phongDai };
 
 /** Ảnh PNG: khung bản đồ hiện tại (đúng chế độ 2D/3D đang xem) + la bàn + lô + tọa độ + ghi nguồn. */
-export async function xuatPng(map: BanDo, tt: ThongTinXuat, baoTien: BaoTien = () => {}): Promise<KetQuaXuat> {
-  const cb = await chuanBi(map, tt, baoTien);
+export async function xuatPng(ts: TrangThaiXuat, tt: ThongTinXuat, baoTien: BaoTien = () => {}): Promise<KetQuaXuat> {
+  const cb = await chuanBi(ts, tt, baoTien);
   const nd = cb.nd;
   const { anh, tiLe } = await veCacAnh(cb, [cheDoLucBam(cb)], baoTien);
   baoTien('Đang ghép ảnh…');
@@ -216,9 +212,9 @@ function napPhong() {
 const sangAnhPdf = async (b: Blob, loai: AnhPdf['loai']): Promise<AnhPdf> => ({ bytes: new Uint8Array(await b.arrayBuffer()), loai });
 
 /** Báo cáo PDF A4: ảnh 2D + 3D, tọa độ, cao độ, hướng 3 vòng, lô + tâm lô, mặt cắt, ghi chú, ghi nguồn + giấy phép. */
-export async function xuatPdf(map: BanDo, tt: ThongTinXuat, baoTien: BaoTien = () => {}): Promise<KetQuaXuat> {
+export async function xuatPdf(ts: TrangThaiXuat, tt: ThongTinXuat, baoTien: BaoTien = () => {}): Promise<KetQuaXuat> {
   const phongCho = napPhong();
-  const cb = await chuanBi(map, tt, baoTien);
+  const cb = await chuanBi(ts, tt, baoTien);
   const { nd, matCatXuat } = cb;
   const nghieng3d = cb.cheDo === '3d' && cb.khung.pitch >= 30 ? cb.khung.pitch : NGHIENG_ANH_3D;
   // Ảnh PDF đặt tâm vào vị trí chính (tâm la bàn / tâm lô): la bàn, lô không bị khung ảnh cắt.

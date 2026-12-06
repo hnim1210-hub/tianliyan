@@ -3,6 +3,7 @@
 // Ví dụ đời thường: quầy in ảnh – điền tên khách, chọn in ảnh hay in hồ sơ, đợi máy in xong rồi nhận tệp hoặc gửi đi.
 import type { Map as BanDo } from 'maplibre-gl';
 import { MUI_TEN } from '../giao-dien/thanh-cong-cu.ts';
+import { chupTrangThaiXuat, type TrangThaiXuat } from './chup-trang-thai.ts';
 import { chiaSe, coTheChiaSe, taiVe } from './luu-tep.ts';
 
 const tao = <K extends keyof HTMLElementTagNameMap>(ten: K, lop = '', chu?: string): HTMLElementTagNameMap[K] => {
@@ -102,10 +103,20 @@ export function taoPhanXuat(map: BanDo, khiDoiCo: () => void = () => {}): PhanXu
     hangKetQua.hidden = true;
     nutPng.disabled = nutPdf.disabled = true;
     datTin(loai === 'pdf' ? 'Đang chuẩn bị báo cáo PDF…' : 'Đang chuẩn bị ảnh PNG…');
+    // Chụp trạng thái NGAY (đồng bộ, trước khi tải mã xuất / chờ mạng).
+    const tt = { ten: oTen.value, ghiChu: oGhiChu.value };
+    let ts: TrangThaiXuat;
+    try {
+      ts = chupTrangThaiXuat(map);
+    } catch (e) {
+      datTin(`Không xuất được: ${(e as Error).message}`, true);
+      dangChay = false;
+      nutPng.disabled = nutPdf.disabled = false;
+      return;
+    }
     try {
       const m = await import('./tao-ban-xuat.ts');
-      const tt = { ten: oTen.value, ghiChu: oGhiChu.value };
-      ketQua = await (loai === 'pdf' ? m.xuatPdf : m.xuatPng)(map, tt, (chu) => datTin(chu));
+      ketQua = await (loai === 'pdf' ? m.xuatPdf : m.xuatPng)(ts, tt, (chu) => datTin(chu));
       const kb = Math.max(1, Math.round(ketQua.blob.size / 1024));
       datTin(`Xong: ${ketQua.tenTep} (${kb >= 1024 ? `${(kb / 1024).toFixed(1).replace('.', ',')} MB` : `${kb} KB`}).`);
       nutChiaSe.hidden = !coTheChiaSe(ketQua.blob, ketQua.tenTep);

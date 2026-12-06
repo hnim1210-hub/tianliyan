@@ -80,6 +80,9 @@ export function docKho(kho: KhoLuu): KetQuaDocKho {
   }
   const t = tho as Partial<DuLieuKho> | null;
   if (!t || typeof t !== 'object' || !Array.isArray(t.diem) || t.phienBan !== PHIEN_BAN_DIEM) {
+    // Giá trị rỗng: không có gì để mất → không khoá, chỉ báo.
+    if (!chuoi.trim())
+      return { du: { ...KHO_RONG, diem: [] }, canhBao: 'Kho điểm trên máy rỗng (không đọc được gì) – danh sách mở rỗng.', khoaGhi: false, banGoc: null };
     const cat = catBanGoc(kho, chuoi);
     return {
       du: { ...KHO_RONG, diem: [] },

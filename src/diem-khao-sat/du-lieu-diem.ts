@@ -187,6 +187,11 @@ export interface PhanLoaiNhap {
   trung: [DiemKhaoSat, DiemKhaoSat][];
   /** Dòng thừa trong tệp: trùng một điểm (đang có, hoặc mới) mà một dòng TRƯỚC trong tệp đã trùng → không nhập, báo rõ cho người dùng. */
   thua: DiemKhaoSat[];
+  /**
+   * Chồng chéo: dòng trùng MÃ với điểm A nhưng trùng tên + chỗ với điểm B khác (ví dụ điểm đã dời trên máy khác) → ghi đè sẽ tạo hai
+   * điểm giống nhau. Vẫn xử lý theo mã, nhưng báo rõ.
+   */
+  chongCheo: [DiemKhaoSat, DiemKhaoSat][];
 }
 
 /**
@@ -194,10 +199,13 @@ export interface PhanLoaiNhap {
  * các dòng sau vào `thua` (không lặng lẽ lấy dòng cuối).
  */
 export function phanLoaiNhap(cu: readonly DiemKhaoSat[], tep: readonly DiemKhaoSat[]): PhanLoaiNhap {
-  const kq: PhanLoaiNhap = { moi: [], trung: [], thua: [] };
+  const kq: PhanLoaiNhap = { moi: [], trung: [], thua: [], chongCheo: [] };
   const daDung = new Set<string>();
   for (const d of tep) {
-    const c = cu.find((x) => x.id === d.id) ?? cu.find((x) => cungTenCungCho(x, d));
+    const theoMa = cu.find((x) => x.id === d.id);
+    const theoCho = cu.find((x) => x.id !== d.id && cungTenCungCho(x, d));
+    if (theoMa && theoCho) kq.chongCheo.push([d, theoCho]);
+    const c = theoMa ?? theoCho;
     if (c) {
       if (daDung.has(c.id)) kq.thua.push(d);
       else {
@@ -208,6 +216,13 @@ export function phanLoaiNhap(cu: readonly DiemKhaoSat[], tep: readonly DiemKhaoS
     else kq.moi.push(d);
   }
   return kq;
+}
+
+/** Câu báo chồng chéo (rỗng nếu không có). */
+export function chuChongCheo(pl: PhanLoaiNhap): string {
+  if (!pl.chongCheo.length) return '';
+  const ten = pl.chongCheo.slice(0, 3).map(([d, b]) => `"${d.ten}" trùng chỗ với "${b.ten}"`).join(', ');
+  return `Lưu ý: ${pl.chongCheo.length} điểm trong tệp trùng mã một điểm nhưng trùng tên + chỗ với điểm khác (${ten}) – ghi đè sẽ có hai điểm giống nhau.`;
 }
 
 /** Câu báo dòng thừa (rỗng nếu không có). */

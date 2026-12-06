@@ -58,5 +58,7 @@ map.getCanvas().addEventListener('webglcontextlost', () => soLanMatNguCanh++);
 // Cửa cho script đo hiệu năng / chụp ảnh (không dùng trong giao diện).
 Object.assign(window, {
   __tianliyan: { map, docCaoDo, layTrangThai, datTrangThai, soLanMatNguCanh: () => soLanMatNguCanh, laBan,
-    vungTrong: () => layBoGiu(map).lanCuoi() },
+    vungTrong: () => layBoGiu(map).lanCuoi(),
+    // Q3: bản build kiểm thử (VITE_CUA_KIEM_THU=1) mới có cửa window.__tianliyanThuXuat của bản xuất.
+    coCuaThuXuat: import.meta.env.VITE_CUA_KIEM_THU === '1' },
 });

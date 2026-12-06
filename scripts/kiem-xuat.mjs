@@ -8,6 +8,7 @@
 //  2. Cùng trạng thái: xuất PNG → đúng tỉ lệ khung bản đồ, có dải chữ dưới ảnh; 0 yêu cầu FABDEM/EOX.
 //  3. Thiếu dữ liệu (chặn ô Mapterhorn) → báo lỗi rõ, không có nút Tải về.
 //  4. 375×812: nút thẻ Hồ sơ ≥ 44 px, thẻ trong màn, không tràn ngang; xuất PNG 2D chạy được.
+// Ca 3b (chặn URL cấm, quá hạn) cần bản build kiểm thử: `VITE_CUA_KIEM_THU=1 npm run build`; bản thường thì kiểm cửa kiểm thử bị tắt.
 // Lưu mẫu: docs/mau-xuat/bao-cao-mau.pdf, docs/mau-xuat/anh-mau.png; ảnh giao diện docs/anh/q3-xuat-*.png.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -207,6 +208,14 @@ if (!ESRI) {
     const { p, ctx, yeuCau } = await moTrang(1024, 768, '#13/11.94/108.44/0/0');
     await choBanDoXong(p).catch(() => {});
     await moHoSo(p, 'xuat');
+    if (!(await p.evaluate(() => window.__tianliyan.coCuaThuXuat))) {
+      // Bản phát hành: cửa kiểm thử phải TẮT (đặt hạn giờ 1 ms cũng không có tác dụng → xuất bình thường).
+      await p.evaluate(() => { window.__tianliyanThuXuat = { hanChoMs: 1 }; });
+      const k0 = await xuat(p, yeuCau, 'png', null);
+      kiem(k0.ok, `bản phát hành bỏ qua cửa kiểm thử (đặt hạn 1 ms vẫn xuất được: ${k0.tin})`);
+      console.log('BỎ QUA ca 3b chặn URL / quá hạn: cần bản build kiểm thử – VITE_CUA_KIEM_THU=1 npm run build && KIEM_THU=1 node scripts/kiem-xuat.mjs');
+      await ctx.close();
+    } else {
     // Nguồn EOX lọt vào bản đồ phụ (qua cửa kiểm thử) → yêu cầu bị chặn (không ra mạng) và bản xuất bị từ chối.
     await p.evaluate((u) => { window.__tianliyanThuXuat = { nguonCam: u }; }, 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg');
     const dau = yeuCau.length;
@@ -221,6 +230,7 @@ if (!ESRI) {
     kiem(!h.ok && /quá lâu/.test(h.tin), `tải bản đồ phụ quá hạn → báo lỗi rõ: "${h.tin}"`);
     kiem((await p.locator('.xuat-khung-an').count()) === 0, 'quá hạn → bản đồ phụ đã dọn');
     await ctx.close();
+    }
   }
   // ---------------- Ca 4: 375×812 ----------------
   {

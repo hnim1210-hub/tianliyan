@@ -33,30 +33,48 @@ export interface AnhLaBan {
   rongCss: number;
 }
 
-/** Ảnh mặt la bàn đang hiện. null khi la bàn tắt / chưa đặt. */
-export async function anhLaBan(): Promise<AnhLaBan | null> {
+/** Bản chép la bàn ĐỒNG BỘ lúc bấm xuất (chuỗi SVG đã gắn style, tâm, cỡ) – chưa giải mã thành ảnh. */
+export interface BanChepLaBan {
+  svg: string;
+  tam: { lng: number; lat: number };
+  rongCss: number;
+}
+
+/** Chép mặt la bàn đang hiện (đồng bộ, không chờ gì). null khi la bàn tắt / chưa đặt. */
+export function chepLaBan(): BanChepLaBan | null {
   const kq = layKetQuaDoHuong();
   const svg = document.querySelector<SVGSVGElement>('.lb-dau .lb-svg');
   const dau = svg?.closest<HTMLElement>('.lb-dau');
   if (!kq || !svg || !dau || !dau.isConnected || !dau.offsetWidth) return null;
-
   const sao = svg.cloneNode(true) as SVGSVGElement;
   chepStyle(svg, sao);
   sao.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   sao.setAttribute('width', String(CANH_ANH));
   sao.setAttribute('height', String(CANH_ANH));
   sao.removeAttribute('class');
-  const chuoi = new XMLSerializer().serializeToString(sao);
-  const url = URL.createObjectURL(new Blob([chuoi], { type: 'image/svg+xml' }));
+  return { svg: new XMLSerializer().serializeToString(sao), tam: { lng: kq.tam.lng, lat: kq.tam.lat }, rongCss: dau.offsetWidth };
+}
+
+/** Hạn giải mã ảnh la bàn (ms). */
+const HAN_GIAI_MA_MS = 15_000;
+
+/** Giải mã bản chép thành ảnh (có hạn giờ: quá hạn → lỗi, không treo bản xuất). */
+export async function veAnhLaBan(chep: BanChepLaBan): Promise<AnhLaBan> {
+  const url = URL.createObjectURL(new Blob([chep.svg], { type: 'image/svg+xml' }));
   const c = document.createElement('canvas');
+  let hen: ReturnType<typeof setTimeout> | undefined;
   try {
     const anh = new Image();
     anh.src = url;
-    await anh.decode();
+    await Promise.race([
+      anh.decode(),
+      new Promise((_, hong) => (hen = setTimeout(() => hong(new Error('Vẽ ảnh la bàn quá lâu')), HAN_GIAI_MA_MS))),
+    ]);
     c.width = c.height = CANH_ANH;
     c.getContext('2d')!.drawImage(anh, 0, 0, CANH_ANH, CANH_ANH);
   } finally {
+    clearTimeout(hen);
     URL.revokeObjectURL(url);
   }
-  return { anh: c, tam: { lng: kq.tam.lng, lat: kq.tam.lat }, rongCss: dau.offsetWidth };
+  return { anh: c, tam: chep.tam, rongCss: chep.rongCss };
 }

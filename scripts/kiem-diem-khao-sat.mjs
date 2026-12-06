@@ -191,9 +191,14 @@ await ctx.close();
   const tepGoc = join(thuMuc, dlg.suggestedFilename());
   await dlg.saveAs(tepGoc);
   kiem(readFileSync(tepGoc, 'utf8') === GOC_HONG, 'tải dữ liệu gốc → tệp đúng nguyên bản gốc');
+  // Chỉ bấm tải chưa mở khoá (trang không biết tải có thành công) – phải xác nhận "Tôi đã lưu bản gốc".
+  await q.click('[data-id=diem-luu]');
+  await q.waitForTimeout(400);
+  kiem((await q.evaluate(() => localStorage.getItem('tianliyan:diem-khao-sat:v1'))) === GOC_HONG, 'mới bấm tải (chưa xác nhận) → vẫn khoá, không ghi đè');
+  await q.click('[data-id=diem-da-luu-goc]');
   await q.click('[data-id=diem-luu]');
   await q.waitForFunction(() => document.querySelectorAll('#khe-ho-so .q3-muc').length === 1, null, { timeout: 30000 }).catch(() => {});
-  kiem((await q.locator('#khe-ho-so .q3-muc').count()) === 1, 'sau khi tải bản gốc → lưu điểm được');
+  kiem((await q.locator('#khe-ho-so .q3-muc').count()) === 1, 'xác nhận "Tôi đã lưu bản gốc" → lưu điểm được');
   await c3.close();
 }
 

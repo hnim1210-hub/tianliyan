@@ -214,4 +214,21 @@ test('kho hỏng mà KHÔNG cất được bản gốc → khoá ghi, trả bả
   }
   const chan: KhoLuu = { getItem: () => { throw new Error('SecurityError'); }, setItem: () => {} };
   assert.equal(docKho(chan).khoaGhi, true);
+  // Giá trị hỏng rỗng: không có gì để mất → không khoá, báo rõ.
+  const rongKho = khoGia(Infinity, { [KHOA_KHO]: '  ' });
+  rongKho.setItem = () => { throw new Error('QuotaExceededError'); };
+  const kqRong = docKho(rongKho);
+  assert.equal(kqRong.khoaGhi, false);
+  assert.match(kqRong.canhBao!, /rỗng/);
+});
+
+test('nhập: trùng mã với điểm A nhưng trùng tên + chỗ với điểm B → báo chồng chéo', async () => {
+  const { chuChongCheo } = await import('./du-lieu-diem.ts');
+  const a = diemMau('a', 'Điểm A', 105, 21), b = diemMau('b', 'Điểm B', 106, 20);
+  const doi = { ...diemMau('a', 'Điểm B', 106, 20) }; // điểm A đã đổi tên + dời đúng chỗ điểm B ở máy khác
+  const pl = phanLoaiNhap([a, b], [doi]);
+  assert.deepEqual(pl.trung.map(([c]) => c.id), ['a']);
+  assert.equal(pl.chongCheo.length, 1);
+  assert.match(chuChongCheo(pl), /1 điểm .*trùng chỗ với "Điểm B".*hai điểm giống nhau/);
+  assert.equal(chuChongCheo(phanLoaiNhap([a, b], [a])), '');
 });
