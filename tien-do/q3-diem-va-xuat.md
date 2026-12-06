@@ -25,9 +25,20 @@
 Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / bài học), commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" ở Trạng thái và nhắn GM. Cần ảnh/ý tưởng thì báo GM.
 
 ## Trạng thái
-**ĐÃ XONG – chờ GM chấm vòng 2** (06/12/2026).
-Tự kiểm vòng 2: npm test 182 đạt; kiem-diem-khao-sat tất cả đạt (thêm ca kho hỏng không cất được); kiem-xuat 20/20 (thêm chặn URL cấm,
-quá hạn + dọn bản đồ phụ); XUAT_ESRI=1 kiem-xuat tất cả đạt (thêm ô xuất 404 → bản đồ đang xem vẫn Esri); kiem-bo-cuc 128 ô 0 lỗi.
+**ĐÃ XONG – chờ GM chấm vòng 3 (cuối)** (06/12/2026).
+Tự kiểm vòng 3: npm test 184 đạt; kiem-diem-khao-sat tất cả đạt (khoá kho chỉ mở khi xác nhận "Tôi đã lưu bản gốc"); kiem-xuat bản
+phát hành tất cả đạt (cửa kiểm thử bị bỏ qua); kiem-xuat bản kiểm thử (`VITE_CUA_KIEM_THU=1`) tất cả đạt (chặn URL cấm 0 yêu cầu ra mạng,
+quá hạn + dọn); XUAT_ESRI=1 tất cả đạt; kiem-bo-cuc 128 ô 0 lỗi.
+
+### Lỗi vòng 2 và cách sửa
+| # | Lỗi | Sửa |
+|---|---|---|
+| 1 | Chặn URL phân biệt hoa/thường, theo redirect | `laUrlCam`/`timUrlCam` so sau khi giải mã % + viết thường; ảnh xuất `fetch(..., { redirect: 'error' })` + kiểm URL cuối |
+| 2 | Cửa kiểm thử có ở bản phát hành | Chỉ khi `VITE_CUA_KIEM_THU=1` lúc build; `__tianliyan.coCuaThuXuat` cho script biết; bản thường kiểm cửa bị bỏ qua |
+| 3 | Bấm tải bản gốc đã mở khoá; giá trị rỗng | Mở khoá chỉ qua nút "Tôi đã lưu bản gốc" (hiện sau khi bấm tải); giá trị rỗng không khoá, báo rõ |
+| 4 | Chụp trạng thái sau await import / giải mã | `chup-trang-thai.ts` (tải cùng app) chụp đồng bộ lúc bấm, gồm bản chép SVG la bàn + cỡ; giải mã sau |
+| 5 | Xác nhận nhập dùng phân loại cũ | Giữ điểm đọc từ tệp, phân loại lại theo danh sách lúc xác nhận |
+| nên | Map lỗi đồng bộ để lại div; hạn giờ Esri/la bàn; mã ↔ chỗ chồng chéo; @375 nút tệp dưới dải mờ | Dọn khung + LoiXuat; `AbortSignal.timeout` 15 s, giải mã la bàn hạn 15 s; `chongCheo` + câu báo; nút tệp đặt trên danh sách |
 
 ### Lỗi vòng 1 và cách sửa
 | # | Lỗi | Sửa |
