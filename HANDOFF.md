@@ -7,6 +7,7 @@ _Cập nhật: 02/12/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- **06/12 – Gộp main Q3** (444dcf7; C4, C5 đạt sau 3 vòng). Tồn đọng: ghi đè giữa 2 tab; tải phông PDF không hạn giờ; thêm điểm lúc hộp nhập mở; URL cấm có '%' lạc. Chờ người dùng thử MatePad (lưu điểm, xuất PDF/PNG, chia sẻ). Sau đó: đợt dọn tồn đọng GĐ2 → nghiệm thu GĐ2.
 - **06/12 ~10:20 UTC – Q3 chấm vòng 2:** fresher N đạt hết; Codex còn Medium (URL cấm phân biệt hoa/thường + redirect, cửa kiểm thử ở production, mở khoá kho khi bấm tải, chụp trạng thái sau await, xác nhận nhập dùng phân loại cũ). Gửi Q3 vòng 3 (cuối).
 - **06/12 ~09:30 UTC – Q3 chấm vòng 1:** fresher M (Opus) đạt hết (0 yêu cầu FABDEM/EOX khi xuất, PDF dấu đúng); Codex 4 High độ bền (giao thức Esri chung làm bản đồ đang xem rơi EOX; hàng rào URL không chặn; load không hạn giờ; kho điểm hỏng có thể bị ghi đè) + Medium (trộn khung khi kéo lúc xuất, trùng nhiều dòng, thiếu câu miễn trừ Copernicus). Gửi Q3 vòng 2.
 - **06/12** – Q3 hỏi: thêm nút làm thanh công cụ tablet dọc xuống 2 dòng. Người dùng chọn: tablet 640–1023 px dùng menu 'Công cụ ▾' chung (Mặt cắt, Lô đất, Hồ sơ = Điểm + Xuất gộp). Đã báo Q3.
