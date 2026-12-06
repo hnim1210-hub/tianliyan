@@ -13,6 +13,8 @@ import { taoThanhCongCu } from './giao-dien/thanh-cong-cu.ts';
 import { layBoGiu } from './giao-dien/vung-trong.ts';
 import { khoiTaoLaBan } from './la-ban/la-ban.ts';
 import { khoiTaoLoDat } from './lo-dat/lo-dat.ts';
+import { khoiTaoDiemKhaoSat } from './diem-khao-sat/diem-khao-sat.ts';
+import { khoiTaoXuat } from './xuat/xuat.ts';
 import { giuKhuTrenTrenKhuDuoi } from './mat-cat/giu-khu-tren.ts';
 import { khoiTaoMatCat } from './mat-cat/mat-cat.ts';
 import { khoiTaoTimKiem } from './tim-kiem/tim-kiem.ts';
@@ -32,6 +34,8 @@ khoiTaoTimKiem(map);
 const laBan = khoiTaoLaBan(map); // Q1: la bàn 24 sơn (nút trên thanh công cụ + thẻ #khe-la-ban)
 khoiTaoMatCat(map, $('khe-mat-cat'), $('nhom-cong-cu')); // Q2: mặt cắt (C2)
 khoiTaoLoDat(map, $('khe-lo-dat'), $('nhom-cong-cu'), laBan); // C7: lô đất (vẽ góc, tâm lô, đặt la bàn vào tâm)
+const xuat = khoiTaoXuat(map, $('khe-xuat'), $('nhom-cong-cu')); // Q3: xuất PNG / PDF (C5)
+khoiTaoDiemKhaoSat(map, $('khe-diem'), $('nhom-cong-cu'), laBan, xuat); // Q3: điểm khảo sát (C4)
 khoiTaoDiaThe(map, $('bang-lop'), $('khe-chu-giai')); // Q2: độ dốc / hướng sườn (C3)
 giuKhuTrenTrenKhuDuoi($('khu-tren')); // Q2: khu trên cao thêm → không lấn khối góc dưới, dài quá thì cuộn
 $('phien-ban').textContent = `Bản ${__MA_COMMIT__}`;
