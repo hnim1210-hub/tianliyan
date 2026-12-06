@@ -477,3 +477,39 @@ Menu ngữ cảnh chỉ bị chặn lúc đang chạm giữ cảm ứng (MapLibr
 - **Token:** `--ban-do-lo-dat`, `--ban-do-lo-dat-vien`, `--ban-do-lo-dat-nen`, `--ban-do-net-lo-dat(-vien)`, `--co-goc-lo`, `--co-tam-lo`;
   `--rong-thanh-truot-gon` (tablet dọc 640–1023 px: thanh trượt Phóng đại gọn để thanh công cụ vẫn một dòng khi thêm nút Lô đất).
 - **Kiểm:** `node scripts/kiem-lo-dat.mjs` (1280 + 375 × 2D/3D).
+
+## 15. Điểm khảo sát + Xuất PNG/PDF (C4, C5, Q3, 06/12/2026)
+
+Ví dụ đời thường: sổ tay thực địa (điểm khảo sát) và quầy in hồ sơ cho khách (xuất) – quầy in chỉ dùng giấy mực có hoá đơn (nguồn được
+phép thương mại).
+
+**Thư mục:**
+
+| File | Việc |
+|---|---|
+| `src/diem-khao-sat/du-lieu-diem.ts` | Kiểu `DiemKhaoSat`, `kiemDiem` (dữ liệu hỏng → câu lỗi), tệp JSON `{ ungDung: 'tianliyan', loai: 'diem-khao-sat', phienBan: 1, xuatLuc, diem }` (`taoTep`, `docTep` – tất cả hoặc không), `phanLoaiNhap` (trùng = cùng `id` hoặc cùng tên + toạ độ ≤ 1e-6°), `gopNhap('giu' \| 'ghi-de')` |
+| `src/diem-khao-sat/kho-diem.ts` | localStorage `tianliyan:diem-khao-sat:v1` (`docKho`, `ghiKho`: lỗi đầy/bị chặn → `{ ok: false }`, kho giữ nguyên; kho hỏng → cất sang `…:hong`), `canNhacSaoLuu` |
+| `src/diem-khao-sat/hien-trang.ts` | `chupHienTrang(map)` – dùng chung cho lưu điểm và xuất: vị trí chính = tâm la bàn → tâm lô → tâm bản đồ; la bàn (`layKetQuaDoHuong`), lô + tâm, mặt cắt đang hiện, khung nhìn |
+| `src/diem-khao-sat/diem-khao-sat.ts` (+ `.css`) | Nút "Điểm" (`data-id="diem"`, trong `#nhom-cong-cu`), thẻ trong khe **`#khe-diem`**: lưu, danh sách (bay tới / sửa / xoá có hỏi lại), xuất/nhập tệp, nhắc sao lưu |
+| `src/xuat/xuat.ts` | Nút "Xuất" (`data-id="xuat"`), thẻ trong khe **`#khe-xuat`**; mở thẻ này thì thẻ Điểm đóng và ngược lại (sự kiện `tly-mo-the-q3`). Phần nặng tải sau: `import('./tao-ban-xuat.ts')` |
+| `src/xuat/tao-ban-xuat.ts` | `xuatPng(map, {ten, ghiChu})`, `xuatPdf(...)` → `{ blob, tenTep }` hoặc ném `LoiXuat` (câu tiếng Việt) |
+| `src/xuat/nguon-xuat.ts` | DEM của bản xuất: `DemSource` riêng, **`worker: false`**, id `xuat` → giao thức `xuat-shared://`, `xuat-contour://`; `docCaoDoXuat`, `layOXuat` |
+| `src/xuat/style-xuat.ts` | `taoStyleXuat(map.getStyle(), …)`: đổi DEM/đồng mức sang nguồn xuất, bỏ `ve-tinh` (khi EOX), `dia-the`, `ghi-nguon-fabdem`, lưới an toàn `timUrlCam`; `laUrlCam` |
+| `src/xuat/chup-ban-do.ts` | Bản đồ phụ ngoài màn (`.xuat-khung-an`), `preserveDrawingBuffer`, đợi `idle` + đủ ô, ô lỗi → `LoiXuat`; `transformRequest` ghi URL cấm; vẽ chồng la bàn (như Marker: co dọc cos(nghiêng), xoay −hướng) + dấu góc lô, tâm lô, A/B |
+| `src/xuat/la-ban-anh.ts` | Chép SVG la bàn đang hiện + style đã tính → ảnh (không vẽ la bàn thứ hai) |
+| `src/xuat/ghi-nguon-xuat.ts`, `noi-dung-xuat.ts` | Câu ghi nguồn / giấy phép (Copernicus nguyên văn, OSM, "Powered by Esri" + `copyrightText` đọc từ dịch vụ Esri), nội dung chữ chung PNG/PDF |
+| `src/xuat/anh-png.ts`, `bao-cao-pdf.ts`, `luu-tep.ts` | Ghép PNG (dải chữ dưới ảnh), PDF A4 (pdf-lib + fontkit, phông `public/phong/NotoSans-*-vi.ttf`, OFL), tải về / Web Share |
+
+**Phần chung đã thêm (báo GM):** `index.html` khe `#khe-diem`, `#khe-xuat` (sau `#khe-lo-dat`); `main.ts` 2 dòng (`khoiTaoXuat`,
+`khoiTaoDiemKhaoSat`, sau lô đất); `mat-cat.ts` thêm `moMatCat(a, b)` (khôi phục mặt cắt) và tham số tuỳ chọn `mau` cho `veAnhMatCat` (màu
+giấy trắng cho PDF); `token.css` nhóm `--xuat-*` (màu bản in, **không** đổi theo giao diện tối; cỡ chữ/lề PDF theo pt), `--cao-ds-diem`,
+`--cao-o-ghi-chu`; `vite.config.ts` `build.rolldownOptions.output.chunkFileNames: 'assets/[name]-[hash].mjs'` (chunk tải sau phải đuôi `.mjs`:
+service worker đòi mọi `assets/*.js` có trong `index.html`); phụ thuộc `pdf-lib@1.17.1`, `@pdf-lib/fontkit@1.1.1`.
+
+**Giấy phép (phương án a):** bản xuất không có FABDEM, EOX: DEM qua nguồn xuất (Mapterhorn = Copernicus GLO-30 ở Việt Nam, đã kiểm
+`attribution.json`), ảnh vệ tinh chỉ khi đang dùng Esri **và** đọc được `copyrightText`; EOX → bỏ ảnh + ghi chú; độ dốc/hướng sườn (tính từ ô
+FABDEM) → bỏ + ghi chú. Ghi nguồn nằm trong dải riêng dưới ảnh PNG / dưới mỗi ảnh và cuối PDF (không bị che).
+
+**Kiểm:** `npm test` (`du-lieu-diem.test.ts`, `style-xuat.test.ts`, `bao-cao-pdf.test.ts` – cần poppler để trích chữ PDF);
+`node scripts/kiem-diem-khao-sat.mjs`; `node scripts/kiem-xuat.mjs`; ca Esri: `VITE_ESRI_API_KEY=khoa-gia npm run build && XUAT_ESRI=1 node scripts/kiem-xuat.mjs`.
+Mẫu: `docs/mau-xuat/`.

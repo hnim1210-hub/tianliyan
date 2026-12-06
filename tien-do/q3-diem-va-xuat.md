@@ -25,7 +25,23 @@
 Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / bài học), commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" ở Trạng thái và nhắn GM. Cần ảnh/ý tưởng thì báo GM.
 
 ## Trạng thái
-Đang làm (06/12/2026) – đã đọc tài liệu, chốt thiết kế, đang viết mã.
+Đang làm (06/12/2026) – mã C4 + C5 đã viết, test đơn vị đạt; đang chạy script kiểm app thật + hồi quy.
+
+## Đã xong
+- `src/diem-khao-sat/` (dữ liệu, kho, hiện trạng, giao diện), `src/xuat/` (style xuất, nguồn Copernicus, bản đồ phụ, la bàn ảnh, PNG, PDF,
+  lưu/chia sẻ, giao diện) + test (`du-lieu-diem.test.ts`, `style-xuat.test.ts`, `bao-cao-pdf.test.ts`).
+- Gắn chung (chỉ thêm): `index.html` (#khe-diem, #khe-xuat), `main.ts` (2 dòng), `mat-cat.ts` (`moMatCat`, tham số `mau`), `token.css`
+  (nhóm `--xuat-*`), `vite.config.ts` (chunk tải sau `.mjs`), hợp đồng mục 15.
+- Script: `scripts/kiem-xuat.mjs` (thường + `XUAT_ESRI=1`), `scripts/kiem-diem-khao-sat.mjs`.
+
+## Bài học (gửi GM gom vào lessons.md)
+- **pdf-lib + phông có bảng GSUB (ccmp) → chữ có dấu trích sai** ("Fansipan" thành "Fansịpan", "Tọa" thành "Toa"): fontkit tách
+  chữ dựng sẵn thành chữ gốc + dấu rời, bảng ToUnicode ghi đè. → Cắt phông bỏ GSUB (`pyftsubset --layout-features='kern'`), chỉ dùng
+  chữ dựng sẵn; test bằng `pdftotext`.
+- **Chunk tải sau `assets/*.js` làm hỏng cài PWA** (service worker đòi mọi `assets/*.js` có trong index.html) → đặt đuôi `.mjs`; tệp tĩnh
+  (phông) để trong `public/`, không import `?url`.
+- Đo "0 yêu cầu FABDEM khi xuất" phải đợi bản đồ thật tải xong (idle) trước – nếu không, ô của bản đồ thật lẫn vào số đếm.
+- La bàn phủ thành ảnh `image` trên địa hình 3D bị méo theo sườn núi → vẽ chồng theo đúng phép biến hình của Marker (co dọc cos(nghiêng), xoay −hướng).
 
 ## Quyết định đã chốt (phiên Q3)
 - **Mapterhorn ở Việt Nam = Copernicus GLO-30:** `https://download.mapterhorn.com/attribution.json` (151 nguồn, đọc 06/12/2026) chỉ có

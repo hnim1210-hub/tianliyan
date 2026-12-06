@@ -11,7 +11,17 @@ import { dongGhiNguon, dongGiayPhep, GHI_NGUON_COPERNICUS } from './ghi-nguon-xu
 import { mucThongTin, toaDo6, tomTatPng, type NoiDungXuat } from './noi-dung-xuat.ts';
 
 const PNG_1x1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-const KIEU: KieuPdf = { chu: '#1a1a1a', chuPhu: '#555555', vien: '#cccccc', nhan: '#8a2f1d', coTieuDe: 18, coMuc: 12, coChu: 9.5, coChuNho: 7.5, le: 40 };
+/** Kiểu PDF đọc thẳng từ token.css (nhóm --xuat-*): kiểm luôn token hợp lệ cho PDF (màu hex, cỡ là số). */
+const token = (ten: string) => {
+  const m = new RegExp(`${ten}:\\s*([^;]+);`).exec(readFileSync('src/giao-dien/token.css', 'utf8'));
+  if (!m) throw new Error(`thiếu token ${ten}`);
+  return m[1].trim();
+};
+const KIEU: KieuPdf = {
+  chu: token('--xuat-chu'), chuPhu: token('--xuat-chu-phu'), vien: token('--xuat-vien'), nhan: token('--xuat-nhan'),
+  coTieuDe: Number(token('--xuat-pdf-co-tieu-de')), coMuc: Number(token('--xuat-pdf-co-muc')), coChu: Number(token('--xuat-pdf-co-chu')),
+  coChuNho: Number(token('--xuat-pdf-co-chu-nho')), le: Number(token('--xuat-pdf-le')),
+};
 
 function noiDung(them: Partial<NoiDungXuat> = {}): NoiDungXuat {
   const lng = 103.7753, lat = 22.3031;

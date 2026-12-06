@@ -32,11 +32,11 @@ function styleSong(veTinh: 'esri' | 'eox'): StyleSpecification {
       'mat-cat': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     },
     layers: [
-      { id: 'nen', type: 'background', paint: { 'background-color': '#eee' } },
+      { id: 'nen', type: 'background', paint: { 'background-color': 'mau-nen-gia' } },
       { id: 've-tinh', type: 'raster', source: 've-tinh', layout: { visibility: 'visible' } },
       { id: 'do-bong', type: 'hillshade', source: 'dem-do-bong' },
       { id: 'dia-the', type: 'raster', source: 'dia-the', layout: { visibility: 'visible' } },
-      { id: 'dong-muc-duong', type: 'line', source: 'dong-muc', 'source-layer': 'dong-muc', paint: { 'line-color': '#a00', 'line-opacity': 0.4 } },
+      { id: 'dong-muc-duong', type: 'line', source: 'dong-muc', 'source-layer': 'dong-muc', paint: { 'line-color': 'mau-dong-muc-gia', 'line-opacity': 0.4 } },
       { id: 'lo-dat-vien', type: 'line', source: 'lo-dat' },
       { id: 'mat-cat-duong', type: 'line', source: 'mat-cat' },
       { id: 'ghi-nguon-fabdem', type: 'fill', source: 'ghi-nguon-fabdem' },
@@ -80,7 +80,7 @@ test('style xuất: bỏ ảnh vệ tinh thì trả paint thường (không còn
   const { style } = taoStyleXuat(styleSong('eox'), tc(false, { paintKhongAnh: [['dong-muc-duong', 'line-opacity', 0.9]] }));
   const l = style.layers.find((x) => x.id === 'dong-muc-duong') as { paint: Record<string, unknown> };
   assert.equal(l.paint['line-opacity'], 0.9);
-  assert.equal(l.paint['line-color'], '#a00');
+  assert.equal(l.paint['line-color'], 'mau-dong-muc-gia');
 });
 
 test('style xuất: lớp ẩn bị bỏ thì không ghi chú "đã bỏ"', () => {
