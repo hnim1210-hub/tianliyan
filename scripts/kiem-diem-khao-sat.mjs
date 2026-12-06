@@ -6,7 +6,7 @@
 //  4. Sửa tên/ghi chú; Xoá có hỏi lại ("Không" giữ, "Xoá" xoá).
 //  5. Xuất tệp JSON (số phiên bản) → nhắc sao lưu ẩn; nhập tệp hỏng → báo lỗi rõ, dữ liệu giữ nguyên; nhập tệp trùng → hỏi giữ/ghi đè.
 //  6. Bộ nhớ đầy (giả lập) → báo lỗi rõ, danh sách giữ nguyên.
-//  7. 375×812 + 667×375: thẻ Điểm – nút ≥ 44 px, trong màn, không tràn ngang, không chồng cột nút phải / ghi nguồn.
+//  7. 375×812 + 667×375: thẻ Hồ sơ – nút ≥ 44 px, trong màn, không tràn ngang, không chồng cột nút phải / ghi nguồn.
 // Ảnh: docs/anh/q3-diem-*.png
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,6 +16,13 @@ import { batMayChu, moTrinhDuyet, GOC, choBanDoXong } from './chung.mjs';
 const tat = await batMayChu();
 const b = await moTrinhDuyet();
 let loi = 0;
+/** Mở thẻ Hồ sơ (màn nhỏ / tablet: mở "Công cụ ▾" trước). */
+async function moHoSo(p) {
+  if (await p.isVisible('#khe-ho-so .q3-the')) return;
+  const g = p.locator('[data-id="cong-cu"]');
+  if ((await g.isVisible()) && (await g.getAttribute('aria-expanded')) !== 'true') await g.click();
+  await p.click('[data-id=ho-so]');
+}
 const kiem = (dk, ten) => { if (!dk) loi++; console.log(`${dk ? 'ĐẠT' : 'LỖI'}  ${ten}`); };
 const thuMuc = mkdtempSync(join(tmpdir(), 'tly-diem-'));
 
@@ -42,13 +49,13 @@ await p.evaluate(({ LO, A, B }) => {
 await p.waitForFunction(() => !document.querySelector('.mc-nut-gon').hidden, null, { timeout: 120000 });
 
 // ---------- 1. Lưu điểm ----------
-await p.click('[data-id=diem]');
-kiem(await p.isVisible('#khe-diem .q3-the'), 'bấm "Điểm" → thẻ điểm khảo sát hiện');
-kiem(/tâm la bàn.*la bàn 222,2° \(bắc thật\).*lô 4 góc.*mặt cắt/.test(await p.textContent('#khe-diem .q3-the')), 'thẻ báo vị trí lưu = tâm la bàn, kèm la bàn, lô, mặt cắt');
+await moHoSo(p);
+kiem(await p.isVisible('#khe-ho-so .q3-the'), 'bấm "Hồ sơ" → thẻ hồ sơ (điểm khảo sát + xuất) hiện');
+kiem(/tâm la bàn.*la bàn 222,2° \(bắc thật\).*lô 4 góc.*mặt cắt/.test(await p.textContent('#khe-ho-so .q3-the')), 'thẻ báo vị trí lưu = tâm la bàn, kèm la bàn, lô, mặt cắt');
 await p.fill('[data-id=diem-ten]', 'Mộ tổ – đồi Cấn');
 await p.fill('[data-id=diem-ghi-chu]', 'Nước tụ minh đường.\nĐo lại bằng la bàn thật.');
 await p.click('[data-id=diem-luu]');
-await p.waitForFunction(() => document.querySelectorAll('#khe-diem .q3-muc').length === 1, null, { timeout: 30000 });
+await p.waitForFunction(() => document.querySelectorAll('#khe-ho-so .q3-muc').length === 1, null, { timeout: 30000 });
 const luu = await p.evaluate(() => JSON.parse(localStorage.getItem('tianliyan:diem-khao-sat:v1')));
 const d = luu?.diem?.[0];
 kiem(d?.ten === 'Mộ tổ – đồi Cấn' && d.ghiChu.includes('minh đường') && Math.abs(d.viTri.lng - 103.7753) < 1e-6 && Math.abs(d.viTri.lat - 22.3031) < 1e-6, 'lưu tên, ghi chú, toạ độ (tâm la bàn)');
@@ -58,14 +65,14 @@ kiem(d?.huong?.loaiBac === 'that' && Math.abs(d.huong.gocBacThat - 222.2) < 1e-9
 kiem(d?.loDat?.goc?.length === 4 && d.loDat.dong && Array.isArray(d.loDat.tam), 'lưu lô đất: 4 góc + tâm lô');
 kiem(d?.matCat && Math.abs(d.matCat.a[0] - A[0]) < 1e-6 && Math.abs(d.matCat.b[1] - B[1]) < 1e-6 && d.matCat.mau.length > 50 && d.matCat.chenhCao > 0, `lưu mặt cắt: A, B, ${d?.matCat?.mau?.length} mẫu, chênh cao ${d?.matCat?.chenhCao} m`);
 kiem(!Number.isNaN(Date.parse(d?.taoLuc)), 'lưu ngày tạo');
-kiem(await p.isVisible('#khe-diem .q3-nhac'), 'có điểm chưa sao lưu → nhắc sao lưu hiện');
+kiem(await p.isVisible('#khe-ho-so .q3-nhac'), 'có điểm chưa sao lưu → nhắc sao lưu hiện');
 await p.screenshot({ path: 'docs/anh/q3-diem-luu-1280.png' });
 
 // ---------- 2. Tải lại ----------
 await p.reload();
 await p.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 120000 });
-await p.click('[data-id=diem]');
-kiem((await p.locator('#khe-diem .q3-muc').count()) === 1, 'tải lại trang → điểm vẫn còn');
+await moHoSo(p);
+kiem((await p.locator('#khe-ho-so .q3-muc').count()) === 1, 'tải lại trang → điểm vẫn còn');
 
 // ---------- 3. Bay tới ----------
 await p.evaluate(() => {
@@ -91,15 +98,15 @@ kiem((await p.inputValue('[data-id=xuat-ten]')) === 'Mộ tổ – đồi Cấn'
 await p.screenshot({ path: 'docs/anh/q3-diem-bay-toi-1280.png' });
 
 // ---------- 4. Sửa, xoá ----------
-if (!(await p.isVisible('#khe-diem .q3-the'))) await p.click('[data-id=diem]'); // thẻ vẫn mở sau "Bay tới" thì giữ
+await moHoSo(p); // thẻ vẫn mở sau "Bay tới" thì giữ
 await p.click('[data-id=diem-sua]');
 await p.fill('[data-id=diem-sua-ten]', 'Mộ tổ (đã sửa)');
 await p.click('[data-id=diem-sua-luu]');
-kiem((await p.textContent('#khe-diem .q3-muc-ten')) === 'Mộ tổ (đã sửa)', 'sửa tên điểm');
+kiem((await p.textContent('#khe-ho-so .q3-muc-ten')) === 'Mộ tổ (đã sửa)', 'sửa tên điểm');
 await p.click('[data-id=diem-xoa]');
 kiem(await p.isVisible('[data-id=diem-xoa-chac]'), 'xoá → hỏi lại');
 await p.click('[data-id=diem-xoa-khong]');
-kiem((await p.locator('#khe-diem .q3-muc').count()) === 1, '"Không" → điểm giữ nguyên');
+kiem((await p.locator('#khe-ho-so .q3-muc').count()) === 1, '"Không" → điểm giữ nguyên');
 
 // ---------- 5. Xuất / nhập tệp ----------
 const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-id=diem-xuat-tep]')]);
@@ -107,18 +114,18 @@ const tepJson = join(thuMuc, dl.suggestedFilename());
 await dl.saveAs(tepJson);
 const tep = JSON.parse(readFileSync(tepJson, 'utf8'));
 kiem(tep.phienBan === 1 && tep.ungDung === 'tianliyan' && tep.loai === 'diem-khao-sat' && tep.diem.length === 1, `xuất tệp JSON ${dl.suggestedFilename()} có số phiên bản`);
-kiem(!(await p.isVisible('#khe-diem .q3-nhac')), 'sao lưu xong → nhắc sao lưu ẩn');
+kiem(!(await p.isVisible('#khe-ho-so .q3-nhac')), 'sao lưu xong → nhắc sao lưu ẩn');
 
 const hong = join(thuMuc, 'hong.json');
 writeFileSync(hong, '{"ungDung":"tianliyan","loai":"diem-khao-sat","phienBan":1,"diem":[{"id":"x","ten":"Hỏng","viTri":{"lng":999}}]}');
 await p.setInputFiles('[data-id=diem-o-tep]', hong);
 await p.waitForTimeout(300);
-const tinHong = await p.textContent('#khe-diem .q3-tin');
-kiem(/Không nhập.*hỏng.*Dữ liệu đang có giữ nguyên/.test(tinHong) && (await p.locator('#khe-diem .q3-muc').count()) === 1, `nhập tệp hỏng → báo lỗi rõ, dữ liệu giữ nguyên: "${tinHong}"`);
+const tinHong = await p.textContent('.dk-tin');
+kiem(/Không nhập.*hỏng.*Dữ liệu đang có giữ nguyên/.test(tinHong) && (await p.locator('#khe-ho-so .q3-muc').count()) === 1, `nhập tệp hỏng → báo lỗi rõ, dữ liệu giữ nguyên: "${tinHong}"`);
 writeFileSync(join(thuMuc, 'rac.json'), 'không phải json');
 await p.setInputFiles('[data-id=diem-o-tep]', join(thuMuc, 'rac.json'));
 await p.waitForTimeout(300);
-kiem(/JSON hợp lệ/.test(await p.textContent('#khe-diem .q3-tin')), 'nhập tệp không phải JSON → báo lỗi');
+kiem(/JSON hợp lệ/.test(await p.textContent('.dk-tin')), 'nhập tệp không phải JSON → báo lỗi');
 
 // Tệp trùng (cùng id, ghi chú khác) + 1 điểm mới.
 const trung = structuredClone(tep);
@@ -127,7 +134,7 @@ trung.diem.push({ ...structuredClone(tep.diem[0]), id: 'moi-1', ten: 'Điểm m�
 writeFileSync(join(thuMuc, 'trung.json'), JSON.stringify(trung));
 await p.setInputFiles('[data-id=diem-o-tep]', join(thuMuc, 'trung.json'));
 await p.waitForTimeout(300);
-kiem(await p.isVisible('[data-id=diem-nhap-ghi-de]') && /1 điểm trùng.*1 điểm mới/.test(await p.textContent('#khe-diem .q3-hoi')), 'nhập tệp trùng → hỏi giữ / ghi đè');
+kiem(await p.isVisible('[data-id=diem-nhap-ghi-de]') && /1 điểm trùng.*1 điểm mới/.test(await p.textContent('#khe-ho-so .q3-hoi')), 'nhập tệp trùng → hỏi giữ / ghi đè');
 await p.screenshot({ path: 'docs/anh/q3-diem-hoi-trung-1280.png' });
 await p.click('[data-id=diem-nhap-giu]');
 let ds = await p.evaluate(() => JSON.parse(localStorage.getItem('tianliyan:diem-khao-sat:v1')).diem);
@@ -137,7 +144,7 @@ await p.waitForTimeout(300);
 await p.click('[data-id=diem-nhap-ghi-de]');
 ds = await p.evaluate(() => JSON.parse(localStorage.getItem('tianliyan:diem-khao-sat:v1')).diem);
 kiem(ds.length === 2 && ds.find((x) => x.id === tep.diem[0].id).ghiChu === 'BẢN TRONG TỆP', '"Ghi đè" → điểm trùng thay bằng bản trong tệp');
-kiem(await p.isVisible('#khe-diem .q3-nhac'), 'đổi dữ liệu sau sao lưu → nhắc sao lưu hiện lại');
+kiem(await p.isVisible('#khe-ho-so .q3-nhac'), 'đổi dữ liệu sau sao lưu → nhắc sao lưu hiện lại');
 
 // ---------- 6. Bộ nhớ đầy ----------
 await p.evaluate(() => {
@@ -150,11 +157,11 @@ await p.evaluate(() => {
 await p.fill('[data-id=diem-ten]', 'Không lưu được');
 await p.click('[data-id=diem-luu]');
 await p.waitForTimeout(800);
-const tinDay = await p.textContent('#khe-diem .q3-tin');
-kiem(/đầy/.test(tinDay) && (await p.locator('#khe-diem .q3-muc').count()) === 2, `bộ nhớ đầy → báo lỗi, danh sách giữ nguyên: "${tinDay}"`);
+const tinDay = await p.textContent('.dk-tin');
+kiem(/đầy/.test(tinDay) && (await p.locator('#khe-ho-so .q3-muc').count()) === 2, `bộ nhớ đầy → báo lỗi, danh sách giữ nguyên: "${tinDay}"`);
 await p.click('[data-id=diem-xoa]');
 await p.click('[data-id=diem-xoa-chac]');
-kiem((await p.locator('#khe-diem .q3-muc').count()) === 2 && /đầy/.test(await p.textContent('#khe-diem .q3-tin')), 'xoá khi bộ nhớ lỗi → không mất điểm nào (giữ nguyên)');
+kiem((await p.locator('#khe-ho-so .q3-muc').count()) === 2 && /đầy/.test(await p.textContent('.dk-tin')), 'xoá khi bộ nhớ lỗi → không mất điểm nào (giữ nguyên)');
 await ctx.close();
 
 // ---------- 7. Màn nhỏ ----------
@@ -164,16 +171,15 @@ for (const [w, h] of [[375, 812], [667, 375]]) {
   q.on('pageerror', (e) => kiem(false, `${w}×${h}: lỗi trang ${e.message}`));
   await q.goto(GOC + '#14/11.94/108.44/0/0');
   await q.waitForFunction(() => window.__tianliyan?.map.loaded(), null, { timeout: 120000 });
-  if ((await q.getAttribute('[data-id=cong-cu]', 'aria-expanded')) !== 'true') await q.click('[data-id=cong-cu]');
-  await q.click('[data-id=diem]');
+  await moHoSo(q);
   await q.fill('[data-id=diem-ten]', 'Đà Lạt');
   await q.click('[data-id=diem-luu]');
-  await q.waitForFunction(() => document.querySelectorAll('#khe-diem .q3-muc').length === 1, null, { timeout: 30000 });
+  await q.waitForFunction(() => document.querySelectorAll('#khe-ho-so .q3-muc').length === 1, null, { timeout: 30000 });
   await q.waitForTimeout(400);
   const bc = await q.evaluate(() => {
     const khuTren = document.getElementById('khu-tren').getBoundingClientRect();
-    const the = document.querySelector('#khe-diem .q3-the').getBoundingClientRect();
-    const nho = [...document.querySelectorAll('#khe-diem button, #khe-diem input:not([type=file]), #khe-diem textarea')].filter((e) => e.getClientRects().length)
+    const the = document.querySelector('#khe-ho-so .q3-the').getBoundingClientRect();
+    const nho = [...document.querySelectorAll('#khe-ho-so button, #khe-ho-so input:not([type=file]), #khe-ho-so textarea')].filter((e) => e.getClientRects().length)
       .map((e) => [e.dataset.id, e.getBoundingClientRect()]).filter(([, r]) => r.width < 43.5 || r.height < 43.5).map(([id, r]) => `${id} ${Math.round(r.width)}×${Math.round(r.height)}`);
     const thay = { left: the.left, right: the.right, top: Math.max(the.top, khuTren.top), bottom: Math.min(the.bottom, khuTren.bottom) };
     const cham = ['.maplibregl-ctrl-top-right', '.maplibregl-ctrl-attrib', '.maplibregl-ctrl-scale', '#phien-ban'].filter((s) => {
@@ -183,7 +189,7 @@ for (const [w, h] of [[375, 812], [667, 375]]) {
     });
     return { nho, ngoai: the.left < -0.5 || the.right > innerWidth + 0.5, tran: document.documentElement.scrollWidth > innerWidth, cham };
   });
-  kiem(!bc.nho.length && !bc.ngoai && !bc.tran && !bc.cham.length, `${w}×${h}: thẻ Điểm – nút ≥ 44 px, trong màn, không tràn, không chồng khối góc (${JSON.stringify(bc)})`);
+  kiem(!bc.nho.length && !bc.ngoai && !bc.tran && !bc.cham.length, `${w}×${h}: thẻ Hồ sơ – nút ≥ 44 px, trong màn, không tràn, không chồng khối góc (${JSON.stringify(bc)})`);
   await q.screenshot({ path: `docs/anh/q3-diem-${w}x${h}.png` });
   await c2.close();
 }

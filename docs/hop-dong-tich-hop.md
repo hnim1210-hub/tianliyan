@@ -490,8 +490,8 @@ phép thương mại).
 | `src/diem-khao-sat/du-lieu-diem.ts` | Kiểu `DiemKhaoSat`, `kiemDiem` (dữ liệu hỏng → câu lỗi), tệp JSON `{ ungDung: 'tianliyan', loai: 'diem-khao-sat', phienBan: 1, xuatLuc, diem }` (`taoTep`, `docTep` – tất cả hoặc không), `phanLoaiNhap` (trùng = cùng `id` hoặc cùng tên + toạ độ ≤ 1e-6°), `gopNhap('giu' \| 'ghi-de')` |
 | `src/diem-khao-sat/kho-diem.ts` | localStorage `tianliyan:diem-khao-sat:v1` (`docKho`, `ghiKho`: lỗi đầy/bị chặn → `{ ok: false }`, kho giữ nguyên; kho hỏng → cất sang `…:hong`), `canNhacSaoLuu` |
 | `src/diem-khao-sat/hien-trang.ts` | `chupHienTrang(map)` – dùng chung cho lưu điểm và xuất: vị trí chính = tâm la bàn → tâm lô → tâm bản đồ; la bàn (`layKetQuaDoHuong`), lô + tâm, mặt cắt đang hiện, khung nhìn |
-| `src/diem-khao-sat/diem-khao-sat.ts` (+ `.css`) | Nút "Điểm" (`data-id="diem"`, trong `#nhom-cong-cu`), thẻ trong khe **`#khe-diem`**: lưu, danh sách (bay tới / sửa / xoá có hỏi lại), xuất/nhập tệp, nhắc sao lưu |
-| `src/xuat/xuat.ts` | Nút "Xuất" (`data-id="xuat"`), thẻ trong khe **`#khe-xuat`**; mở thẻ này thì thẻ Điểm đóng và ngược lại (sự kiện `tly-mo-the-q3`). Phần nặng tải sau: `import('./tao-ban-xuat.ts')` |
+| `src/diem-khao-sat/diem-khao-sat.ts` (+ `.css`) | `khoiTaoHoSo(map, khe, nhom, laBan)`: nút **"Hồ sơ"** (`data-id="ho-so"`, trong `#nhom-phan-tich`), MỘT thẻ hai phần trong khe **`#khe-ho-so`**: (1) Điểm khảo sát – lưu, danh sách (bay tới / sửa / xoá có hỏi lại), xuất/nhập tệp, nhắc sao lưu; (2) Xuất |
+| `src/xuat/xuat.ts` | `taoPhanXuat(map)` – phần Xuất của thẻ Hồ sơ (tên, ghi chú, Ảnh PNG / Báo cáo PDF, Tải về / Chia sẻ). Phần nặng tải sau: `import('./tao-ban-xuat.ts')` |
 | `src/xuat/tao-ban-xuat.ts` | `xuatPng(map, {ten, ghiChu})`, `xuatPdf(...)` → `{ blob, tenTep }` hoặc ném `LoiXuat` (câu tiếng Việt) |
 | `src/xuat/nguon-xuat.ts` | DEM của bản xuất: `DemSource` riêng, **`worker: false`**, id `xuat` → giao thức `xuat-shared://`, `xuat-contour://`; `docCaoDoXuat`, `layOXuat` |
 | `src/xuat/style-xuat.ts` | `taoStyleXuat(map.getStyle(), …)`: đổi DEM/đồng mức sang nguồn xuất, bỏ `ve-tinh` (khi EOX), `dia-the`, `ghi-nguon-fabdem`, lưới an toàn `timUrlCam`; `laUrlCam` |
@@ -500,8 +500,16 @@ phép thương mại).
 | `src/xuat/ghi-nguon-xuat.ts`, `noi-dung-xuat.ts` | Câu ghi nguồn / giấy phép (Copernicus nguyên văn, OSM, "Powered by Esri" + `copyrightText` đọc từ dịch vụ Esri), nội dung chữ chung PNG/PDF |
 | `src/xuat/anh-png.ts`, `bao-cao-pdf.ts`, `luu-tep.ts` | Ghép PNG (dải chữ dưới ảnh), PDF A4 (pdf-lib + fontkit, phông `public/phong/NotoSans-*-vi.ttf`, OFL), tải về / Web Share |
 
-**Phần chung đã thêm (báo GM):** `index.html` khe `#khe-diem`, `#khe-xuat` (sau `#khe-lo-dat`); `main.ts` 2 dòng (`khoiTaoXuat`,
-`khoiTaoDiemKhaoSat`, sau lô đất); `mat-cat.ts` thêm `moMatCat(a, b)` (khôi phục mặt cắt) và tham số tuỳ chọn `mau` cho `veAnhMatCat` (màu
+**Thanh công cụ – nhóm công cụ phân tích (người dùng duyệt 06/12/2026, sửa phần của P2):** `thanh-cong-cu.ts` thêm khối
+**`#nhom-phan-tich`** (`.cac-nhom.nhom-phan-tich`, con trực tiếp cuối của `#thanh-cong-cu`); `main.ts` truyền khối này cho Mặt cắt, Lô đất, Hồ sơ
+(trước là `#nhom-cong-cu`). `giao-dien.css` thêm `@media (40em < width < 67.5em) and (height > 31.25em)`: hiện nút "Công cụ ▾" và chỉ
+`#nhom-phan-tich` gom sau nó (Lớp, Phóng đại, Giao diện vẫn trên thanh); mở ra thì nhóm nằm riêng một hàng. Màn nhỏ như cũ (mọi nhóm sau
+"Công cụ"); ≥ 1080 px hiện thẳng. Số đo (thanh thu gọn, chỗ trống bên phải): 800 px còn 63 px · 920: 183 · 1024: 101 · 1079: 156 · 1080
+(hiện thẳng, đủ 9 nút): 36 · 1100: 56 · 1280: 236 – mọi bề rộng ≥ 800 px đều một dòng. Trước khi đổi: 800 px chỉ còn 15 px, 1024 px 53 px.
+`kiem-bo-cuc.mjs`: nút "Công cụ" có khi rộng < 1080 hoặc thấp ≤ 500; kiểm một dòng lúc thu gọn; thêm ô "thẻ Hồ sơ mở".
+Công cụ nào thêm nút vào nhóm phân tích: hành vi "bật xong thì thu gọn Công cụ" (kiểm `[data-id=cong-cu]` đang hiện) tự đúng cả ở tablet.
+
+**Phần chung đã thêm (báo GM):** `index.html` khe `#khe-ho-so` (sau `#khe-lo-dat`); `main.ts` 1 dòng (`khoiTaoHoSo`, sau lô đất); `mat-cat.ts` thêm `moMatCat(a, b)` (khôi phục mặt cắt) và tham số tuỳ chọn `mau` cho `veAnhMatCat` (màu
 giấy trắng cho PDF); `token.css` nhóm `--xuat-*` (màu bản in, **không** đổi theo giao diện tối; cỡ chữ/lề PDF theo pt), `--cao-ds-diem`,
 `--cao-o-ghi-chu`; `vite.config.ts` `build.rolldownOptions.output.chunkFileNames: 'assets/[name]-[hash].mjs'` (chunk tải sau phải đuôi `.mjs`:
 service worker đòi mọi `assets/*.js` có trong `index.html`); phụ thuộc `pdf-lib@1.17.1`, `@pdf-lib/fontkit@1.1.1`.

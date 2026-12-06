@@ -26,7 +26,9 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 
 ## Trạng thái
 Đang làm (06/12/2026) – C4 + C5 xong, kiểm đạt (kiem-diem-khao-sat: tất cả; kiem-xuat 17/17; ca Esri 15/15); đang chạy hồi quy.
-**Chờ GM quyết:** thanh công cụ 2 dòng ở 800/920/1024 px (kiem-bo-cuc 3 lỗi, 85/88 ô khác đạt) do thêm nút Điểm, Xuất – đã nhắn GM 3 phương án (A gộp nút + biểu tượng ở tablet, B "Công cụ ▾" ở tablet, C chấp nhận 2 dòng).
+GM báo (07:00 UTC) người dùng chọn **B có điều chỉnh**: gộp Điểm + Xuất thành "Hồ sơ"; tablet 640–1023 (và 1024 nếu không vừa) gom
+nhóm Mặt cắt / Lô đất / Hồ sơ sau "Công cụ ▾". **Đã làm:** khối `#nhom-phan-tich`, menu ở 40em–67,5em (1024 không vừa: còn 53 px
+< ~80 px cần → dùng menu; từ 1080 px hiện thẳng), thẻ Hồ sơ 2 phần, script cập nhật. Đang chạy lại toàn bộ kiểm.
 
 ## Đã xong
 - `src/diem-khao-sat/` (dữ liệu, kho, hiện trạng, giao diện), `src/xuat/` (style xuất, nguồn Copernicus, bản đồ phụ, la bàn ảnh, PNG, PDF,
@@ -63,5 +65,6 @@ Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / b
 - **Điểm khảo sát:** localStorage `tianliyan:diem-khao-sat:v1`, bắt lỗi đầy bộ nhớ (giữ dữ liệu cũ), xin `navigator.storage.persist()`.
   Tệp JSON `{ ungDung: 'tianliyan', loai: 'diem-khao-sat', phienBan: 1, … }`; nhập tệp là "tất cả hoặc không".
   Trùng = cùng `id`, hoặc cùng tên + cùng tọa độ. Vị trí điểm: tâm la bàn → tâm lô → tâm bản đồ.
+- **Hồ sơ (06/12, người dùng duyệt):** một nút "Hồ sơ", một thẻ hai phần (Điểm khảo sát, Xuất); thanh công cụ tablet dùng menu (xem hợp đồng mục 15).
 - Mặt cắt "gần nhất" = mặt cắt đang hiện (`layMatCatHienTai()`); khôi phục cần thêm 1 hàm vào `mat-cat.ts` (`moMatCat(a, b)`, chỉ thêm).
 

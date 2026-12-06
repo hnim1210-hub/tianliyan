@@ -1,6 +1,7 @@
-// Công cụ ĐIỂM KHẢO SÁT (GOAL C4): nút "Điểm" trong Công cụ → thẻ: lưu điểm hiện tại (tên, ghi chú; tự kèm toạ độ, cao độ, la bàn,
-// lô đất, mặt cắt, khung nhìn) · danh sách điểm (bay tới – khôi phục la bàn/lô/mặt cắt, sửa, xoá có hỏi lại) · xuất/nhập tệp JSON ·
-// nhắc sao lưu. Lưu trên máy (localStorage, kho-diem.ts).
+// Công cụ HỒ SƠ (GOAL C4 + C5, người dùng duyệt gộp 06/12/2026): nút "Hồ sơ" trong nhóm công cụ → một thẻ hai phần:
+//  1. Điểm khảo sát: lưu điểm hiện tại (tên, ghi chú; tự kèm toạ độ, cao độ, la bàn, lô đất, mặt cắt, khung nhìn) · danh sách điểm
+//     (bay tới – khôi phục la bàn/lô/mặt cắt, sửa, xoá có hỏi lại) · xuất/nhập tệp JSON · nhắc sao lưu. Lưu trên máy (kho-diem.ts).
+//  2. Xuất ảnh PNG / báo cáo PDF (xuat/xuat.ts).
 // Ví dụ đời thường: sổ tay thực địa – mỗi trang một điểm; lật lại trang nào thì bản đồ quay về đúng chỗ, đúng la bàn, đúng lô.
 import type { Map as BanDo } from 'maplibre-gl';
 import { docCaoDo } from '../cao-do/nguon-dem.ts';
@@ -10,7 +11,7 @@ import { moMatCat } from '../mat-cat/mat-cat.ts';
 import { dinhDangSoCaoDo } from '../tim-kiem/doc-moi-nhat.ts';
 import { datTrangThai } from '../trang-thai/trang-thai.ts';
 import { taiVe } from '../xuat/luu-tep.ts';
-import { SU_KIEN_MO_THE, taoNut, type DieuKhienXuat } from '../xuat/xuat.ts';
+import { taoNut, taoPhanXuat } from '../xuat/xuat.ts';
 import {
   docTep,
   gopNhap,
@@ -56,34 +57,36 @@ function phanKem(d: Pick<DiemKhaoSat, 'huong' | 'loDat' | 'matCat'>): string {
   return k.length ? `kèm ${k.join(', ')}` : 'chỉ vị trí';
 }
 
-export function khoiTaoDiemKhaoSat(
-  map: BanDo,
-  khe: HTMLElement,
-  nhomCongCu: HTMLElement,
-  laBan: LaBanChoDiem,
-  xuat: DieuKhienXuat,
-): void {
+/**
+ * Gắn công cụ Hồ sơ.
+ * @param khe nơi đặt thẻ (#khe-ho-so trong khu trên)
+ * @param nhomCongCu nơi thêm nút "Hồ sơ" (#nhom-phan-tich của thanh công cụ)
+ */
+export function khoiTaoHoSo(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElement, laBan: LaBanChoDiem): void {
   const doc = docKho(khoMay);
   let du: DuLieuKho = doc.du;
 
   // --- Nút
   const nhomNut = tao('div', 'nhom');
   nhomNut.setAttribute('role', 'group');
-  nhomNut.setAttribute('aria-label', 'Điểm khảo sát');
-  const nut = taoNut('Điểm', 'diem', () => (the.hidden ? mo() : dong()));
+  nhomNut.setAttribute('aria-label', 'Hồ sơ khảo sát');
+  const nut = taoNut('Hồ sơ', 'ho-so', () => (the.hidden ? mo() : dong()));
+  nut.title = 'Lưu điểm khảo sát, xuất ảnh PNG / báo cáo PDF';
   nut.setAttribute('aria-pressed', 'false');
   nhomNut.append(nut);
   nhomCongCu.append(nhomNut);
 
   // --- Thẻ
   const the = tao('section', 'the q3-the');
-  the.setAttribute('aria-label', 'Điểm khảo sát');
+  the.setAttribute('aria-label', 'Hồ sơ khảo sát');
   the.hidden = true;
   const dau = tao('div', 'q3-dau');
-  const tieuDe = tao('strong', 'q3-tieu-de');
-  const nutDong = taoNut('×', 'diem-dong', () => dong());
-  nutDong.setAttribute('aria-label', 'Đóng thẻ điểm khảo sát');
-  dau.append(tieuDe, nutDong);
+  const nutDong = taoNut('×', 'ho-so-dong', () => dong());
+  nutDong.setAttribute('aria-label', 'Đóng thẻ hồ sơ');
+  dau.append(tao('strong', 'q3-tieu-de', 'Hồ sơ khảo sát'), nutDong);
+  const phanDiem = tao('section', 'q3-phan');
+  phanDiem.setAttribute('aria-label', 'Điểm khảo sát');
+  const tieuDe = tao('h3', 'q3-tieu-de-phan');
 
   const oTen = tao('input', 'o-nhap');
   oTen.type = 'text';
@@ -100,7 +103,7 @@ export function khoiTaoDiemKhaoSat(
   const nutLuu = taoNut('Lưu điểm', 'diem-luu', () => void luuDiem());
   hangLuu.append(nutLuu);
 
-  const tin = tao('div', 'chu-phu q3-tin');
+  const tin = tao('div', 'chu-phu q3-tin dk-tin');
   tin.setAttribute('role', 'status');
   tin.setAttribute('aria-live', 'polite');
 
@@ -136,14 +139,15 @@ export function khoiTaoDiemKhaoSat(
   );
   hangHoiNhap.append(chuHoiNhap, hangNutHoi);
 
-  the.append(dau, oTen, oGhiChu, chuViTri, hangLuu, tin, hangHoiNhap, hangNhac, ds, hangTep);
+  phanDiem.append(tieuDe, oTen, oGhiChu, chuViTri, hangLuu, tin, hangHoiNhap, hangNhac, ds, hangTep);
+  const xuat = taoPhanXuat(map, () => cuonToiTrongKhuTren(the));
+  the.append(dau, phanDiem, xuat.phan);
   khe.append(the);
 
   // --- Mở / đóng
   function mo() {
     the.hidden = false;
     nut.setAttribute('aria-pressed', 'true');
-    document.dispatchEvent(new CustomEvent(SU_KIEN_MO_THE, { detail: 'diem' }));
     const gon = document.querySelector<HTMLElement>('[data-id="cong-cu"]');
     if (gon?.offsetParent && gon.getAttribute('aria-expanded') === 'true') gon.click();
     capNhatViTri();
@@ -153,9 +157,6 @@ export function khoiTaoDiemKhaoSat(
     the.hidden = true;
     nut.setAttribute('aria-pressed', 'false');
   }
-  document.addEventListener(SU_KIEN_MO_THE, (e) => {
-    if ((e as CustomEvent).detail !== 'diem') dong();
-  });
 
   function datTin(chu: string, loi = false) {
     tin.textContent = chu;

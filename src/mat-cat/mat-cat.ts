@@ -138,7 +138,7 @@ const tao = <K extends keyof HTMLElementTagNameMap>(tag: K, lop?: string, chu?: 
 /**
  * Gắn công cụ mặt cắt.
  * @param khe nơi đặt bảng mặt cắt (#khe-mat-cat trong khu trên)
- * @param nhomCongCu nơi thêm nút "Mặt cắt" (#nhom-cong-cu của thanh công cụ)
+ * @param nhomCongCu nơi thêm nút "Mặt cắt" (#nhom-phan-tich của thanh công cụ)
  */
 export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElement): void {
   // --- Nút trên thanh công cụ

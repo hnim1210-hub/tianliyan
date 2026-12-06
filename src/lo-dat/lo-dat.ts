@@ -41,7 +41,7 @@ const CHU_TU_CAT = 'Ranh lô bị cắt chéo – sửa thứ tự góc (kéo g�
 /**
  * Gắn công cụ lô đất.
  * @param khe nơi đặt thẻ lô đất (#khe-lo-dat trong khu trên)
- * @param nhomCongCu nơi thêm nút "Lô đất" (#nhom-cong-cu của thanh công cụ)
+ * @param nhomCongCu nơi thêm nút "Lô đất" (#nhom-phan-tich của thanh công cụ)
  * @param laBan module la bàn (đặt la bàn vào tâm lô)
  */
 export function khoiTaoLoDat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElement, laBan: LaBanChoLo): void {

@@ -7,7 +7,7 @@
 //     KHÔNG có "Powered by Esri"; trong lúc xuất 0 yêu cầu tới FABDEM/EOX, có yêu cầu Mapterhorn (Copernicus).
 //  2. Cùng trạng thái: xuất PNG → đúng tỉ lệ khung bản đồ, có dải chữ dưới ảnh; 0 yêu cầu FABDEM/EOX.
 //  3. Thiếu dữ liệu (chặn ô Mapterhorn) → báo lỗi rõ, không có nút Tải về.
-//  4. 375×812: nút thẻ Xuất ≥ 44 px, thẻ trong màn, không tràn ngang; xuất PNG 2D chạy được.
+//  4. 375×812: nút thẻ Hồ sơ ≥ 44 px, thẻ trong màn, không tràn ngang; xuất PNG 2D chạy được.
 // Lưu mẫu: docs/mau-xuat/bao-cao-mau.pdf, docs/mau-xuat/anh-mau.png; ảnh giao diện docs/anh/q3-xuat-*.png.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -27,6 +27,13 @@ mkdirSync('docs/anh', { recursive: true });
 const tat = await batMayChu();
 const b = await moTrinhDuyet();
 let loi = 0;
+/** Mở thẻ Hồ sơ (màn nhỏ / tablet: mở "Công cụ ▾" trước). */
+async function moHoSo(p) {
+  if (await p.isVisible('#khe-ho-so .q3-the')) return;
+  const g = p.locator('[data-id="cong-cu"]');
+  if ((await g.isVisible()) && (await g.getAttribute('aria-expanded')) !== 'true') await g.click();
+  await p.click('[data-id=ho-so]');
+}
 const kiem = (dk, ten) => { if (!dk) loi++; console.log(`${dk ? 'ĐẠT' : 'LỖI'}  ${ten}`); };
 
 /** Máy chủ Esri giả: style, ô ảnh, thông tin dịch vụ (copyrightText) – `thongTin` = false thì trả lỗi 500. */
@@ -62,10 +69,10 @@ async function xuat(p, yeuCau, loai, luuVao) {
   const dau = yeuCau.length;
   await p.click(`[data-id=xuat-${loai}]`);
   await p.waitForFunction(() => {
-    const t = document.querySelector('#khe-xuat .q3-tin')?.textContent ?? '';
+    const t = document.querySelector('.xu-tin')?.textContent ?? '';
     return /^Xong|chưa xuất|Không xuất|không được phép|Thiếu|Không đọc được|Không tải được/.test(t);
   }, null, { timeout: 600000 });
-  const tin = await p.textContent('#khe-xuat .q3-tin');
+  const tin = await p.textContent('.xu-tin');
   const ok = await p.isVisible('[data-id=xuat-tai]');
   let tep = null;
   if (ok && luuVao) {
@@ -111,7 +118,7 @@ function chuPdf(tep) {
   await datHienTrang(p);
   const nguonVeTinh = await p.evaluate(() => window.__tianliyan.layTrangThai().nguonVeTinh);
   kiem(nguonVeTinh === (ESRI ? 'esri' : 'eox'), `ảnh vệ tinh đang dùng ${nguonVeTinh} (mong đợi ${ESRI ? 'esri' : 'eox'})`);
-  await p.click('[data-id=xuat]');
+  await moHoSo(p);
   await p.fill('[data-id=xuat-ten]', 'Đỉnh Fansipan – mẫu báo cáo');
   await p.fill('[data-id=xuat-ghi-chu]', 'Long mạch từ Tây Bắc xuống, thế Tọa Cấn hướng Khôn.\nGhi chú mẫu có dấu tiếng Việt: ằ ẳ ẵ ặ ẫ ậ ể ễ ệ ỗ ộ ở ỡ ợ ữ ự ỷ ỹ.');
   await p.screenshot({ path: `docs/anh/q3-xuat-the-1280${ESRI ? '-esri' : ''}.png` });
@@ -175,7 +182,7 @@ if (!ESRI) {
     const { p, ctx, yeuCau } = await moTrang(1024, 768, '#13/11.94/108.44/0/0');
     await choBanDoXong(p).catch(() => {});
     await p.route('https://tiles.mapterhorn.com/**', (r) => r.abort('failed'));
-    await p.click('[data-id=xuat]');
+    await moHoSo(p);
     const k = await xuat(p, yeuCau, 'png', null);
     kiem(!k.ok && /Thiếu dữ liệu|Không tải được|chưa xuất/.test(k.tin), `chặn Mapterhorn → báo lỗi rõ, không có nút Tải về: "${k.tin}"`);
     await ctx.close();
@@ -184,18 +191,17 @@ if (!ESRI) {
   {
     const { p, ctx, yeuCau } = await moTrang(375, 812, '#13/21.03/105.85/0/0');
     await choBanDoXong(p).catch(() => {});
-    if ((await p.getAttribute('[data-id=cong-cu]', 'aria-expanded')) !== 'true') await p.click('[data-id=cong-cu]');
-    await p.click('[data-id=xuat]');
+    await moHoSo(p);
     await p.waitForTimeout(400);
     const bc = await p.evaluate(() => {
-      const the = document.querySelector('#khe-xuat .q3-the').getBoundingClientRect();
-      const nho = [...document.querySelectorAll('#khe-xuat button, #khe-xuat input, #khe-xuat textarea')].filter((e) => e.getClientRects().length)
+      const the = document.querySelector('#khe-ho-so .q3-the').getBoundingClientRect();
+      const nho = [...document.querySelectorAll('#khe-ho-so button, #khe-ho-so input:not([type=file]), #khe-ho-so textarea')].filter((e) => e.getClientRects().length)
         .map((e) => [e.dataset.id, e.getBoundingClientRect()]).filter(([, r]) => r.width < 43.5 || r.height < 43.5).map(([id, r]) => `${id} ${Math.round(r.width)}×${Math.round(r.height)}`);
       const phai = document.querySelector('.maplibregl-ctrl-top-right').getBoundingClientRect();
       const cham = !(the.right <= phai.left || the.left >= phai.right || the.bottom <= phai.top || the.top >= phai.bottom);
       return { nho, ngoai: the.left < 0 || the.right > innerWidth, tran: document.documentElement.scrollWidth > innerWidth, cham };
     });
-    kiem(!bc.nho.length && !bc.ngoai && !bc.tran && !bc.cham, `375×812: thẻ Xuất – nút ≥ 44 px, trong màn, không tràn, không chồng cột nút phải (${JSON.stringify(bc)})`);
+    kiem(!bc.nho.length && !bc.ngoai && !bc.tran && !bc.cham, `375×812: thẻ Hồ sơ – nút ≥ 44 px, trong màn, không tràn, không chồng cột nút phải (${JSON.stringify(bc)})`);
     await p.screenshot({ path: 'docs/anh/q3-xuat-375.png' });
     const k = await xuat(p, yeuCau, 'png', join(tmpdir(), 'tly-375.png'));
     kiem(k.ok, `375×812: xuất PNG 2D chạy được (${k.tin})`);

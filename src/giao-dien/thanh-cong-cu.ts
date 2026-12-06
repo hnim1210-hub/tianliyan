@@ -165,8 +165,15 @@ export function taoThanhCongCu(khung: HTMLElement, thongBao: HTMLElement, map: B
   const nhomNutGon = nhom('Mở/đóng công cụ');
   nhomNutGon.classList.add('nhom-thu-gon');
   nhomNutGon.append(nutGon);
+  // 6. Nhóm công cụ phân tích (Q3, GM duyệt 06/12/2026): Mặt cắt, Lô đất, Hồ sơ tự gắn nút vào đây (main.ts truyền #nhom-phan-tich).
+  //    Màn nhỏ: thu gọn sau "Công cụ" như các nhóm khác. Tablet 640–1079 px: CHỈ nhóm này gom sau "Công cụ ▾" (thanh vẫn một dòng);
+  //    mở ra thì nằm riêng một hàng dưới thanh. Màn rộng hơn: hiện thẳng trên thanh (xem giao-dien.css).
+  const nhomPhanTich = document.createElement('div');
+  nhomPhanTich.id = 'nhom-phan-tich';
+  nhomPhanTich.className = 'cac-nhom nhom-phan-tich';
+  nutGon.setAttribute('aria-controls', 'nhom-cong-cu nhom-phan-tich');
 
-  khung.append(nhomNutGon, nhomCheDo, nhomGon);
+  khung.append(nhomNutGon, nhomCheDo, nhomGon, nhomPhanTich);
   khung.after(bang);
 
   const ve = (t: TrangThai) => {

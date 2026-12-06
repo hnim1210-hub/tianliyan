@@ -2,7 +2,7 @@
 // Mỗi ô ma trận phải: 0 chồng lấn giữa các khối giao diện, 0 khối ra ngoài màn, 0 tràn ngang,
 // 0 phần tử bấm được nhỏ hơn 44 × 44 px, 0 link ghi nguồn chồng vùng bấm, 0 nút lẻ một mình một dòng trong nhóm, chữ tương phản ≥ 4,5; nút "Công cụ" chỉ ở màn nhỏ; và đổi 2D ↔ 3D không làm nút trên thanh công cụ xê dịch.
 // Khe P4 (#khe-tim-kiem, #khe-cao-do) đang rỗng thì được lấp nội dung giả cỡ tối đa để kiểm trường hợp xấu nhất;
-// thông báo (#thong-bao) được bật với câu dài. Q2: bảng mặt cắt (có kết quả) và chú giải độ dốc cùng mở.
+// thông báo (#thong-bao) được bật với câu dài. Q2: bảng mặt cắt (có kết quả) và chú giải độ dốc cùng mở. Q3: thẻ Hồ sơ mở.
 // Chạy: npm run build && node scripts/kiem-bo-cuc.mjs
 import { GOC, batMayChu, moTrinhDuyet } from './chung.mjs';
 
@@ -29,10 +29,11 @@ async function kiemKhung(w, h) {
   await p.waitForTimeout(1500);
   // Màn nhỏ có nút "Công cụ": kiểm cả lúc thu gọn và lúc mở.
   const coNutGon = await p.isVisible('[data-id=cong-cu]');
-  // Nút "Công cụ" chỉ được có ở màn nhỏ (rộng ≤ 640 hoặc cao ≤ 500 px).
-  if (coNutGon !== (w <= 640 || h <= 500)) {
+  // Nút "Công cụ" có ở màn nhỏ (rộng ≤ 640 hoặc cao ≤ 500 px) và tablet < 1080 px (Q3, người dùng duyệt 06/12/2026: nhóm Mặt cắt,
+  // Lô đất, Hồ sơ gom sau "Công cụ ▾" để thanh vẫn một dòng); ≥ 1080 px không có.
+  if (coNutGon !== (w < 1080 || h <= 500)) {
     loiTong++;
-    console.log(`${w}x${h}: LỖI nút "Công cụ" ${coNutGon ? 'hiện ở màn lớn' : 'không hiện ở màn nhỏ'}`);
+    console.log(`${w}x${h}: LỖI nút "Công cụ" ${coNutGon ? 'hiện ở màn ≥ 1080 px' : 'không hiện ở màn < 1080 px'}`);
   }
   await p.evaluate(() => {
     const kt = document.getElementById('khe-tim-kiem');
@@ -89,7 +90,7 @@ async function kiemKhung(w, h) {
           const chon = {
             'tim-kiem': '#khe-tim-kiem', 'thanh-cong-cu': '#thanh-cong-cu', 'cao-do': '#khe-cao-do',
             'mat-cat': '#khe-mat-cat', 'chu-giai': '#khe-chu-giai',
-            'thong-bao': '#thong-bao', 'la-ban': '#khe-la-ban', 'cot-phai': '.maplibregl-ctrl-top-right', 'ghi-nguon': '.maplibregl-ctrl-attrib',
+            'thong-bao': '#thong-bao', 'la-ban': '#khe-la-ban', 'ho-so': '#khe-ho-so', 'cot-phai': '.maplibregl-ctrl-top-right', 'ghi-nguon': '.maplibregl-ctrl-attrib',
             'thuoc': '.maplibregl-ctrl-scale', 'ma-commit': '#phien-ban', 'ghi-chu': '.ghi-chu-du-lieu',
           };
           // Khối trong #khu-tren: chỉ tính phần nhìn thấy (màn nhỏ khu trên có thể cuộn, phần khuất bị cắt).
@@ -177,8 +178,9 @@ async function kiemKhung(w, h) {
     }
   }
   }
-  // Tablet trở lên (≥ 800 px): thanh công cụ đúng MỘT dòng.
+  // Tablet trở lên (≥ 800 px): thanh công cụ đúng MỘT dòng (lúc "Công cụ ▾" thu gọn).
   if (w >= 800) {
+    if (coNutGon && (await p.getAttribute('[data-id=cong-cu]', 'aria-expanded')) === 'true') await p.click('[data-id=cong-cu]');
     const dong = await p.evaluate(() => new Set([...document.querySelectorAll('#thanh-cong-cu .nut, #thanh-cong-cu input')]
       .filter((e) => e.offsetParent !== null).map((e) => Math.round(e.getBoundingClientRect().top))).size);
     if (dong !== 1) { loiTong++; console.log(`${w}x${h}: LỖI thanh công cụ ${dong} dòng (phải 1)`); }
@@ -206,6 +208,33 @@ async function kiemKhung(w, h) {
     const loi = (kq.mo ? 0 : 1) + kq.cham.length + kq.nho + (kq.ngoai ? 1 : 0);
     loiTong += loi; soO++;
     console.log(`${w}x${h} bảng Lớp mở: ${loi ? 'LỖI' : 'ok'} mở=${kq.mo} chồng=[${kq.cham}] nút<44=${kq.nho} ngoài=${kq.ngoai} rộng=${kq.rong}`);
+  }
+  // Q3: mở thẻ Hồ sơ (điểm khảo sát + xuất): không chồng khối góc, không ra ngoài màn (phần đang thấy trong khu trên), nút ≥ 44 px,
+  // không tràn ngang; tablet/màn nhỏ mở qua "Công cụ ▾".
+  {
+    await p.evaluate(() => document.querySelector('[data-id=lop][aria-expanded=true]')?.click());
+    if (coNutGon && (await p.getAttribute('[data-id=cong-cu]', 'aria-expanded')) !== 'true') await p.click('[data-id=cong-cu]');
+    await p.click('[data-id=ho-so]');
+    await p.waitForTimeout(500);
+    const kq = await p.evaluate(() => {
+      const khuTren = document.getElementById('khu-tren').getBoundingClientRect();
+      const v = document.querySelector('#khe-ho-so .q3-the').getBoundingClientRect();
+      const the = { left: v.left, right: v.right, top: Math.max(v.top, khuTren.top), bottom: Math.min(v.bottom, khuTren.bottom) };
+      const khac = { 'cot-phai': '.maplibregl-ctrl-top-right', 'ghi-nguon': '.maplibregl-ctrl-attrib', 'thuoc': '.maplibregl-ctrl-scale', 'ma-commit': '#phien-ban', 'ghi-chu': '.ghi-chu-du-lieu' };
+      const cham = Object.entries(khac).flatMap(([k, sel]) => {
+        const e = document.querySelector(sel);
+        if (!e || e.offsetParent === null || e.hidden) return [];
+        const r = e.getBoundingClientRect();
+        const x = Math.min(r.right, the.right) - Math.max(r.left, the.left), y = Math.min(r.bottom, the.bottom) - Math.max(r.top, the.top);
+        return x > 0 && y > 0 ? [`ho-so×${k}`] : [];
+      });
+      const nho = [...document.querySelectorAll('#khe-ho-so button, #khe-ho-so input:not([type=file]), #khe-ho-so textarea')]
+        .filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()).filter((r) => r.width < 43.5 || r.height < 43.5).length;
+      return { mo: !!v.width, cham, nho, ngoai: the.left < -0.5 || the.right > innerWidth + 0.5, tran: document.documentElement.scrollWidth > innerWidth };
+    });
+    const loi = (kq.mo ? 0 : 1) + kq.cham.length + kq.nho + (kq.ngoai ? 1 : 0) + (kq.tran ? 1 : 0);
+    loiTong += loi; soO++;
+    console.log(`${w}x${h} thẻ Hồ sơ mở: ${loi ? 'LỖI' : 'ok'} chồng=[${kq.cham}] nút<44=${kq.nho} ngoài=${kq.ngoai} tràn=${kq.tran}`);
   }
   await p.close();
   } finally {

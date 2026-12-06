@@ -1,7 +1,6 @@
-/* Thẻ Điểm khảo sát + thẻ Xuất (Q3, C4/C5). Chỉ dùng token (B13), vùng chạm ≥ --nut-toi-thieu (B9).
+/* Thẻ Hồ sơ = phần Điểm khảo sát + phần Xuất (Q3, C4/C5). Chỉ dùng token (B13), vùng chạm ≥ --nut-toi-thieu (B9).
    Cùng kiểu thẻ lô đất / mặt cắt: nằm trong luồng khu trên (bộ điều phối vùng trống đo khu trên như vật cản). */
-#khe-diem:not(:has(> :not([hidden]))),
-#khe-xuat:not(:has(> :not([hidden]))) {
+#khe-ho-so:not(:has(> :not([hidden]))) {
   display: none;
 }
 .q3-the {
@@ -26,6 +25,21 @@
   flex: 1;
   min-width: 0;
   font-size: var(--co-chu);
+}
+.q3-phan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-2);
+}
+.q3-phan + .q3-phan {
+  padding-top: var(--khoang-2);
+  border-top: var(--vien-mong) solid var(--mau-vien);
+}
+.q3-tieu-de-phan {
+  margin: 0;
+  font-size: var(--co-chu);
+  font-weight: var(--dam-chu-nut);
+  color: var(--mau-nhan);
 }
 .q3-dau > .nut {
   flex: none;

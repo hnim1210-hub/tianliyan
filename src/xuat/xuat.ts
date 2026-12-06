@@ -1,13 +1,8 @@
-// Công cụ XUẤT (GOAL C5): nút "Xuất" trong Công cụ → thẻ: tên + ghi chú (in vào bản xuất) → "Ảnh PNG" / "Báo cáo PDF" →
-// xong thì "Tải về" / "Chia sẻ" (Web Share trên tablet). Phần nặng (pdf-lib, phông, bản đồ phụ) nằm ở tao-ban-xuat.ts, tải khi bấm.
+// Phần XUẤT của thẻ "Hồ sơ" (GOAL C5): tên + ghi chú (in vào bản xuất) → "Ảnh PNG" / "Báo cáo PDF" → xong thì "Tải về" / "Chia sẻ"
+// (Web Share trên tablet). Phần nặng (pdf-lib, phông, bản đồ phụ) nằm ở tao-ban-xuat.ts, tải khi bấm.
 // Ví dụ đời thường: quầy in ảnh – điền tên khách, chọn in ảnh hay in hồ sơ, đợi máy in xong rồi nhận tệp hoặc gửi đi.
 import type { Map as BanDo } from 'maplibre-gl';
-import { cuonToiTrongKhuTren } from '../mat-cat/giu-khu-tren.ts';
 import { chiaSe, coTheChiaSe, taiVe } from './luu-tep.ts';
-import '../diem-khao-sat/diem-khao-sat.css';
-
-/** Sự kiện chung của hai thẻ Q3 (Điểm, Xuất): mở thẻ này thì thẻ kia đóng (khu trên đỡ chật). */
-export const SU_KIEN_MO_THE = 'tly-mo-the-q3';
 
 const tao = <K extends keyof HTMLElementTagNameMap>(ten: K, lop = '', chu?: string): HTMLElementTagNameMap[K] => {
   const e = document.createElement(ten);
@@ -23,34 +18,18 @@ export const taoNut = (chu: string, id: string, khiBam: () => void) => {
   return b;
 };
 
-export interface DieuKhienXuat {
+export interface PhanXuat {
+  /** Khối giao diện (đặt vào thẻ Hồ sơ). */
+  phan: HTMLElement;
   /** Điền sẵn tên + ghi chú (ví dụ sau khi "Bay tới" một điểm khảo sát). */
   ganThongTin(ten: string, ghiChu: string): void;
-  /** Mở thẻ xuất. */
-  mo(): void;
 }
 
-/**
- * Gắn công cụ xuất.
- * @param khe nơi đặt thẻ xuất (#khe-xuat trong khu trên)
- * @param nhomCongCu nơi thêm nút "Xuất" (#nhom-cong-cu)
- */
-export function khoiTaoXuat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElement): DieuKhienXuat {
-  const nhomNut = tao('div', 'nhom');
-  nhomNut.setAttribute('role', 'group');
-  nhomNut.setAttribute('aria-label', 'Xuất ảnh, báo cáo');
-  const nut = taoNut('Xuất', 'xuat', () => (the.hidden ? mo() : dong()));
-  nhomNut.append(nut);
-  nhomCongCu.append(nhomNut);
-
-  const the = tao('section', 'the q3-the');
+/** Tạo phần xuất (không có nút/thẻ riêng – nằm trong thẻ Hồ sơ). */
+export function taoPhanXuat(map: BanDo, khiDoiCo: () => void = () => {}): PhanXuat {
+  const the = tao('section', 'q3-phan');
   the.setAttribute('aria-label', 'Xuất ảnh PNG, báo cáo PDF');
-  the.hidden = true;
-  const dau = tao('div', 'q3-dau');
-  dau.append(tao('strong', 'q3-tieu-de', 'Xuất ảnh / báo cáo'));
-  const nutDong = taoNut('×', 'xuat-dong', () => dong());
-  nutDong.setAttribute('aria-label', 'Đóng thẻ xuất');
-  dau.append(nutDong);
+  const dau = tao('h3', 'q3-tieu-de-phan', 'Xuất ảnh / báo cáo');
   const oTen = tao('input', 'o-nhap');
   oTen.type = 'text';
   oTen.maxLength = 120;
@@ -66,7 +45,7 @@ export function khoiTaoXuat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElemen
   const nutPng = taoNut('Ảnh PNG', 'xuat-png', () => void chay('png'));
   const nutPdf = taoNut('Báo cáo PDF', 'xuat-pdf', () => void chay('pdf'));
   hangNut.append(nutPng, nutPdf);
-  const tin = tao('div', 'chu-phu q3-tin');
+  const tin = tao('div', 'chu-phu q3-tin xu-tin');
   tin.setAttribute('role', 'status');
   tin.setAttribute('aria-live', 'polite');
   tin.textContent = 'Bản xuất chỉ dùng dữ liệu được phép thương mại (Copernicus, OpenStreetMap, Esri).';
@@ -78,7 +57,6 @@ export function khoiTaoXuat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElemen
   });
   hangKetQua.append(nutTai, nutChiaSe);
   the.append(dau, oTen, oGhiChu, hangNut, tin, hangKetQua);
-  khe.append(the);
 
   let ketQua: { blob: Blob; tenTep: string } | null = null;
   let dangChay = false;
@@ -88,24 +66,6 @@ export function khoiTaoXuat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElemen
     tin.classList.toggle('chu-loi', loi);
     tin.classList.toggle('chu-phu', !loi);
   }
-  function mo() {
-    the.hidden = false;
-    nut.setAttribute('aria-pressed', 'true');
-    document.dispatchEvent(new CustomEvent(SU_KIEN_MO_THE, { detail: 'xuat' }));
-    // Màn nhỏ: thu gọn "Công cụ" để thẻ có chỗ (như Mặt cắt, Lô đất).
-    const gon = document.querySelector<HTMLElement>('[data-id="cong-cu"]');
-    if (gon?.offsetParent && gon.getAttribute('aria-expanded') === 'true') gon.click();
-    requestAnimationFrame(() => cuonToiTrongKhuTren(the));
-  }
-  function dong() {
-    the.hidden = true;
-    nut.setAttribute('aria-pressed', 'false');
-  }
-  document.addEventListener(SU_KIEN_MO_THE, (e) => {
-    if ((e as CustomEvent).detail !== 'xuat') dong();
-  });
-  nut.setAttribute('aria-pressed', 'false');
-
   async function chay(loai: 'png' | 'pdf') {
     if (dangChay) return;
     dangChay = true;
@@ -121,7 +81,7 @@ export function khoiTaoXuat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElemen
       datTin(`Xong: ${ketQua.tenTep} (${kb >= 1024 ? `${(kb / 1024).toFixed(1).replace('.', ',')} MB` : `${kb} KB`}).`);
       nutChiaSe.hidden = !coTheChiaSe(ketQua.blob, ketQua.tenTep);
       hangKetQua.hidden = false;
-      requestAnimationFrame(() => cuonToiTrongKhuTren(the));
+      requestAnimationFrame(khiDoiCo);
     } catch (e) {
       const err = e as Error;
       console.warn('Xuất lỗi:', err);
@@ -133,10 +93,10 @@ export function khoiTaoXuat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElemen
   }
 
   return {
+    phan: the,
     ganThongTin(ten, ghiChu) {
       oTen.value = ten;
       oGhiChu.value = ghiChu;
     },
-    mo,
   };
 }
