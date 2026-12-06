@@ -25,7 +25,9 @@
 Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / bài học), commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" ở Trạng thái và nhắn GM. Cần ảnh/ý tưởng thì báo GM.
 
 ## Trạng thái
-**Vòng 2 – đang sửa theo chấm vòng 1 của GM** (06/12/2026 ~09:00 UTC).
+**ĐÃ XONG – chờ GM chấm vòng 2** (06/12/2026).
+Tự kiểm vòng 2: npm test 182 đạt; kiem-diem-khao-sat tất cả đạt (thêm ca kho hỏng không cất được); kiem-xuat 20/20 (thêm chặn URL cấm,
+quá hạn + dọn bản đồ phụ); XUAT_ESRI=1 kiem-xuat tất cả đạt (thêm ô xuất 404 → bản đồ đang xem vẫn Esri); kiem-bo-cuc 128 ô 0 lỗi.
 
 ### Lỗi vòng 1 và cách sửa
 | # | Lỗi | Sửa |
