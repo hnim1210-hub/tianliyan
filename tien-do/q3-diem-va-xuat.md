@@ -25,4 +25,26 @@
 Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / bài học), commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" ở Trạng thái và nhắn GM. Cần ảnh/ý tưởng thì báo GM.
 
 ## Trạng thái
-Chưa bắt đầu.
+Đang làm (06/12/2026) – đã đọc tài liệu, chốt thiết kế, đang viết mã.
+
+## Quyết định đã chốt (phiên Q3)
+- **Mapterhorn ở Việt Nam = Copernicus GLO-30:** `https://download.mapterhorn.com/attribution.json` (151 nguồn, đọc 06/12/2026) chỉ có
+  nguồn quốc gia châu Âu/Mỹ/Nhật/NZ/Úc/Rwanda/Israel…; Việt Nam chỉ có `glo30` (COPERNICUS GLO-30, giấy phép "COPERNICUS full, free and open").
+  Khớp với hạn chế đã biết: Việt Nam chỉ có tới z12 (z13 404). FAQ Mapterhorn: cho phép thương mại, chỉ nhận nguồn kiểu CC-BY trở xuống.
+- **Bản xuất vẽ bằng một bản đồ MapLibre phụ (ẩn ngoài màn)**, cùng khung nhìn với bản đồ thật, `preserveDrawingBuffer`. DEM của bản đồ phụ là
+  một `DemSource` riêng **chạy trên luồng chính (`worker: false`)** trỏ thẳng Mapterhorn → không đi qua worker bọc FABDEM (`chon-nguon.ts` chỉ thay
+  `fetch` trong worker). Cao độ, đồng mức, đổ bóng, 3D, mặt cắt trong bản xuất đều đọc từ nguồn này (dùng lại `taoBoDocCaoDo`, `layMauMatCat`).
+  Lý do không chụp thẳng bản đồ thật: bản đồ thật dùng FABDEM ở Việt Nam và marker (la bàn, góc lô) là DOM, không nằm trong canvas.
+- Bản xuất bỏ: ảnh EOX (kèm ghi chú), lớp độ dốc/hướng sườn (tính từ ô FABDEM – kèm ghi chú), lớp ghi nguồn FABDEM.
+- **La bàn trong bản xuất:** chép SVG mặt la bàn đang hiện (giữ đúng xoay, vòng bật/tắt, ô tô sáng), gắn style tính sẵn, vẽ thành ảnh rồi đặt làm
+  nguồn `image` MapLibre theo 4 góc địa lý → nằm trên mặt đất cả 2D và 3D (không viết mặt la bàn thứ hai).
+- **Ghi nguồn Esri** đọc lúc xuất từ dữ liệu Esri: `copyrightText` của dịch vụ ô ảnh đang dùng (`…/World_Imagery/MapServer?f=json`, cùng token);
+  đọc lỗi → báo lỗi, không xuất (tắt vệ tinh để xuất không ảnh).
+- **PDF:** `pdf-lib` + `@pdf-lib/fontkit`, phông Noto Sans (OFL) cắt còn Latin + tiếng Việt (~125 KB/kiểu) đặt ở `public/phong/`.
+  Mã xuất tải sau (dynamic import). `vite.config.ts`: chunk tải sau đặt đuôi `.mjs` vì service worker PWA đòi mọi `assets/*.js` phải có trong
+  `index.html` (giống quy ước worker của Q2).
+- **Điểm khảo sát:** localStorage `tianliyan:diem-khao-sat:v1`, bắt lỗi đầy bộ nhớ (giữ dữ liệu cũ), xin `navigator.storage.persist()`.
+  Tệp JSON `{ ungDung: 'tianliyan', loai: 'diem-khao-sat', phienBan: 1, … }`; nhập tệp là "tất cả hoặc không".
+  Trùng = cùng `id`, hoặc cùng tên + cùng tọa độ. Vị trí điểm: tâm la bàn → tâm lô → tâm bản đồ.
+- Mặt cắt "gần nhất" = mặt cắt đang hiện (`layMatCatHienTai()`); khôi phục cần thêm 1 hàm vào `mat-cat.ts` (`moMatCat(a, b)`, chỉ thêm).
+
