@@ -25,29 +25,27 @@
 Cập nhật sổ thường xuyên (đã xong / đang làm / quyết định / bài học), commit + push. Xong ghi "ĐÃ XONG – chờ GM chấm" ở Trạng thái và nhắn GM. Cần ảnh/ý tưởng thì báo GM.
 
 ## Trạng thái
-Đang làm (06/12/2026) – C4 + C5 xong, kiểm đạt (kiem-diem-khao-sat: tất cả; kiem-xuat 17/17; ca Esri 15/15); đang chạy hồi quy.
-GM báo (07:00 UTC) người dùng chọn **B có điều chỉnh**: gộp Điểm + Xuất thành "Hồ sơ"; tablet 640–1023 (và 1024 nếu không vừa) gom
-nhóm Mặt cắt / Lô đất / Hồ sơ sau "Công cụ ▾". **Đã làm:** khối `#nhom-phan-tich`, menu ở 40em–67,5em (1024 không vừa: còn 53 px
-< ~80 px cần → dùng menu; từ 1080 px hiện thẳng), thẻ Hồ sơ 2 phần, script cập nhật. Đang chạy lại toàn bộ kiểm.
+**ĐÃ XONG – chờ GM chấm** (06/12/2026).
 
-## Đã xong
-- `src/diem-khao-sat/` (dữ liệu, kho, hiện trạng, giao diện), `src/xuat/` (style xuất, nguồn Copernicus, bản đồ phụ, la bàn ảnh, PNG, PDF,
-  lưu/chia sẻ, giao diện) + test (`du-lieu-diem.test.ts`, `style-xuat.test.ts`, `bao-cao-pdf.test.ts`).
-- Gắn chung (chỉ thêm): `index.html` (#khe-diem, #khe-xuat), `main.ts` (2 dòng), `mat-cat.ts` (`moMatCat`, tham số `mau`), `token.css`
-  (nhóm `--xuat-*`), `vite.config.ts` (chunk tải sau `.mjs`), hợp đồng mục 15.
-- Script: `scripts/kiem-xuat.mjs` (thường + `XUAT_ESRI=1`), `scripts/kiem-diem-khao-sat.mjs`.
+### Kết quả tự kiểm (bản build cuối, nhánh claude/q3-diem-va-xuat)
+| Kiểm | Kết quả |
+|---|---|
+| `npm run build`, `npm test` | sạch; 178 test đạt (gồm du-lieu-diem, style-xuat, bao-cao-pdf – trích chữ PDF bằng poppler) |
+| `kiem-diem-khao-sat` | tất cả đạt (lưu đủ trường, tải lại, bay tới khôi phục la bàn/lô/mặt cắt, sửa, xoá hỏi lại, JSON phiên bản, tệp hỏng, trùng giữ/ghi đè, bộ nhớ đầy, 375 + 667×375) |
+| `kiem-xuat` (EOX) | tất cả đạt: PDF A4 nhúng phông, chữ Việt trích đúng, 0 yêu cầu FABDEM/EOX khi xuất, có ô Mapterhorn; PNG đúng khung + dải ghi nguồn; chặn Mapterhorn → báo lỗi; 375 px |
+| `XUAT_ESRI=1 kiem-xuat` (Esri giả, build khóa giả) | 15/15: "Powered by Esri · <copyrightText>", Esri không trả ghi nguồn → từ chối |
+| `kiem-bo-cuc` | 128 ô, 0 lỗi (luật mới: tablet gom nhóm phân tích sau "Công cụ ▾"; thêm ô thẻ Hồ sơ mở) |
+| `kiem-pwa`, `kiem-nho-trang-thai`, `kiem-tim-kiem`, `kiem-la-ban`, `kiem-la-ban-tranh-che`, `kiem-mat-cat`, `kiem-lo-dat` | đạt |
+| `kiem-tranh-che-chung` | 125 đạt, 1 lỗi: 375×700 3D xoay hoạt ảnh −40° (tâm la bàn, tay nắm, B ra ngoài màn). **Có sẵn trên main** (main chạy cùng script: 2 lỗi – ca này + 812×375 xoay máy) → không phải hồi quy Q3 |
+| B13 grep màu/px | rỗng |
 
-## Bài học (gửi GM gom vào lessons.md)
-- **pdf-lib + phông có bảng GSUB (ccmp) → chữ có dấu trích sai** ("Fansipan" thành "Fansịpan", "Tọa" thành "Toa"): fontkit tách
-  chữ dựng sẵn thành chữ gốc + dấu rời, bảng ToUnicode ghi đè. → Cắt phông bỏ GSUB (`pyftsubset --layout-features='kern'`), chỉ dùng
-  chữ dựng sẵn; test bằng `pdftotext`.
-- **Chunk tải sau `assets/*.js` làm hỏng cài PWA** (service worker đòi mọi `assets/*.js` có trong index.html) → đặt đuôi `.mjs`; tệp tĩnh
-  (phông) để trong `public/`, không import `?url`.
-- **Thư mục con trong `public/` làm hỏng cài PWA**: vite.config chỉ đọc một cấp → tên thư mục `phong` lọt vào danh sách bộ đệm (404) → service
-  worker bỏ cài, `kiem-pwa` treo không in gì. → Đọc đệ quy, chỉ lấy tệp. Khi thêm tệp tĩnh, chạy lại `kiem-pwa`.
-- **Script dùng chung cổng 4173**: `vite preview` còn chạy (từ script khác) làm `kiem-pwa` báo EADDRINUSE → tắt preview trước.
-- Đo "0 yêu cầu FABDEM khi xuất" phải đợi bản đồ thật tải xong (idle) trước – nếu không, ô của bản đồ thật lẫn vào số đếm.
-- La bàn phủ thành ảnh `image` trên địa hình 3D bị méo theo sườn núi → vẽ chồng theo đúng phép biến hình của Marker (co dọc cos(nghiêng), xoay −hướng).
+Mẫu: `docs/mau-xuat/bao-cao-mau.pdf`, `docs/mau-xuat/anh-mau.png`; ảnh `docs/anh/q3-*.png`.
+
+### Tồn đọng / ghi chú cho người chấm
+- La bàn trong ảnh xuất vẽ đúng phép biến hình Marker (như màn hình), không phủ lên địa hình.
+- Mặt cắt "gần nhất" = mặt cắt đang hiện lúc lưu/xuất.
+- "Bay tới" ghi đè lô đang vẽ (nếu điểm có lô) – lô cũ không tự lưu.
+- Chưa thử trên MatePad thật (cloud không có GPU) – cần người dùng thử Tải về / Chia sẻ.
 
 ## Quyết định đã chốt (phiên Q3)
 - **Mapterhorn ở Việt Nam = Copernicus GLO-30:** `https://download.mapterhorn.com/attribution.json` (151 nguồn, đọc 06/12/2026) chỉ có
