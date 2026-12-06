@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
 // Mã commit hiện trên trang (G0.1): lấy từ GitHub Actions, chạy máy thì hỏi git.
@@ -23,7 +23,10 @@ function taoServiceWorker(): Plugin {
     generateBundle(_, goi) {
       const tep = [
         '', // trang chính (index.html)
-        ...readdirSync('public'),
+        // Mọi TỆP trong public/ kể cả thư mục con (Q3: public/phong/); tên thư mục không phải tệp – lọt vào là bước cài hỏng.
+        ...(readdirSync('public', { recursive: true }) as string[])
+          .map((t) => t.split('\\').join('/'))
+          .filter((t) => statSync(`public/${t}`).isFile()),
         ...Object.keys(goi).filter((t) => t !== 'index.html' && !t.endsWith('.map')),
       ].sort();
       // Tên bộ đệm chỉ dùng ký tự an toàn (bỏ dấu, dấu cách của nhãn dự phòng "chạy thử"); mỗi bản build một bộ đệm mới.
@@ -45,6 +48,9 @@ export default defineConfig({
   // Worker của app (Q2: worker-dia-the) đặt đuôi .mjs như worker MapLibre: service worker PWA coi tệp assets/*.js là tệp
   // trang chính phải trỏ tới, còn .mjs là worker tải sau (xem src/pwa/sw-mau.js) – đuôi .js làm hỏng bước cài PWA.
   worker: { format: 'es', rolldownOptions: { output: { entryFileNames: 'assets/[name]-[hash].mjs' } } },
+  // Q3: chunk tải sau (mã xuất PNG/PDF + pdf-lib) đặt đuôi .mjs – cùng lý do với worker ở trên (service worker chỉ đòi tệp .js của
+  // trang chính có trong index.html; .mjs vẫn nằm trong danh sách bộ đệm nên xuất được khi mạng yếu).
+  build: { rolldownOptions: { output: { chunkFileNames: 'assets/[name]-[hash].mjs' } } },
   base: '/tianliyan/',
   define: {
     __MA_COMMIT__: JSON.stringify(maCommit()),

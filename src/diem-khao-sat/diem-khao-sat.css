@@ -1,0 +1,146 @@
+/* Thẻ Hồ sơ = phần Điểm khảo sát + phần Xuất (Q3, C4/C5). Chỉ dùng token (B13), vùng chạm ≥ --nut-toi-thieu (B9).
+   Cùng kiểu thẻ lô đất / mặt cắt: nằm trong luồng khu trên (bộ điều phối vùng trống đo khu trên như vật cản). */
+#khe-ho-so:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.q3-the {
+  width: var(--rong-o-tim-kiem);
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-2);
+}
+.q3-the[hidden],
+.q3-the [hidden] {
+  display: none;
+}
+.q3-dau {
+  display: flex;
+  align-items: center;
+  gap: var(--khoang-1);
+  margin: calc(-1 * var(--khoang-2)) calc(-1 * var(--khoang-3)) 0 0;
+}
+.q3-tieu-de {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--co-chu);
+}
+.q3-phan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-2);
+}
+.q3-phan + .q3-phan {
+  padding-top: var(--khoang-2);
+  border-top: var(--vien-mong) solid var(--mau-vien);
+}
+.q3-than {
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-2);
+}
+/* Nút tiêu đề phần (gập/mở): cả hàng, mũi tên bên phải (xoay khi mở – dùng chung .nut-thu-gon). */
+.q3-nut-phan {
+  width: 100%;
+  justify-content: space-between;
+  border: var(--vien-mong) solid var(--mau-vien);
+  border-radius: var(--bo-goc);
+}
+.q3-tieu-de-phan {
+  font-size: var(--co-chu);
+  font-weight: var(--dam-chu-nut);
+  /* Màu theo nút (quy ước chung: nút đang mở nền nhấn, chữ --mau-nhan-chu). */
+}
+.q3-dau > .nut {
+  flex: none;
+  border-radius: var(--bo-goc);
+}
+.q3-the .o-nhap {
+  box-sizing: border-box;
+  font: inherit;
+  font-size: var(--co-chu);
+}
+.q3-ghi-chu {
+  min-height: var(--cao-o-ghi-chu);
+  padding: var(--khoang-2) var(--khoang-3);
+  resize: vertical;
+}
+.q3-hang-nut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--khoang-2);
+}
+.q3-hang-nut > .nut {
+  border: var(--vien-mong) solid var(--mau-vien);
+  border-radius: var(--bo-goc);
+}
+.q3-the .nut:disabled {
+  opacity: var(--mo-tat);
+  cursor: default;
+}
+.q3-tin:empty {
+  display: none;
+}
+.q3-nhac {
+  padding: var(--khoang-2);
+  border: var(--vien-mong) solid var(--mau-nhan);
+  border-radius: var(--bo-goc);
+  color: var(--mau-chu);
+}
+.q3-hoi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-2);
+  padding: var(--khoang-2);
+  border: var(--vien-mong) solid var(--mau-vien);
+  border-radius: var(--bo-goc);
+}
+.q3-hoi-chu {
+  font-weight: var(--dam-chu-nut);
+}
+.q3-ds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: var(--cao-ds-diem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-2);
+}
+.q3-muc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--khoang-1);
+  padding: var(--khoang-2) 0;
+  border-top: var(--vien-mong) solid var(--mau-vien);
+}
+.q3-muc-ten {
+  font-weight: var(--dam-chu-nut);
+  font-size: var(--co-chu);
+  overflow-wrap: anywhere;
+}
+.q3-muc-ghi-chu {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* Màn thấp (điện thoại ngang): ô ghi chú gọn một dòng, danh sách thấp hơn. */
+@media (max-height: 31.25em) {
+  .q3-ghi-chu {
+    min-height: var(--nut-toi-thieu);
+  }
+  .q3-ds {
+    max-height: calc(var(--cao-ds-diem) / 2);
+  }
+}
+
+/* Khung bản đồ phụ dùng để vẽ bản xuất: nằm ngoài màn hình, không nhận chạm, không ảnh hưởng bố cục. */
+.xuat-khung-an {
+  position: fixed;
+  left: -300vw;
+  top: 0;
+  pointer-events: none;
+  contain: strict;
+}

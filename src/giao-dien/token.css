@@ -240,6 +240,23 @@
   --net-dau-con-tro: 4px;
   --co-o-mau: 14px; /* ô màu trong chú giải */
   --cao-mo-cuon: 28px; /* khu trên còn nội dung khuất: dải mờ dần ở mép dưới */
+
+  /* Q3 – Điểm khảo sát + Xuất (C4, C5). Màu bản in (--xuat-*): giấy trắng, KHÔNG đổi theo giao diện tối. */
+  --xuat-giay: #ffffff;
+  --xuat-chu: #1f2328;
+  --xuat-chu-phu: #57606a;
+  --xuat-vien: #d0d7de;
+  --xuat-nhan: #8a5a00; /* tiêu đề mục trong PDF = màu nhấn giao diện sáng */
+  --xuat-mat-cat-thieu: rgba(87, 96, 106, 0.22);
+  /* Cỡ chữ / lề trang PDF (đơn vị pt, số không đơn vị). */
+  --xuat-pdf-co-tieu-de: 18;
+  --xuat-pdf-co-muc: 12;
+  --xuat-pdf-co-chu: 9.5;
+  --xuat-pdf-co-chu-nho: 7.5;
+  --xuat-pdf-le: 40;
+  --xuat-anh-mat-do: 2; /* mật độ điểm ảnh ảnh xuất (×) */
+  --cao-ds-diem: 320px; /* danh sách điểm khảo sát: cao tối đa rồi cuộn */
+  --cao-o-ghi-chu: 64px; /* ô ghi chú (textarea) */
 }
 
 :root[data-giao-dien='toi'] {

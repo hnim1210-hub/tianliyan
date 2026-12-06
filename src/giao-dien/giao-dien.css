@@ -509,3 +509,19 @@ body {
     min-width: 0;
   }
 }
+
+/* Q3 (GM/người dùng duyệt 06/12/2026): tablet 640–1079 px – thêm nhóm Hồ sơ thì thanh công cụ không còn đủ một dòng (đo: 800 px chỉ
+   còn trống 15 px, 1024 px còn 53 px; mỗi nút cần ~60–80 px) → nhóm công cụ phân tích (Mặt cắt, Lô đất, Hồ sơ) gom sau nút "Công cụ ▾"
+   như màn nhỏ; Lớp, Phóng đại, Giao diện vẫn hiện trên thanh. Mở ra: nhóm nằm riêng một hàng ngay dưới thanh. Từ 67,5em (1080 px)
+   thanh đủ chỗ, hiện thẳng như cũ. */
+@media (40em < width < 67.5em) and (height > 31.25em) {
+  .nhom.nhom-thu-gon {
+    display: flex;
+  }
+  #thanh-cong-cu:not([data-mo-cong-cu]) > .nhom-phan-tich {
+    display: none;
+  }
+  #thanh-cong-cu[data-mo-cong-cu] > .nhom-phan-tich {
+    flex-basis: 100%;
+  }
+}

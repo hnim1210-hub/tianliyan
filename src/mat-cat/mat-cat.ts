@@ -41,6 +41,13 @@ const CHU_DANG_DOC = 'Đang đọc cao độ dọc đường cắt…';
 const CHU_CHON_LAI = 'Mặt cắt: chạm bản đồ để cắt mới, kéo dấu A/B để chỉnh.';
 
 let matCatHienTai: MatCat | null = null;
+/** Mở công cụ mặt cắt với A, B cho sẵn (Q3: "Bay tới" điểm khảo sát khôi phục mặt cắt đã lưu). Gán khi khởi tạo công cụ. */
+let datABTuNgoai: ((a: DiemLngLat, b: DiemLngLat) => void) | null = null;
+
+/** Mở mặt cắt A–B (bật công cụ mặt cắt, vẽ đường, đọc lại cao độ). Gọi trước khi khởi tạo công cụ thì không làm gì. */
+export function moMatCat(a: DiemLngLat, b: DiemLngLat): void {
+  datABTuNgoai?.(a, b);
+}
 
 /** Cỡ mặc định của ảnh mặt cắt xuất ra (điểm ảnh CSS × mật độ): vừa một nửa trang A4 dọc ở 150 dpi. */
 export const ANH_MAT_CAT_MAC_DINH = { rong: 800, cao: 300, tiLe: 2 } as const;
@@ -53,15 +60,17 @@ export function layMatCatHienTai(): MatCat | null {
 /**
  * Vẽ lại mặt cắt thành ảnh PNG (cho bản xuất – Q3). Màu, chữ đọc từ token tại thời điểm gọi (theo giao diện sáng/tối đang dùng).
  * @param tiLe mật độ điểm ảnh (2 = nét trên màn Retina/bản in)
+ * @param mau màu ghi đè (Q3: bản in PDF dùng màu giấy trắng cố định, không theo giao diện tối)
  */
 export async function veAnhMatCat(
   mc: MatCat,
   rong = ANH_MAT_CAT_MAC_DINH.rong,
   cao = ANH_MAT_CAT_MAC_DINH.cao,
   tiLe = ANH_MAT_CAT_MAC_DINH.tiLe,
+  mau: Partial<MauBieuDo> = {},
 ): Promise<Blob> {
   const coChu = docTokenSo('--co-chu');
-  const svg = taoSvgMatCat(mc, rong, cao, mauDaDoc(), coChu, docToken('--phong-chu'));
+  const svg = taoSvgMatCat(mc, rong, cao, { ...mauDaDoc(), ...mau }, coChu, docToken('--phong-chu'));
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   try {
     const anh = new Image();
@@ -129,7 +138,7 @@ const tao = <K extends keyof HTMLElementTagNameMap>(tag: K, lop?: string, chu?: 
 /**
  * Gắn công cụ mặt cắt.
  * @param khe nơi đặt bảng mặt cắt (#khe-mat-cat trong khu trên)
- * @param nhomCongCu nơi thêm nút "Mặt cắt" (#nhom-cong-cu của thanh công cụ)
+ * @param nhomCongCu nơi thêm nút "Mặt cắt" (#nhom-phan-tich của thanh công cụ)
  */
 export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElement): void {
   // --- Nút trên thanh công cụ
@@ -559,4 +568,12 @@ export function khoiTaoMatCat(map: BanDo, khe: HTMLElement, nhomCongCu: HTMLElem
   theoDoi((t, cu) => {
     if (t.congCuCham !== cu.congCuCham) apDung();
   });
+  // Q3: khôi phục mặt cắt đã lưu kèm điểm khảo sát (bật công cụ → đặt A, B → đọc cao độ như khi chạm).
+  datABTuNgoai = (pa, pb) => {
+    datTrangThai({ congCuCham: 'mat-cat' });
+    a = [pa[0], pa[1]];
+    b = [pb[0], pb[1]];
+    capNhatDuong();
+    void tinh(true);
+  };
 }
