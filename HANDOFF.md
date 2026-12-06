@@ -7,6 +7,7 @@ _Cập nhật: 02/12/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- **06/12 ~09:30 UTC – Q3 chấm vòng 1:** fresher M (Opus) đạt hết (0 yêu cầu FABDEM/EOX khi xuất, PDF dấu đúng); Codex 4 High độ bền (giao thức Esri chung làm bản đồ đang xem rơi EOX; hàng rào URL không chặn; load không hạn giờ; kho điểm hỏng có thể bị ghi đè) + Medium (trộn khung khi kéo lúc xuất, trùng nhiều dòng, thiếu câu miễn trừ Copernicus). Gửi Q3 vòng 2.
 - **06/12** – Q3 hỏi: thêm nút làm thanh công cụ tablet dọc xuống 2 dòng. Người dùng chọn: tablet 640–1023 px dùng menu 'Công cụ ▾' chung (Mặt cắt, Lô đất, Hồ sơ = Điểm + Xuất gộp). Đã báo Q3.
 - **06/12** – Người dùng đồng ý tạo **Q3 Điểm khảo sát + Xuất** (lưu/in cả lô đất). GOAL C4/C5 cập nhật. Lệnh giao `tien-do/q3-diem-va-xuat.md`, nhánh `claude/q3-diem-va-xuat`, Opus, phiên mới (Q1 context đã lớn): **session_017MdMefxraJv2T76L8wAei3**.
 - **05/12 – Gộp main LÔ ĐẤT** (fc38e86, C7). Tồn đọng Low: lô 3 góc thẳng hàng vẫn ra tâm (tuCat bỏ qua tam giác/cạnh kề); cuộn thẻ lô làm ô tìm kiếm khuất nửa ở 1280; lô lớn hơn màn 375 góc tràn mép; cảnh báo cắt chéo ẩn khi màn thấp ≤ 31,25em; cuộn thẻ lô chưa tính dải mờ. Tiếp: người dùng thử → tạo Q3.
