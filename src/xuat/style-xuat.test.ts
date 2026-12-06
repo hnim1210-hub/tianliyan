@@ -174,3 +174,11 @@ test('hàng rào yêu cầu: URL cấm bị CHẶN (đổi sang giao thức luô
   assert.deepEqual(bienDoiYeuCauXuat(ok, (u) => ghi.push(u)), { url: ok });
   assert.equal(ghi.length, 2);
 });
+
+test('URL cấm: không phân biệt hoa/thường, kể cả mã hoá %', () => {
+  assert.ok(laUrlCam('https://TILES.Maps.EOX.at/wmts/1.0.0/x/1/2/3.jpg'));
+  assert.ok(laUrlCam(`tly-anh-xuat://${encodeURIComponent('https://tiles.maps.eox.at/a.jpg')}`));
+  assert.ok(laUrlCam(FABDEM.goc.toUpperCase().replace('HTTPS', 'https') + '/1/2/3.webp'));
+  assert.ok(!laUrlCam('https://tiles.mapterhorn.com/1/2/3.webp'));
+  assert.deepEqual(timUrlCam({ a: 'HTTPS://TILES.MAPS.EOX.AT/x' }).length, 1);
+});

@@ -10,17 +10,33 @@ import { EOX, FABDEM, ID_NGUON } from '../cau-hinh/nguon.ts';
 
 type Goc = [number, number];
 
-/** Chuỗi URL bị cấm trong bản xuất (FABDEM, EOX, ô độ dốc tính từ FABDEM). */
-export const URL_CAM_XUAT: readonly string[] = [new URL(FABDEM.goc).host, new URL(EOX.url).host, 'tly-dia-the://'];
+/** Chuỗi URL bị cấm trong bản xuất (FABDEM, EOX, ô độ dốc tính từ FABDEM) – viết thường. */
+export const URL_CAM_XUAT: readonly string[] = [new URL(FABDEM.goc).hostname, new URL(EOX.url).hostname, 'tly-dia-the://'].map((u) =>
+  u.toLowerCase(),
+);
+
+/** Chuẩn hoá để so: giải mã %xx (nếu được) rồi viết thường – tên máy chủ không phân biệt hoa/thường. */
+function chuanHoaSo(s: string): string {
+  let t = s;
+  try {
+    t = decodeURIComponent(s);
+  } catch {
+    /* chuỗi có % lẻ: so nguyên văn */
+  }
+  return t.toLowerCase();
+}
 
 /** Tìm chuỗi bị cấm trong style (kiểm cuối cùng trước khi vẽ bản xuất). Rỗng = sạch. */
 export function timUrlCam(style: unknown): string[] {
-  const s = JSON.stringify(style);
+  const s = chuanHoaSo(JSON.stringify(style));
   return URL_CAM_XUAT.filter((u) => s.includes(u));
 }
 
-/** Một URL ô (mạng) có bị cấm trong bản xuất không (dùng trong transformRequest của bản đồ xuất). */
-export const laUrlCam = (url: string): boolean => URL_CAM_XUAT.some((u) => url.includes(u));
+/** Một URL ô (mạng) có bị cấm trong bản xuất không (transformRequest, URL cuối sau chuyển hướng). Không phân biệt hoa/thường. */
+export const laUrlCam = (url: string): boolean => {
+  const s = chuanHoaSo(url);
+  return URL_CAM_XUAT.some((u) => s.includes(u));
+};
 
 /** Giao thức ảnh vệ tinh riêng của bản xuất (không dùng chung `tly-esri` + bộ đếm lỗi của bản đồ đang xem). */
 export const GIAO_THUC_ANH_XUAT = 'tly-anh-xuat';
