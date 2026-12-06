@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
 // Mã commit hiện trên trang (G0.1): lấy từ GitHub Actions, chạy máy thì hỏi git.
@@ -23,7 +23,10 @@ function taoServiceWorker(): Plugin {
     generateBundle(_, goi) {
       const tep = [
         '', // trang chính (index.html)
-        ...readdirSync('public'),
+        // Mọi TỆP trong public/ kể cả thư mục con (Q3: public/phong/); tên thư mục không phải tệp – lọt vào là bước cài hỏng.
+        ...(readdirSync('public', { recursive: true }) as string[])
+          .map((t) => t.split('\\').join('/'))
+          .filter((t) => statSync(`public/${t}`).isFile()),
         ...Object.keys(goi).filter((t) => t !== 'index.html' && !t.endsWith('.map')),
       ].sort();
       // Tên bộ đệm chỉ dùng ký tự an toàn (bỏ dấu, dấu cách của nhãn dự phòng "chạy thử"); mỗi bản build một bộ đệm mới.

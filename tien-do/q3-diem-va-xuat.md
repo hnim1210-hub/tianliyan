@@ -43,6 +43,9 @@ nhóm Mặt cắt / Lô đất / Hồ sơ sau "Công cụ ▾". **Đã làm:** k
   chữ dựng sẵn; test bằng `pdftotext`.
 - **Chunk tải sau `assets/*.js` làm hỏng cài PWA** (service worker đòi mọi `assets/*.js` có trong index.html) → đặt đuôi `.mjs`; tệp tĩnh
   (phông) để trong `public/`, không import `?url`.
+- **Thư mục con trong `public/` làm hỏng cài PWA**: vite.config chỉ đọc một cấp → tên thư mục `phong` lọt vào danh sách bộ đệm (404) → service
+  worker bỏ cài, `kiem-pwa` treo không in gì. → Đọc đệ quy, chỉ lấy tệp. Khi thêm tệp tĩnh, chạy lại `kiem-pwa`.
+- **Script dùng chung cổng 4173**: `vite preview` còn chạy (từ script khác) làm `kiem-pwa` báo EADDRINUSE → tắt preview trước.
 - Đo "0 yêu cầu FABDEM khi xuất" phải đợi bản đồ thật tải xong (idle) trước – nếu không, ô của bản đồ thật lẫn vào số đếm.
 - La bàn phủ thành ảnh `image` trên địa hình 3D bị méo theo sườn núi → vẽ chồng theo đúng phép biến hình của Marker (co dọc cos(nghiêng), xoay −hướng).
 
