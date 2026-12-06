@@ -7,6 +7,7 @@ _Cập nhật: 02/12/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- **06/12** – Người dùng đồng ý tạo **Q3 Điểm khảo sát + Xuất** (lưu/in cả lô đất). GOAL C4/C5 cập nhật. Lệnh giao `tien-do/q3-diem-va-xuat.md`, nhánh `claude/q3-diem-va-xuat`, Opus, phiên mới (Q1 context đã lớn).
 - **05/12 – Gộp main LÔ ĐẤT** (fc38e86, C7). Tồn đọng Low: lô 3 góc thẳng hàng vẫn ra tâm (tuCat bỏ qua tam giác/cạnh kề); cuộn thẻ lô làm ô tìm kiếm khuất nửa ở 1280; lô lớn hơn màn 375 góc tràn mép; cảnh báo cắt chéo ẩn khi màn thấp ≤ 31,25em; cuộn thẻ lô chưa tính dải mờ. Tiếp: người dùng thử → tạo Q3.
 - **04/12 ~10:00 UTC – Lô đất chấm vòng 1:** fresher L 8/8 đạt; Codex: lô tự cắt làm tâm văng (High), giữ góc > 600 ms dời la bàn (Medium); Gemini: dải mờ cắt nút thẻ lô 1280, thẻ đè góc @375. Gửi Q1 vòng 2.
 - **04/12** – Người dùng yêu cầu **chế độ lô đất**: chọn chạm vẽ góc lô + tâm lô/đặt la bàn vào tâm (GOAL C7). Giao Q1, nhánh `claude/q1-lo-dat`, sổ `tien-do/q1-lo-dat.md`. Q3 làm sau.

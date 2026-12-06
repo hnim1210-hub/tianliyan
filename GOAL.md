@@ -80,7 +80,7 @@ trái đất mà không cần đến tận nơi; có chế độ 2D và 3D, đ�
 
 > **Giai đoạn 1: ĐÃ NGHIỆM THU 01/12/2026** (người dùng thử MatePad OK). Kèm thêm: đường giao thông, khối nhà 3D OSM, định vị, mặt đất trần FABDEM cho Việt Nam.
 
-## Tiêu chuẩn đầu ra: Giai đoạn 2 – Công cụ phong thủy (BẢN v1, chờ người dùng duyệt)
+## Tiêu chuẩn đầu ra: Giai đoạn 2 – Công cụ phong thủy (v1 – ĐÃ DUYỆT 02/12/2026; C4/C5 thêm lô đất 06/12)
 
 Người dùng đã chốt (01/12/2026): la bàn có 3 vòng 24 sơn (Địa bàn chính châm, Nhân bàn trung châm, Thiên bàn phùng châm);
 bắc từ và bắc thật có nút chuyển; điểm khảo sát lưu trên máy (có xuất/nhập tệp); xuất ảnh PNG và báo cáo PDF;
@@ -101,13 +101,13 @@ bắc từ và bắc thật có nút chuyển; điểm khảo sát lưu trên m�
   hiện tổng khoảng cách, cao nhất/thấp nhất, chênh cao; chạm biểu đồ thì đánh dấu điểm tương ứng trên bản đồ.
 - [ ] **C3. Độ dốc và hướng sườn**: lớp tô màu bật/tắt (độ dốc theo bậc độ; hướng sườn theo 8 hướng), có chú giải.
 - [ ] **C4. Điểm khảo sát**
-  - Lưu tên, ghi chú, tọa độ, cao độ, hướng la bàn (nếu có, kèm loại bắc, độ lệch, ngày, phiên bản WMM), ngày tạo.
+  - Lưu tên, ghi chú, tọa độ, cao độ, hướng la bàn (nếu có, kèm loại bắc, độ lệch, ngày, phiên bản WMM), **lô đất (nếu có, các góc + tâm)**, mặt cắt gần nhất (nếu có), ngày tạo.
   - Danh sách, bay tới, sửa, xoá (có hỏi lại); lưu trên máy.
   - Xuất/nhập tệp JSON có số phiên bản; nhập tệp hỏng báo lỗi rõ, không mất dữ liệu cũ; điểm trùng hỏi giữ/ghi đè.
   - Nhắc sao lưu (dữ liệu trình duyệt có thể bị xoá).
 - [ ] **C5. Xuất PNG và PDF**
   - PNG: khung bản đồ hiện tại + la bàn + tọa độ + ghi nguồn.
-  - PDF A4 tiếng Việt (phông đủ dấu): ảnh 2D và 3D, tọa độ, cao độ, hướng ở 3 vòng (kèm loại bắc, độ lệch), mặt cắt nếu có, ghi chú, ghi nguồn và giấy phép.
+  - PDF A4 tiếng Việt (phông đủ dấu): ảnh 2D và 3D, tọa độ, cao độ, hướng ở 3 vòng (kèm loại bắc, độ lệch), **lô đất + tâm lô nếu có**, mặt cắt nếu có, ghi chú, ghi nguồn và giấy phép.
   - **Giấy phép (phương án a):** bản xuất **không** chứa FABDEM, EOX. Cao độ/đồng mức/3D/mặt cắt trong bản xuất lấy từ Copernicus (qua Mapterhorn; phiên con kiểm nguồn Mapterhorn ở Việt Nam là Copernicus). Đang dùng EOX thì ảnh vệ tinh bị bỏ khỏi bản xuất kèm ghi chú.
   - **Esri trong bản xuất (được phép, điều khoản đã kiểm 01/12):** ảnh tĩnh, không giao ô ảnh gốc; ghi "Powered by Esri" và nguồn ảnh đọc từ dữ liệu Esri (hiện là "Esri, Vantor, Earthstar Geographics, and the GIS User Community"), không bị che.
   - Ghi nguồn Copernicus đúng mẫu giấy phép ("produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved") và © OpenStreetMap contributors.
