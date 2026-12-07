@@ -2,7 +2,7 @@
 // Chạy: VITE_ESRI_API_KEY=khoa-gia npm run build && node scripts/kiem-ve-tinh-net.mjs   (xong nhớ `npm run build` lại không khóa giả).
 // Máy chủ giả: có ô tới z17 (ô PNG 4 phần tư đỏ/lục/lam/vàng); sâu hơn: có `blankTile=false` → 404, không có → ảnh xám
 // "Map data not yet available" thật của Esri (200). Mở Đà Lạt ở z20, tâm màn = góc chung 4 phần tư của một ô z17.
-// Đạt khi: có xin ô z20 (trần mới), 4 góc màn hình đúng 4 màu của ô z17 phóng to (không xám, không trống), nguồn vẫn Esri,
+// Đạt khi: xin ô z19 (trần ESRI.maxzoom), không xin z20, 4 góc màn hình đúng 4 màu của ô z17 phóng to (không xám, không trống), nguồn vẫn Esri,
 // 0 yêu cầu EOX, mọi yêu cầu ô Esri có blankTile=false; xuất PNG (giao thức tly-anh-xuat) cũng xong nhờ ô z17 phóng to.
 import { readFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
@@ -143,7 +143,7 @@ tat();
 
 const gan = (a, m) => a.every((v, k) => Math.abs(v - m[k]) <= 40);
 const ketQua = [
-  [`có xin ô z20 (trần mới): ${theoZ[20] ?? 0} ô`, (theoZ[20] ?? 0) > 0],
+  [`xin ô z19 (trần 19), không xin z20: z19=${theoZ[19] ?? 0}, z20=${theoZ[20] ?? 0}`, (theoZ[19] ?? 0) > 0 && !theoZ[20]],
   [`4 góc màn = 4 màu ô z${Z_CO} phóng to: ${JSON.stringify(mauDo)}`, mauDo.every((m, i) => gan(m, MAU[i]))],
   [`nguồn vẫn Esri (${nguon}; sau khi xuất: ${nguonSauXuat})`, nguon === 'esri' && nguonSauXuat === 'esri'],
   [`xuất PNG xong ("${tinXuat}"), bản xuất có xin ô z${Z_CO} thật: ${JSON.stringify(oXuat)}`, xuatOk && (oXuat[Z_CO] ?? 0) > 0],

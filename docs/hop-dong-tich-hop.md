@@ -147,20 +147,22 @@ const kq = await docCaoDo(lng, lat);
      Hà Nội, Đà Nẵng tới z19; Đà Lạt, Fansipan tới z18; biển tới z13; New York tới z20). Bộ tải xin ô với `blankTile=false`
      (đã kiểm trên `services.arcgisonline.com`: trả 404 thay cho ảnh xám "Map data not yet available" 200). Ô 404 – hoặc đúng
      ảnh xám đó (nhận bằng cỡ 2521 B + SHA-256, phòng khi dịch vụ có khóa bỏ qua tham số) – được thay bằng **ô tổ tiên thật
-     gần nhất** (z−1…z−6), cắt đúng phần rồi phóng to (`OffscreenCanvas` → `ImageBitmap`); ô tổ tiên giữ trong bộ đệm
-     (48 ô). Ô thiếu vùng phủ **không** đếm vào bộ đếm EOX; chỉ khi lùi tới ≤ z10 (vùng Esri phủ toàn cầu) vẫn 404 mới tính lỗi
-     (URL/dịch vụ hỏng). Lùi 6 cấp vẫn không có ở z cao (biển z20) → ô trống, không lỗi.
-   - Trần mức ô `ESRI.maxzoom` = **20** (trước 19): nơi có z20 thì được; Việt Nam hiện chưa có z20 nên mỗi ô z20 tốn thêm một
-     yêu cầu 404 (ô tổ tiên dùng chung bộ đệm). Hạ về 19 nếu cần tiết kiệm hạn mức.
+     gần nhất** (z−1, z−2, … tới z10), cắt đúng phần rồi phóng to (`OffscreenCanvas` → `ImageBitmap`). Ô tổ tiên: một lần tải
+     chung cho mọi ô con đang chờ, chỉ huỷ khi mọi ô con đã huỷ; bộ đệm 48 ô đã xong (bỏ bớt thì đóng `ImageBitmap`).
+     Ô thiếu vùng phủ **không** đếm vào bộ đếm EOX; lùi tới z10 (Esri phủ toàn cầu tới z13) vẫn không có ảnh → lỗi
+     (URL/dịch vụ hỏng): bản đồ đang xem tính +1 và hiện ô trống, bản xuất bị chặn (lỗi thường, không phải AJAXError 404).
+   - Trần mức ô `ESRI.maxzoom` giữ **19** (GM chốt): Việt Nam chưa có z20; trên 19 MapLibre tự phóng to ô z19.
    - Chưa kiểm được dịch vụ có khóa (`ibasemaps-api`) có nhận `blankTile=false` không (không có khóa trong phiên này;
      không khóa thì trả 499). Cả hai trường hợp đều được xử lý: 404 hoặc ảnh xám → ô tổ tiên.
-   - Đếm theo **thứ tự phản hồi mạng** (bộ tải báo `ghiKetQua` ngay khi có mã trạng thái, trước khi đọc thân ảnh), không theo sự kiện của MapLibre: ô lỗi về nhanh, ô tốt phải giải
+   - Đếm theo **thứ tự gửi**: bộ tải đưa `ghiKetQua` một lời hứa ngay khi bắt đầu mỗi lần tải; `tao-ban-do.ts` xử lý các lời hứa
+     lần lượt theo hàng. Chỉ ảnh thật **đã giải mã** mới tính thành công; ảnh "chưa có dữ liệu", 404, ô bị huỷ không tính; ảnh hỏng
+     (không giải mã được) tính lỗi. Không theo sự kiện của MapLibre: ô lỗi về nhanh, ô tốt phải giải
      mã ảnh nên về sau → nếu đếm theo sự kiện, 3 lỗi luôn đứng liền nhau dù xen kẽ với ô tốt.
    - Ô trả **200 nhưng không phải ảnh** (content-type không phải `image/*`, ví dụ JSON lỗi token 498) cũng tính là lỗi (P3).
      Ô tốt giữ `cache-control`/`expires`; ô lỗi HTTP ném `AJAXError` kèm mã.
    - Kiểm: `VITE_ESRI_API_KEY=khoa-gia npm run build && node scripts/thu-du-phong-esri.mjs` (máy chủ Esri giả: 404 hết
      → EOX; 200 hết → giữ Esri; xen kẽ → giữ Esri; 200 + JSON lỗi token → EOX) và `node scripts/kiem-ve-tinh-net.mjs`
-     (máy chủ giả có ô tới z17: mở z20 → màn hình là ô z17 phóng to, vẫn Esri, 0 yêu cầu EOX, xuất PNG xong);
+     (máy chủ giả có ô tới z17: mở z20 → xin ô z19, màn hình là ô z17 phóng to, vẫn Esri, 0 yêu cầu EOX, xuất PNG xong);
      `npm test` (`src/lop/o-ve-tinh.test.ts`). Khi chuyển, `trangThai.nguonVeTinh = 'eox'` và `trangThai.thongBao` có câu giải thích.
 4. CI chạy `scripts/kiem-tra-esri.ts` (dùng đúng hàm của app) mỗi lần push. Bước này `continue-on-error`: khóa lỗi
    chỉ hiện **cảnh báo** (vàng), **không chặn** triển khai – app tự dùng EOX.

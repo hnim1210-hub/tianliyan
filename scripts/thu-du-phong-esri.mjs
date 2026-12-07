@@ -7,9 +7,9 @@
 // khóa (KHOA, phải trùng khóa giả lúc build) hay chuỗi "token=".
 import { GOC, batMayChu, choBanDoXong, moTrinhDuyet } from './chung.mjs';
 
-// Ảnh JPEG 1×1 hợp lệ.
+// Ảnh PNG 1×1 hợp lệ (giải mã được: từ 07/12/2026 chỉ ảnh giải mã được mới tính là thành công; ảnh JPEG cũ ở đây không giải mã được).
 const ANH = Buffer.from(
-  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=',
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMIaHAAAAI0AREvWZCsAAAAAElFTkSuQmCC',
   'base64',
 );
 const CA = [
@@ -60,7 +60,7 @@ for (const ca of CA) {
       });
     return r.fulfill({
       status: loi === 403 ? 403 : loi ? 404 : 200,
-      contentType: loi ? 'text/plain' : 'image/jpeg',
+      contentType: loi ? 'text/plain' : 'image/png',
       headers: { 'access-control-allow-origin': '*' },
       body: loi ? 'not found' : ANH,
     });

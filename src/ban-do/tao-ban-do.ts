@@ -10,7 +10,7 @@ import { NHAN_MAPLIBRE } from '../giao-dien/nhan-maplibre.ts';
 import { docToken, docTokenSo } from '../giao-dien/token.ts';
 import { apDungLop, khoiTaoLop } from '../lop/ap-dung-lop.ts';
 import { taoLop, taoNguon } from '../lop/cac-lop.ts';
-import { LoiOVeTinh, taoBoTaiOVeTinh, type KetQuaO } from '../lop/o-ve-tinh.ts';
+import { LoiOVeTinh, taoBoTaiOVeTinh } from '../lop/o-ve-tinh.ts';
 import { cauHinhEox, layCauHinhVeTinh, type CauHinhVeTinh } from '../lop/ve-tinh.ts';
 import { datTrangThai, layTrangThai, theoDoi, type TrangThai } from '../trang-thai/trang-thai.ts';
 
@@ -119,7 +119,7 @@ async function napVeTinh(map: BanDo) {
 
 /**
  * Đếm ô Esri lỗi LIÊN TIẾP theo thứ tự phản hồi mạng (trong giao thức GIAO_THUC_ESRI):
- * ô tải được (kể cả ô tổ tiên phóng to) → về 0; lỗi thật (khóa/hạn mức/5xx/không phải ảnh/mạng) → +1; thiếu vùng phủ → không đếm; đủ SO_LOI_CHUYEN_EOX → gọi khiEsriHong.
+ * ô ảnh thật đã giải mã (kể cả ô tổ tiên) → về 0; lỗi thật (khóa/hạn mức/5xx/không phải ảnh/ảnh hỏng/mạng, hoặc lùi tới z10 vẫn không có ảnh) → +1; thiếu vùng phủ, ảnh "chưa có dữ liệu", ô bị huỷ → không đếm; đủ SO_LOI_CHUYEN_EOX → gọi khiEsriHong.
  * Không đếm theo sự kiện của MapLibre: ô lỗi về nhanh còn ô tốt phải giải mã ảnh nên về sau,
  * làm 3 lỗi luôn "đứng liền nhau" dù xen kẽ với ô tốt (đã kiểm bằng Playwright).
  */
@@ -137,25 +137,32 @@ function ghiKetQuaEsri(thanhCong: boolean) {
   f?.();
 }
 
-/** Bộ tải ô Esri của bản đồ đang xem (ô thiếu vùng phủ → phóng to ô tổ tiên thật, xem lop/o-ve-tinh.ts). */
-const taiOVeTinh = taoBoTaiOVeTinh({ ghiKetQua: (ok) => ghiKetQuaEsri(ok) });
+/**
+ * Kết quả từng lần tải mạng của bộ tải được xếp hàng theo THỨ TỰ GỬI và xử lý lần lượt: chỉ ảnh thật đã giải mã mới về 0,
+ * lỗi thật +1, thiếu vùng phủ / bị huỷ bỏ qua. (Xếp hàng để ô lỗi về nhanh không "vượt" ô tốt đang giải mã.)
+ */
+let hangDoiKetQua: Promise<unknown> = Promise.resolve();
+const taiOVeTinh = taoBoTaiOVeTinh({
+  ghiKetQua: (kq) => {
+    hangDoiKetQua = hangDoiKetQua.then(() => kq).then((v) => {
+      if (v !== null) ghiKetQuaEsri(v);
+    });
+  },
+});
 
 async function taiOEsri(thamSo: { url: string }, huy: AbortController) {
   const url = thamSo.url.slice(GIAO_THUC_ESRI.length + 3);
-  let kq: KetQuaO;
   try {
-    kq = await taiOVeTinh(url, huy.signal);
+    const kq = await taiOVeTinh(url, huy.signal);
+    if (kq.loai === 'phong-to') return { data: kq.data };
+    // Giữ thông tin bộ đệm HTTP của ô để MapLibre biết khi nào ô hết hạn.
+    return { data: kq.data, cacheControl: kq.cacheControl, expires: kq.expires };
   } catch (e) {
-    // Bộ đếm đã được bộ tải báo ngay lúc có phản hồi (ghiKetQua). Thiếu vùng phủ (404) không tới đây: đã lùi lên ô tổ tiên.
+    // Bộ đếm đã nhận kết quả qua ghiKetQua. Lùi tới z10 vẫn không có ảnh → LoiOVeTinh 404: đã tính lỗi, MapLibre hiện ô trống.
     // Không đưa URL thật vào lỗi: URL có ?token=… và MapLibre in lỗi ô ra console.
     if (e instanceof LoiOVeTinh && e.status) throw new maplibregl.AJAXError(e.status, e.message, boKhoa(url), new Blob());
     throw e;
   }
-  // Không có ảnh ở mọi cấp đã thử (ví dụ biển ở z20): ô trống, không tính lỗi cũng không tính thành công.
-  if (kq.loai === 'trong') throw new maplibregl.AJAXError(404, 'Not Found', boKhoa(url), new Blob());
-  if (kq.loai === 'phong-to') return { data: kq.data };
-  // Giữ thông tin bộ đệm HTTP của ô để MapLibre biết khi nào ô hết hạn.
-  return { data: kq.data, cacheControl: kq.cacheControl, expires: kq.expires };
 }
 
 /** Bỏ tham số token khỏi URL (để ghi lỗi/nhật ký không lộ khóa). */

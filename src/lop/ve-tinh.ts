@@ -71,8 +71,8 @@ export async function layCauHinhVeTinh(khoa: string | undefined): Promise<CauHin
       nguon: 'esri',
       tiles: nguon.tiles.map((t) => ganKhoa(t, khoa)),
       tileSize: nguon.tileSize ?? 256,
-      // Style ghi maxzoom 23; dữ liệu thật sâu khác nhau theo nơi (TP.HCM/Hà Nội z19, Fansipan/Đà Lạt z18, vài đô thị
-      // nước ngoài z20). Ô thiếu vùng phủ được thay bằng ô tổ tiên phóng to (lop/o-ve-tinh.ts) nên nâng trần lên ESRI.maxzoom.
+      // Style ghi maxzoom 23; dữ liệu thật sâu khác nhau theo nơi (TP.HCM/Hà Nội z19, Fansipan/Đà Lạt z18). Kẹp ESRI.maxzoom (19):
+      // trên đó MapLibre tự phóng to ô z19; ô thiếu vùng phủ dưới 19 được thay bằng ô tổ tiên phóng to (lop/o-ve-tinh.ts).
       maxzoom: Math.min(nguon.maxzoom ?? ESRI.maxzoom, ESRI.maxzoom),
       ghiNguon: ESRI.ghiNguon,
       lyDoDuPhong: null,

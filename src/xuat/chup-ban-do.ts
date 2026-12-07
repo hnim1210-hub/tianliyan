@@ -241,9 +241,8 @@ function dangKyGiaoThucXuat() {
     },
   });
   maplibregl.addProtocol(GIAO_THUC_ANH_XUAT, async (ts: { url: string }, huy: AbortController) => {
+    // Lỗi (kể cả lùi tới z10 vẫn không có ảnh) ném Error thường, KHÔNG phải AJAXError 404 → MapLibre phát `error` → chặn xuất.
     const kq = await taiOXuat(ts.url.slice(GIAO_THUC_ANH_XUAT.length + 3), huy.signal);
-    // Không có ảnh ở mọi cấp đã thử (thiếu vùng phủ thật, ví dụ biển ở z20): ô trống như MapLibre xử lý 404, không chặn xuất.
-    if (kq.loai === 'trong') throw new maplibregl.AJAXError(404, 'Not Found', '(ô ảnh vệ tinh)', new Blob());
     return { data: kq.data };
   });
   maplibregl.addProtocol(GIAO_THUC_CHAN_XUAT, async () => {
