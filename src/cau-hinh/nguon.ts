@@ -37,6 +37,8 @@ export const OSM = {
 /** Ảnh vệ tinh Esri World Imagery (có khóa): URL ô ảnh lấy từ style JSON Basemap Styles v2. */
 export const ESRI = {
   styleUrl: 'https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/imagery',
+  /** Trần mức ô xin Esri (GM chốt 07/12/2026): Việt Nam chưa có z20, z19→z20 để MapLibre tự phóng to (đỡ 1 yêu cầu 404/ô).
+   *  Nơi chỉ có tới z18 (Đà Lạt, Fansipan): ô z19 404 → ô tổ tiên phóng to (lop/o-ve-tinh.ts). */
   maxzoom: 19,
   ghiNguon:
     'Ảnh vệ tinh: <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, Maxar, Earthstar Geographics và cộng đồng GIS',

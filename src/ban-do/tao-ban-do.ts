@@ -10,6 +10,7 @@ import { NHAN_MAPLIBRE } from '../giao-dien/nhan-maplibre.ts';
 import { docToken, docTokenSo } from '../giao-dien/token.ts';
 import { apDungLop, khoiTaoLop } from '../lop/ap-dung-lop.ts';
 import { taoLop, taoNguon } from '../lop/cac-lop.ts';
+import { LoiOVeTinh, taoBoTaiOVeTinh } from '../lop/o-ve-tinh.ts';
 import { cauHinhEox, layCauHinhVeTinh, type CauHinhVeTinh } from '../lop/ve-tinh.ts';
 import { datTrangThai, layTrangThai, theoDoi, type TrangThai } from '../trang-thai/trang-thai.ts';
 
@@ -20,8 +21,8 @@ const NGHIENG_TOI_DA = 85;
 const SO_LOI_CHUYEN_EOX = 3;
 /**
  * Giao thức tải ô ảnh Esri: MapLibre coi ô trả 404 là "ô trống" và KHÔNG phát sự kiện `error`
- * (đã kiểm: 403 và ảnh hỏng thì có phát). Tự tải để mọi mã lỗi HTTP, kể cả 404, đều thành lỗi
- * → bộ đếm lỗi liên tiếp thấy được và chuyển EOX.
+ * (đã kiểm: 403 và ảnh hỏng thì có phát). Tự tải để lỗi thật (khóa, hạn mức, 5xx, mạng) thành lỗi → bộ đếm lỗi
+ * liên tiếp thấy được và chuyển EOX; còn ô thiếu vùng phủ (404 / ảnh "chưa có dữ liệu") thì thay bằng ô tổ tiên phóng to.
  */
 const GIAO_THUC_ESRI = 'tly-esri';
 
@@ -118,7 +119,7 @@ async function napVeTinh(map: BanDo) {
 
 /**
  * Đếm ô Esri lỗi LIÊN TIẾP theo thứ tự phản hồi mạng (trong giao thức GIAO_THUC_ESRI):
- * ô tải được → về 0; lỗi HTTP (kể cả 404) hoặc lỗi mạng → +1; đủ SO_LOI_CHUYEN_EOX → gọi khiEsriHong.
+ * ô ảnh thật đã giải mã (kể cả ô tổ tiên) → về 0; lỗi thật (khóa/hạn mức/5xx/không phải ảnh/ảnh hỏng/mạng, hoặc lùi tới z10 vẫn không có ảnh) → +1; thiếu vùng phủ, ảnh "chưa có dữ liệu", ô bị huỷ → không đếm; đủ SO_LOI_CHUYEN_EOX → gọi khiEsriHong.
  * Không đếm theo sự kiện của MapLibre: ô lỗi về nhanh còn ô tốt phải giải mã ảnh nên về sau,
  * làm 3 lỗi luôn "đứng liền nhau" dù xen kẽ với ô tốt (đã kiểm bằng Playwright).
  */
@@ -136,23 +137,32 @@ function ghiKetQuaEsri(thanhCong: boolean) {
   f?.();
 }
 
+/**
+ * Kết quả từng lần tải mạng của bộ tải được xếp hàng theo THỨ TỰ GỬI và xử lý lần lượt: chỉ ảnh thật đã giải mã mới về 0,
+ * lỗi thật +1, thiếu vùng phủ / bị huỷ bỏ qua. (Xếp hàng để ô lỗi về nhanh không "vượt" ô tốt đang giải mã.)
+ */
+let hangDoiKetQua: Promise<unknown> = Promise.resolve();
+const taiOVeTinh = taoBoTaiOVeTinh({
+  ghiKetQua: (kq) => {
+    hangDoiKetQua = hangDoiKetQua.then(() => kq).then((v) => {
+      if (v !== null) ghiKetQuaEsri(v);
+    });
+  },
+});
+
 async function taiOEsri(thamSo: { url: string }, huy: AbortController) {
-  let r: Response;
+  const url = thamSo.url.slice(GIAO_THUC_ESRI.length + 3);
   try {
-    r = await fetch(thamSo.url.slice(GIAO_THUC_ESRI.length + 3), { signal: huy.signal });
+    const kq = await taiOVeTinh(url, huy.signal);
+    if (kq.loai === 'phong-to') return { data: kq.data };
+    // Giữ thông tin bộ đệm HTTP của ô để MapLibre biết khi nào ô hết hạn.
+    return { data: kq.data, cacheControl: kq.cacheControl, expires: kq.expires };
   } catch (e) {
-    if (!huy.signal.aborted) ghiKetQuaEsri(false); // lỗi mạng/CORS; ô bị huỷ do kéo bản đồ thì bỏ qua
+    // Bộ đếm đã nhận kết quả qua ghiKetQua. Lùi tới z10 vẫn không có ảnh → LoiOVeTinh 404: đã tính lỗi, MapLibre hiện ô trống.
+    // Không đưa URL thật vào lỗi: URL có ?token=… và MapLibre in lỗi ô ra console.
+    if (e instanceof LoiOVeTinh && e.status) throw new maplibregl.AJAXError(e.status, e.message, boKhoa(url), new Blob());
     throw e;
   }
-  // Esri có thể trả 200 kèm JSON lỗi (ví dụ token hết hạn, mã 498) thay vì ảnh → chỉ tính là
-  // thành công khi đúng là ảnh (content-type image/*).
-  const laAnh = r.ok && /^image\//i.test(r.headers.get('content-type') ?? '');
-  ghiKetQuaEsri(laAnh);
-  // Không đưa URL thật vào lỗi: URL có ?token=… và MapLibre in lỗi ô ra console.
-  if (!r.ok) throw new maplibregl.AJAXError(r.status, r.statusText, boKhoa(r.url), new Blob());
-  if (!laAnh) throw new Error(`Ô ảnh Esri không phải ảnh (${r.headers.get('content-type') ?? 'không rõ loại'})`);
-  // Giữ thông tin bộ đệm HTTP của ô để MapLibre biết khi nào ô hết hạn.
-  return { data: await r.arrayBuffer(), cacheControl: r.headers.get('cache-control'), expires: r.headers.get('expires') };
 }
 
 /** Bỏ tham số token khỏi URL (để ghi lỗi/nhật ký không lộ khóa). */

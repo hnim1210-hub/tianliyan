@@ -170,16 +170,17 @@ function chuPdf(tep) {
   await p.screenshot({ path: `docs/anh/q3-xuat-xong-1280${ESRI ? '-esri' : ''}.png` });
 
   if (ESRI) {
-    // Ô ảnh của BẢN XUẤT lỗi (404 hết) → bản xuất báo thiếu ảnh, còn bản đồ đang xem vẫn Esri, không tải EOX.
+    // Ô ảnh của BẢN XUẤT lỗi thật (503 hết) → bản xuất báo thiếu ảnh, còn bản đồ đang xem vẫn Esri, không tải EOX.
+    // (404 = thiếu vùng phủ: bản xuất lùi lên ô tổ tiên – có thể đã trong bộ đệm – nên không còn là lỗi, xem src/lop/o-ve-tinh.ts.)
     await p.unroute('https://ibasemaps-api.arcgis.com/**');
     await p.route('https://ibasemaps-api.arcgis.com/**', (r) => r.request().url().includes('/tile/')
-      ? r.fulfill({ status: 404, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: 'x' })
+      ? r.fulfill({ status: 503, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: 'x' })
       : r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ copyrightText: `Source: ${NGUON_ANH}` }) }));
     const truocEox = yeuCau.filter((u) => /tiles\.maps\.eox\.at/.test(u)).length;
     const o404 = await xuat(p, yeuCau, 'png', null);
     await p.waitForTimeout(1500);
     const nguonSau = await p.evaluate(() => window.__tianliyan.layTrangThai().nguonVeTinh);
-    kiem(!o404.ok && /ảnh vệ tinh/.test(o404.tin), `ô ảnh xuất lỗi 404 → báo thiếu ảnh, không có tệp: "${o404.tin}"`);
+    kiem(!o404.ok && /ảnh vệ tinh/.test(o404.tin), `ô ảnh xuất lỗi 503 → báo thiếu ảnh, không có tệp: "${o404.tin}"`);
     kiem(nguonSau === 'esri' && yeuCau.filter((u) => /tiles\.maps\.eox\.at/.test(u)).length === truocEox, `ô xuất lỗi KHÔNG làm bản đồ đang xem chuyển EOX (nguồn = ${nguonSau})`);
     await p.unroute('https://ibasemaps-api.arcgis.com/**');
     await giaEsri(p);
