@@ -7,6 +7,7 @@
 import * as maplibregl from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
 import { ID_NGUON } from '../cau-hinh/nguon.ts';
+import { taoBoTaiOVeTinh } from '../lop/o-ve-tinh.ts';
 import type { AnhLaBan } from './la-ban-anh.ts';
 import { GIAO_THUC_ANH_XUAT, GIAO_THUC_CHAN_XUAT, bienDoiYeuCauXuat, laUrlCam, timUrlCam } from './style-xuat.ts';
 
@@ -223,20 +224,27 @@ export async function taoBanDoXuat(kx: KhungXuat, styleVao: StyleSpecification, 
 }
 
 let daDangKy = false;
-/** Giao thức riêng của bản xuất (KHÔNG dùng chung với bản đồ đang xem): ảnh Esri tải qua `tly-anh-xuat://` (mọi lỗi HTTP, kể cả
- *  404, và phản hồi không phải ảnh → lỗi của bản đồ phụ, không đụng bộ đếm chuyển EOX của bản đồ thật); URL cấm → `tly-chan-xuat://`. */
+/** Giao thức riêng của bản xuất (KHÔNG dùng chung với bản đồ đang xem): ảnh Esri tải qua `tly-anh-xuat://` (lỗi thật, kể cả
+ *  phản hồi không phải ảnh → lỗi của bản đồ phụ, không đụng bộ đếm chuyển EOX của bản đồ thật; thiếu vùng phủ 404 → ô tổ tiên phóng to);
+ *  URL cấm → `tly-chan-xuat://`. */
 function dangKyGiaoThucXuat() {
   if (daDangKy) return;
   daDangKy = true;
+  // Cùng bộ tải với bản đồ đang xem (ô thiếu vùng phủ → ô tổ tiên phóng to, lop/o-ve-tinh.ts) nhưng bộ đệm riêng và MỌI lần tải
+  // (kể cả ô tổ tiên) đều qua lưới chặn: URL cấm → lỗi; không theo chuyển hướng (có thể dẫn tới máy chủ không được phép).
+  const taiOXuat = taoBoTaiOVeTinh({
+    fetch: async (url, signal) => {
+      if (laUrlCam(url)) throw new Error('Đã chặn: nguồn không được phép trong bản xuất');
+      const r = await fetch(url, { signal, redirect: 'error' });
+      if (laUrlCam(r.url)) throw new Error('Đã chặn: nguồn không được phép trong bản xuất');
+      return r;
+    },
+  });
   maplibregl.addProtocol(GIAO_THUC_ANH_XUAT, async (ts: { url: string }, huy: AbortController) => {
-    const url = ts.url.slice(GIAO_THUC_ANH_XUAT.length + 3);
-    if (laUrlCam(url)) throw new Error('Đã chặn: nguồn không được phép trong bản xuất');
-    // Không theo chuyển hướng (redirect): chuyển hướng có thể dẫn tới máy chủ không được phép → coi là lỗi, không tải.
-    const r = await fetch(url, { signal: huy.signal, redirect: 'error' });
-    if (laUrlCam(r.url)) throw new Error('Đã chặn: nguồn không được phép trong bản xuất');
-    if (!r.ok) throw new Error(`Ô ảnh vệ tinh lỗi HTTP ${r.status}`);
-    if (!/^image\//i.test(r.headers.get('content-type') ?? '')) throw new Error('Ô ảnh vệ tinh không phải ảnh');
-    return { data: await r.arrayBuffer() };
+    const kq = await taiOXuat(ts.url.slice(GIAO_THUC_ANH_XUAT.length + 3), huy.signal);
+    // Không có ảnh ở mọi cấp đã thử (thiếu vùng phủ thật, ví dụ biển ở z20): ô trống như MapLibre xử lý 404, không chặn xuất.
+    if (kq.loai === 'trong') throw new maplibregl.AJAXError(404, 'Not Found', '(ô ảnh vệ tinh)', new Blob());
+    return { data: kq.data };
   });
   maplibregl.addProtocol(GIAO_THUC_CHAN_XUAT, async () => {
     throw new Error('Đã chặn: nguồn không được phép trong bản xuất');
