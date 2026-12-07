@@ -7,6 +7,7 @@ _Cập nhật: 02/12/2026_
 - Áp dụng mô hình GM: `CLAUDE.md`, `GOAL.md`, `lessons.md`, `HANDOFF.md`, `.claude/settings.json` (plugin chung).
 
 ## Đang làm
+- **07/12 – Gộp main sửa ảnh vệ tinh mờ** (claude/ve-tinh-net e54f69f): blankTile=false, phóng to ô tổ tiên thật gần nhất (tới z10), 404/ảnh xám không tính chuyển EOX, xuất dùng chung bộ tải; maxzoom giữ 19. Cần người dùng thử trên web thật (khóa Esri) – chưa kiểm được dịch vụ có khóa có nhận blankTile=false.
 - **07/12** – Người dùng báo: ảnh vệ tinh zoom gần bị tải lại bản mờ hơn. GM chẩn đoán: Esri chỉ có ảnh tới z17–18 ở vùng núi (Fansipan, Đà Lạt), quá đó trả ảnh 'chưa có dữ liệu' (200) hoặc 404 → thay ô nét bằng ô trống / 404 đếm lỗi → chuyển EOX mờ. Giao subagent sửa trên nhánh `claude/ve-tinh-net` (blankTile=false, phóng to ô tổ tiên gần nhất, 404 không tính chuyển EOX).
 - **06/12 – Gộp main Q3** (444dcf7; C4, C5 đạt sau 3 vòng). Tồn đọng: ghi đè giữa 2 tab; tải phông PDF không hạn giờ; thêm điểm lúc hộp nhập mở; URL cấm có '%' lạc. Chờ người dùng thử MatePad (lưu điểm, xuất PDF/PNG, chia sẻ). Sau đó: đợt dọn tồn đọng GĐ2 → nghiệm thu GĐ2.
 - **06/12 ~10:20 UTC – Q3 chấm vòng 2:** fresher N đạt hết; Codex còn Medium (URL cấm phân biệt hoa/thường + redirect, cửa kiểm thử ở production, mở khoá kho khi bấm tải, chụp trạng thái sau await, xác nhận nhập dùng phân loại cũ). Gửi Q3 vòng 3 (cuối).

@@ -38,3 +38,5 @@ Mỗi mục: chuyện gì xảy ra → nguyên nhân → lần sau làm gì.
 - **02/12/2026 – Hết hạn mức TUẦN lúc 13:40 UTC (mất ~17 giờ vì không ai biết).** Ngày 02/12 chạy 2 phiên Opus + nhiều vòng chấm Opus. → Khi hạn mức tuần cảnh báo: 1 phiên con Opus một lúc, người chấm Claude dùng Sonnet cho việc kiểm cơ học, ưu tiên Codex/Gemini; đặt lịch kiểm (send_later) sau mỗi lần giao việc để phát hiện dừng sớm.
 
 - **03/12/2026 – Script kiểm che khuất bỏ qua phần tử SVG** (dùng offsetParent, SVG không có) → báo 0 lỗi giả. → Script kiểm hiển thị phải dùng getBoundingClientRect + computed style; người chấm nên tự đo độc lập thay vì tin script của người làm.
+
+- **07/12/2026 – Ảnh vệ tinh mờ khi zoom gần:** Esri trả 200 + ảnh xám 'chưa có dữ liệu' (hoặc 404) khi vượt độ sâu phủ ảnh; mã cũ coi 404 là lỗi → 3 lần là tự chuyển EOX (10 m). → Phân biệt 'thiếu phủ ảnh' với 'dịch vụ hỏng'; vượt phủ thì phóng to ô tổ tiên. Lần sau thử nguồn ô ảnh ở nhiều vùng (thành phố/núi) và nhiều mức zoom ngay từ đầu.
